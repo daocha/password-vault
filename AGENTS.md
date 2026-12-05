@@ -10,11 +10,11 @@ it offline. Only the GitHub sideload build (`src/release`) and a debug build giv
 
 - Android: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` in `android/` (CI runs all three).
   Instrumented tests run on an emulator with the emulator-only `qa` variant: `:app:connectedQaAndroidTest`.
-- iOS: `swift run vault-security-checks` in `ios/` (needs Xcode).
+- iOS: `python3 scripts/generate-localizations.py ios`, then `swift run vault-security-checks` in `ios/` (needs Xcode).
 - After changing a Gradle dependency or plugin, run `scripts/update-gradle-verification.sh`; the build checks every
   download against `android/gradle/verification-metadata.xml`.
-- Interface text for both apps lives in `localization/` (see its README). Edit the JSON there and run
-  `python3 scripts/generate-localizations.py`; the Android `strings_*.xml` and iOS `.strings` files are generated.
+- Interface text for both apps lives in `localization/` (see its README); edit the JSON there. The Android string
+  resources and iOS `.strings` files are generated from it during the build and are not kept in git.
 
 ## Keeping Android and iOS the same
 

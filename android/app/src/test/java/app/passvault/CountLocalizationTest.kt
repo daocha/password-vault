@@ -1,6 +1,5 @@
 package app.passvault
 
-import java.io.File
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -14,7 +13,7 @@ class CountLocalizationTest {
             Triple("values-b+zh+Hant", "共 10 個項目，顯示 2 個", "共 10 組助記詞，顯示 2 組"),
         )) {
             val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(File("src/main/res/$language/strings_main.xml"))
+                .parse(generatedStrings(language))
             fun formatted(name: String): String {
                 val strings = document.getElementsByTagName("string")
                 val template = (0 until strings.length).map { strings.item(it) }

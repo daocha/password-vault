@@ -27,8 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - name: Check generated localizations
-        run: python3 scripts/generate-localizations.py --check
+      # The .strings files the tests read and the app bundles are generated, not kept in git.
+      - name: Generate and check localizations
+        run: |
+          python3 scripts/generate-localizations.py check
+          python3 scripts/generate-localizations.py ios
 
       - name: Swift unit tests
         run: swift test --package-path ios

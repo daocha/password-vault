@@ -1,12 +1,20 @@
 # PassVault localization
 
-Every piece of interface text for Android and iOS lives here. The Android `strings_*.xml` files and the iOS
-`Localizable.strings` and `InfoPlist.strings` files are generated from it: don't edit them by hand.
+Every piece of interface text for Android and iOS lives here. The native string resources are generated from it during
+the build and are not kept in git:
 
-`locales.json` lists the supported language tags and their native names. Keep those tags stable because the apps store them
-as preferences. The generator writes the language pickers, the Android system locale configuration and packaging filters,
-and the Swift language enum. Android keeps Chinese regional qualifiers used by dependency resources. Both platforms bundle
-the translations for offline language switching.
+- Android: Gradle runs `scripts/generate-localizations.py android` before each build and writes the `strings_*.xml`
+  files, the system locale configuration and the language picker's table under `android/app/build/`. It reads the
+  packaging filters from `locales.json` directly.
+- iOS: `xcodegen generate` runs `scripts/generate-localizations.py ios`, which writes the `Localizable.strings` and
+  `InfoPlist.strings` files into the `.lproj` folders (git ignores them). Run it yourself before `swift test` or
+  `swift run vault-security-checks`, which read those files. It also writes `ios/Sources/VaultCore/AppLanguage.swift`,
+  the one generated file kept in git: SwiftPM, and GitHub's code scanning with it, compiles VaultCore straight from the
+  repository.
+
+`locales.json` lists the supported language tags and their native names. Keep those tags stable because the apps store
+them as preferences. Android keeps Chinese regional qualifiers used by dependency resources. Both platforms bundle the
+translations for offline language switching.
 
 `shared/messages.json` defines each message:
 
@@ -17,15 +25,17 @@ the translations for offline language switching.
   several keys for one message, such as `Length: %1$lld` and `Length: %lld`. Text that only Android has has none.
 - `arguments` lists the placeholder types in order: `integer` or `text`.
 
+A message goes only to the platforms it names, so the catalog holds the text of both apps.
+
 Each language has a file in `shared/` with the text of every message. Placeholders are numbered (`{0}`, `{1}`), and
 translators can reorder them; the generator writes each platform's format specifiers. The Android text is the reference.
-Where iOS words a message differently, the language file has an override for that iOS table. Removing the override makes iOS
-use the Android wording.
+Where iOS words a message differently, the language file has an override for that iOS table. Removing the override makes
+iOS use the Android wording.
 
 The English permission prompts are `INFOPLIST_KEY_` settings in `ios/project.yml`; the generator checks that they match
 `en.json`.
 
-From the repository root, run `python3 scripts/generate-localizations.py` and commit the generated files with your edits.
-Both CI workflows run the same command with `--check` to catch stale or hand-written files, missing translations and format
-errors. Android CI checks the assembled APK for all advertised languages. The iOS simulator checks the app and AutoFill
-bundles.
+`python3 scripts/generate-localizations.py check` validates the catalog without writing anything: missing translations,
+mismatched placeholders, an out-of-date `AppLanguage.swift`, and string resources kept in the source tree. Both CI
+workflows run it. Android CI also checks every supported locale in the assembled APK, and the iOS simulator checks the
+app and AutoFill bundles.

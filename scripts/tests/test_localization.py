@@ -1,8 +1,10 @@
+import io
 import json
 import runpy
+import subprocess
 import tempfile
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 
 
@@ -42,12 +44,12 @@ def project(messages=MESSAGES, translations=TRANSLATIONS, face_id="Unlock your v
         root = Path(directory)
         shared = root / "localization/shared"
         shared.mkdir(parents=True)
+        manifest = {"languages": LANGUAGES, "androidLibraryLocales": ["zh-rTW"]}
+        (root / "localization/locales.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
         (shared / "messages.json").write_text(json.dumps(messages, ensure_ascii=False), encoding="utf-8")
         for tag, catalog in translations.items():
             (shared / f"{tag}.json").write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
-        for folder in ("android/app/src/main/res/values", "android/app/src/main/res/values-ja",
-                       "ios/PassVault/en.lproj", "ios/PassVault/ja.lproj", "ios/AutoFill/en.lproj", "ios/AutoFill/ja.lproj"):
-            (root / folder).mkdir(parents=True)
+        (root / "ios").mkdir()
         (root / "ios/project.yml").write_text(f"        INFOPLIST_KEY_NSFaceIDUsageDescription: {face_id}\n", encoding="utf-8")
         original = MODULE["ROOT"]
         MODULE["ROOT"] = root
@@ -55,6 +57,21 @@ def project(messages=MESSAGES, translations=TRANSLATIONS, face_id="Unlock your v
             yield root
         finally:
             MODULE["ROOT"] = original
+
+
+def run(*arguments):
+    """The command line, with its output and exit status."""
+    output, status = io.StringIO(), 0
+    with redirect_stdout(output), redirect_stderr(output):
+        try:
+            GENERATOR["main"](list(arguments))
+        except SystemExit as exit:
+            status = exit.code
+    return status, output.getvalue()
+
+
+def git(root, *arguments):
+    subprocess.run(["git", "-C", str(root), *arguments], check=True, capture_output=True)
 
 
 def text(outputs, path):
@@ -102,34 +119,33 @@ class SharedTranslationTest(unittest.TestCase):
 class CatalogTest(unittest.TestCase):
     def test_every_native_file_is_written_from_the_catalog(self):
         with project():
-            outputs = GENERATOR["message_outputs"](LANGUAGES)
-        main = text(outputs, "android/app/src/main/res/values/strings_main.xml")
+            android, ios = GENERATOR["message_outputs"](LANGUAGES)
+        main = text(android, "res/values/strings_main.xml")
         self.assertIn('<string name="main_cancel">Cancel</string>', main)
         self.assertIn('<string name="main_password_meets">Password meets the requirements.</string>', main)
         self.assertIn("Edit the JSON files there", main)
-        self.assertIn('<string name="seed_gen_length">長さ: %1$d</string>',
-                      text(outputs, "android/app/src/main/res/values-ja/strings_seed.xml"))
-        self.assertIn("files_title", text(outputs, "android/app/src/main/res/values-ja/strings_files.xml"))
-        self.assertNotIn("ios_app_version", "".join(text(outputs, path) for path in outputs if "android" in str(path)))
+        self.assertIn('<string name="seed_gen_length">長さ: %1$d</string>', text(android, "res/values-ja/strings_seed.xml"))
+        self.assertIn("files_title", text(android, "res/values-ja/strings_files.xml"))
+        self.assertNotIn("ios_app_version", "".join(map("".join, android.values())))
 
-        app = text(outputs, "ios/PassVault/en.lproj/Localizable.strings")
+        app = text(ios, "ios/PassVault/en.lproj/Localizable.strings")
         # iOS keeps its own wording where it has an override, and both spellings of a key get the same text.
         self.assertIn('"Meets the password rules." = "Meets the password rules.";', app)
         self.assertIn('"Length: %1$lld" = "Length: %1$lld";', app)
         self.assertIn('"Length: %lld" = "Length: %lld";', app)
         self.assertIn('"App version %@" = "App version %@";', app)
         self.assertNotIn("files_title", app)
-        japanese = text(outputs, "ios/PassVault/ja.lproj/Localizable.strings")
+        japanese = text(ios, "ios/PassVault/ja.lproj/Localizable.strings")
         self.assertIn('"Meets the password rules." = "要件を満たしています。";', japanese)
         self.assertIn('"Length: %lld" = "長さ: %lld";', japanese)
         # The picker shows every language in its own name.
         self.assertIn('"日本語" = "日本語";', japanese)
-        self.assertEqual(text(outputs, "ios/AutoFill/ja.lproj/Localizable.strings").count(" = "), 1)
+        self.assertEqual(text(ios, "ios/AutoFill/ja.lproj/Localizable.strings").count(" = "), 1)
 
         # English permission texts stay in project.yml; other languages get InfoPlist.strings.
-        self.assertNotIn(Path("ios/PassVault/en.lproj/InfoPlist.strings"), outputs)
+        self.assertNotIn(Path("ios/PassVault/en.lproj/InfoPlist.strings"), ios)
         self.assertIn('"NSFaceIDUsageDescription" = "Face ID で保管庫のロックを解除します。";',
-                      text(outputs, "ios/PassVault/ja.lproj/InfoPlist.strings"))
+                      text(ios, "ios/PassVault/ja.lproj/InfoPlist.strings"))
 
     def test_english_permission_text_must_match_project_yml(self):
         with project(face_id="Unlock with Face ID."), self.assertRaisesRegex(ValueError, "INFOPLIST_KEY_NSFaceIDUsageDescription"):
@@ -164,20 +180,62 @@ class CatalogTest(unittest.TestCase):
             with self.subTest(messages=messages), self.assertRaisesRegex(ValueError, error):
                 check(messages, {"English"})
 
-    def test_hand_written_resource_files_are_rejected(self):
+
+class CommandTest(unittest.TestCase):
+    def test_android_writes_only_into_the_folders_gradle_gives_it(self):
+        with project() as root, tempfile.TemporaryDirectory() as output:
+            res, kotlin = Path(output) / "res", Path(output) / "kotlin"
+            self.assertEqual(run("android", "--res", str(res), "--kotlin", str(kotlin))[0], 0)
+            self.assertEqual(sorted(str(p.relative_to(output)) for p in Path(output).rglob("*") if p.is_file()), [
+                "kotlin/app/passvault/SupportedLanguages.kt", "res/values-ja/strings_files.xml", "res/values-ja/strings_main.xml",
+                "res/values-ja/strings_seed.xml", "res/values/strings_files.xml", "res/values/strings_language_names.xml",
+                "res/values/strings_main.xml", "res/values/strings_seed.xml", "res/xml/locales_config.xml"])
+            self.assertIn('"ja" to R.string.main_language_japanese', (kotlin / "app/passvault/SupportedLanguages.kt").read_text())
+            self.assertIn('<locale android:name="ja" />', (res / "xml/locales_config.xml").read_text())
+            self.assertEqual(sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and "localization" not in p.parts),
+                             ["ios/project.yml"])
+
+    def test_ios_writes_in_place_and_drops_files_the_catalog_no_longer_makes(self):
         with project() as root:
-            outputs = GENERATOR["message_outputs"](LANGUAGES)
-            for path in outputs:
-                (root / path).write_text("generated\n", encoding="utf-8")
-            GENERATOR["check_unmanaged"](LANGUAGES, outputs)
-            extra = root / "android/app/src/main/res/values-ja/strings_extra.xml"
-            extra.write_text("<resources/>\n", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "strings_extra.xml"):
-                GENERATOR["check_unmanaged"](LANGUAGES, outputs)
-            extra.unlink()
-            (root / "ios/AutoFill/fr.lproj").mkdir()
-            with self.assertRaisesRegex(ValueError, "fr.lproj: not a language"):
-                GENERATOR["check_unmanaged"](LANGUAGES, outputs)
+            stale = root / "ios/AutoFill/fr.lproj/Localizable.strings"
+            stale.parent.mkdir(parents=True)
+            stale.write_text("old\n", encoding="utf-8")
+            self.assertEqual(run("ios")[0], 0)
+            self.assertFalse(stale.parent.exists())
+            self.assertIn('"Cancel" = "キャンセル";', (root / "ios/AutoFill/ja.lproj/Localizable.strings").read_text())
+            self.assertIn("case japanese", (root / "ios/Sources/VaultCore/AppLanguage.swift").read_text())
+
+    def test_check_writes_nothing_and_rejects_string_files_kept_in_the_source_tree(self):
+        with project() as root:
+            self.assertEqual(run("ios")[0], 0)
+            (root / ".gitignore").write_text("ios/*/*.lproj/*.strings\n", encoding="utf-8")
+            git(root, "init", "-q")
+            status, output = run("check")
+            self.assertEqual(status, 0, output)
+
+            swift = root / "ios/Sources/VaultCore/AppLanguage.swift"
+            swift.write_text(swift.read_text().replace("japanese", "nihongo"), encoding="utf-8")
+            hand_written = root / "android/app/src/main/res/values-ja/strings_main.xml"
+            hand_written.parent.mkdir(parents=True)
+            hand_written.write_text("<resources/>\n", encoding="utf-8")
+            git(root, "add", "-f", "ios/PassVault/ja.lproj/Localizable.strings")
+            (root / ".gitignore").write_text("", encoding="utf-8")
+            status, output = run("check")
+            self.assertEqual(status, 1)
+            self.assertIn("AppLanguage.swift: out of date", output)
+            self.assertIn("values-ja/strings_main.xml: Gradle generates this", output)
+            self.assertIn("ios/PassVault/ja.lproj/Localizable.strings: generated at build time; remove it from git", output)
+            self.assertIn("ios/AutoFill/ja.lproj/Localizable.strings: not ignored by .gitignore", output)
+            self.assertIn("nihongo", swift.read_text(), "check leaves files alone")
+
+    def test_check_verifies_the_apk_locales(self):
+        with project() as root, tempfile.NamedTemporaryFile("w", suffix=".txt") as badging:
+            self.assertEqual(run("ios")[0], 0)
+            badging.write("locales: '--_--'\n")
+            badging.flush()
+            status, output = run("check", "--android-badging", badging.name)
+            self.assertEqual(status, 1)
+            self.assertIn("APK is missing locales: ja", output)
 
 
 if __name__ == "__main__":

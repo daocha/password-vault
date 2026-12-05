@@ -1,6 +1,8 @@
 name: PassVault
 options:
   developmentLanguage: en
+  # The .strings files are generated from localization/ and not kept in git. XcodeGen runs this in ios/.
+  preGenCommand: python3 ../scripts/generate-localizations.py ios
   deploymentTarget:
     iOS: '17.0'
 configs:

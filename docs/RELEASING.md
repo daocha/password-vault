@@ -93,7 +93,7 @@ terminal the script asks for the keystore password first, so a wrong one fails a
    after a boot. An emulator with any other lock stops the release. A phone's lock is never changed: it needs a
    screen lock of its own and must be unlocked.
 3. With `--app-store`, the iOS checks from `run_ios_tests` in `release-settings.sh` (`swift test` and
-   `swift run vault-security-checks`).
+   `swift run vault-security-checks`, after writing the `.strings` files from `localization/`).
 
 A missing device or a failed test stops the release before any signing, tagging, pushing or publishing. The tests
 also run with `--dry-run`. Only `--skip-tests` bypasses them; use it only after testing the exact source revision.

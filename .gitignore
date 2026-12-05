@@ -35,6 +35,11 @@ credentials*.json
 # Gradle/Android local config (SDK path, signing passwords)
 local.properties
 
+# --- Generated from localization/ by scripts/generate-localizations.py (see localization/README.md) ---
+# Android writes its string resources under build/; iOS writes these in place.
+ios/PassVault/*.lproj/*.strings
+ios/AutoFill/*.lproj/*.strings
+
 # --- Real vault data and migration files (only the fake test fixtures are tracked) ---------------
 *.csv
 *.pkb2

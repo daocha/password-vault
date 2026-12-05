@@ -109,7 +109,8 @@ Then:
 
 The Debug build uses `app.passvault.mobile.debug` and the name **PassVault Dev**, so it installs beside the
 release app (`app.passvault.mobile`), matching Android's debug/release separation. Regenerate the project
-with `xcodegen generate` to apply configuration changes. Debug and release keep separate vault data;
+with `xcodegen generate` to apply configuration changes or text edited in `localization/`: it also writes the
+`.strings` files, which are not kept in git. Debug and release keep separate vault data;
 if an older iOS debug build used the release identifier, its data stays with that installation. Export a
 backup before removing it; the new debug app does not migrate its vault automatically. For device signing,
 enable Data Protection with Complete Protection for the debug App ID as well as the release App ID.
@@ -273,9 +274,11 @@ Lock any file (a passport scan, a tax return, a photo) so only your vault can op
 
 ## 🛡️ Security checks
 
-The portable Swift core can be tested without full Xcode:
+The portable Swift core can be tested without full Xcode. The checks read the `.strings` files, which are generated
+from `localization/` and not kept in git, so write them first:
 
 ```sh
+python3 scripts/generate-localizations.py ios
 swift run --package-path ios vault-security-checks
 ```
 

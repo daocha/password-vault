@@ -67,4 +67,5 @@ restore_test_device() {
 
 # iOS App Store release configuration. Versions come from Android release metadata.
 ios_scheme=PassVault
-run_ios_tests() { swift test; swift run vault-security-checks; }
+# The tests read the .strings files, which are generated from localization/ and not kept in git.
+run_ios_tests() { python3 "$root/scripts/generate-localizations.py" ios; swift test; swift run vault-security-checks; }

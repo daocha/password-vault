@@ -131,12 +131,12 @@ class AutoBackupTest {
     }
 
     @Test fun everyLanguageHasTheAutomaticBackupWording() {
-        val english = File("src/main/res/values/strings_main.xml").readText()
+        val english = generatedStrings("values").readText()
         val keys = Regex("""<string name="(auto_backup_[a-z_]+)">""").findAll(english).map { it.groupValues[1] }.toList()
         assertTrue(keys.size >= 20)
         assertFalse("no single-file option", english.contains("auto_backup_choose_file"))
         for (dir in listOf("values-b+zh+Hans", "values-b+zh+Hant")) {
-            val strings = File("src/main/res/$dir/strings_main.xml").readText()
+            val strings = generatedStrings(dir).readText()
             for (key in keys) assertTrue("$dir lacks $key", strings.contains("<string name=\"$key\">"))
         }
         assertFalse(File("src/main/AndroidManifest.xml").readText().contains("android.permission.INTERNET"))

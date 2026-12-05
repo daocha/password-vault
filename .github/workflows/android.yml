@@ -26,8 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Check generated localizations
-        run: python3 scripts/generate-localizations.py --check
+      - name: Check localizations
+        run: python3 scripts/generate-localizations.py check
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with: { distribution: temurin, java-version: '17' }
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
@@ -55,7 +55,7 @@ jobs:
       - name: Check APK locales
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging android/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/passvault-apk-badging.txt"
-          python3 scripts/generate-localizations.py --android-badging "$RUNNER_TEMP/passvault-apk-badging.txt"
+          python3 scripts/generate-localizations.py check --android-badging "$RUNNER_TEMP/passvault-apk-badging.txt"
 
       # A skipped interop test would still leave the build green: require that all of it ran, against the official tools.
       - name: Check the age interop test ran

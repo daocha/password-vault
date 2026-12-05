@@ -1,7 +1,11 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
+import groovy.json.JsonSlurper
 import java.security.MessageDigest
 import java.security.SecureRandom
+import javax.inject.Inject
+import org.gradle.process.CommandLineArgumentProvider
+import org.gradle.process.ExecOperations
 
 plugins {
     id("com.android.application")
@@ -36,6 +40,8 @@ val devUpdateSecret = devUpdateHost?.let {
         require(Regex("[0-9a-f]{32}").matches(secret)) { "$file must hold a 32-digit hex secret; delete it to make a new one" }
     }
 }
+// Interface text lives in localization/ (see its README). Each build generates the string resources from it.
+val localization = rootProject.layout.projectDirectory.dir("../localization")
 android {
     namespace = "app.passvault"
     compileSdk = 36
@@ -52,11 +58,14 @@ android {
     testBuildType = "qa"
     defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildFeatures { compose = true; buildConfig = true }
-    // Only the app's own languages. Libraries ship ~80 translations each; the Chinese forms they use (zh-rCN/TW/HK) are kept so
-    // system pieces such as the date picker and the biometric prompt stay translated.
+    // Only the app's own languages (localization/locales.json). Libraries ship ~80 translations each; the Chinese forms they use
+    // (zh-rCN/TW/HK) are kept so system pieces such as the date picker and the biometric prompt stay translated.
     androidResources {
-        localeFilters += providers.fileContents(layout.projectDirectory.file("locale-filters.txt")).asText.get()
-            .lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.toList()
+        val locales = JsonSlurper().parseText(localization.file("locales.json").let(providers::fileContents).asText.get()) as Map<*, *>
+        localeFilters += (locales["languages"] as List<*>).map { language ->
+            language as Map<*, *>
+            (language["androidQualifier"] ?: language["tag"]).toString().ifEmpty { language["tag"].toString() }
+        } + (locales["androidLibraryLocales"] as List<*>).map(Any?::toString)
     }
     // The language is chosen inside the app, so every Play install needs every translation. With language splits, Play
     // installs only the phone's own languages, and choosing Chinese on a phone set to English would show English.
@@ -103,6 +112,21 @@ android {
         res.srcDir("src/lanUpdate/res")
     }
 }
+androidComponents.onVariants { variant ->
+    val strings = tasks.register<GenerateLocalizations>("${variant.name}GenerateLocalizations") {
+        script.set(rootProject.layout.projectDirectory.file("../scripts/generate-localizations.py"))
+        catalog.set(localization)
+        // The generator checks the English iOS permission prompts against it.
+        iosProject.set(rootProject.layout.projectDirectory.file("../ios/project.yml"))
+    }
+    variant.sources.res?.addGeneratedSourceDirectory(strings, GenerateLocalizations::resDir)
+    // A Java source folder: the Kotlin plugin compiles .kt files there, but not generated folders added as Kotlin sources.
+    variant.sources.java?.addGeneratedSourceDirectory(strings, GenerateLocalizations::kotlinDir)
+    // Unit tests read the generated resources.
+    tasks.matching { it.name == "test${variant.name.replaceFirstChar(Char::uppercase)}UnitTest" }.configureEach {
+        (this as Test).jvmArgumentProviders.add(GeneratedStringsFolder(strings.flatMap { it.resDir }))
+    }
+}
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
     // Every debug build, with or without a LAN server, must count as newer than the installed one: seconds since 2026-01-01 UTC
     // (earlier LAN builds counted minutes, which are far smaller, so they still upgrade; two builds a minute apart no longer collide).
@@ -117,6 +141,27 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("debug")
         outputDir.set(rootProject.layout.projectDirectory.dir("dist/dev-update"))
     }
     tasks.matching { it.name == "assemble${variant.name.replaceFirstChar(Char::uppercase)}" }.configureEach { finalizedBy(publish) }
+}
+
+/** Writes the string resources, system locale list and language table from localization/ with scripts/generate-localizations.py. */
+abstract class GenerateLocalizations @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) abstract val script: RegularFileProperty
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val catalog: DirectoryProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) abstract val iosProject: RegularFileProperty
+    @get:OutputDirectory abstract val resDir: DirectoryProperty
+    @get:OutputDirectory abstract val kotlinDir: DirectoryProperty
+    @TaskAction fun generate() {
+        // Only this task writes these folders: start empty so a removed language or file leaves nothing behind.
+        val folders = listOf(resDir, kotlinDir).map { it.get().asFile.apply { deleteRecursively(); mkdirs() } }
+        exec.exec { commandLine("python3", script.get().asFile.path, "android", "--res", folders[0].path, "--kotlin", folders[1].path) }
+    }
+}
+
+/** Passes unit tests the generated string resources' folder, which also makes it an input of the test task. */
+class GeneratedStringsFolder(
+    @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) val folder: Provider<Directory>,
+) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dpassvault.generatedRes=${folder.get().asFile.path}")
 }
 
 /** Lets the debug app use plain HTTP to the LAN update host and nowhere else. */
