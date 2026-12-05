@@ -60,6 +60,11 @@ final class LocalizationTests: XCTestCase {
         selectLanguage("en", in: app)
         openSettings(app)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+
+        let updates = app.buttons["settings.checkForUpdates"]
+        XCTAssertTrue(app.scrollUntilHittable(updates), app.debugDescription)
+        XCTAssertTrue(updates.isEnabled)
+        XCTAssertTrue(updates.label.contains("Check for updates"))
     }
 
     private func unlock(_ app: XCUIApplication) {

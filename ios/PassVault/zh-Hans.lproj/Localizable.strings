@@ -495,3 +495,7 @@
 "Needed for iOS to offer PassVault in login forms. iOS then keeps each login's website and username outside the encrypted vault. Passwords stay in the vault." = "iOS 需要此项才会在登录表单中提供 PassVault。开启后，iOS 会在加密保险库之外保存每条登录信息的网站和用户名。密码仍只保存在保险库中。";
 "AutoFill cannot open your vault yet. Close PassVault and open it again." = "自动填充暂时无法打开你的保险库。请关闭 PassVault 后重新打开。";
 "PassVault asks for your app password or Face ID / Touch ID before every fill." = "每次填充前，PassVault 都会要求输入主密码或使用面容 ID / 触控 ID。";
+"Check for updates" = "检查更新";
+"Could not open the App Store. Please try again." = "无法打开 App Store，请重试。";
+"PassVault %@ (%@) · App Store" = "PassVault %@ (%@) · App Store";
+"Updates" = "更新";

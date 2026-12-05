@@ -713,6 +713,11 @@ struct TransferView: View {
                 } header: { Text("Backup & migration") } footer: {
                     Text("PassVault keeps no cloud copy. Only your own encrypted backups can restore your vault if this phone is lost or reset. CSV leaves out 2FA keys, cards and notes.")
                 }
+                Section(header: Text("Updates").font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
+                    settingsRow("Check for updates", icon: "arrow.down.circle", summary: installedVersion) {
+                        openAppStore()
+                    }.accessibilityIdentifier("settings.checkForUpdates")
+                }
                 Section {
                     Text("Local vault erasure follows 10 failed app-password attempts. Copied encrypted backups cannot enforce an attempt limit. Unlocking with the app password or biometrics clears failed attempts.").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                 }
@@ -758,6 +763,20 @@ struct TransferView: View {
 
         }
     }
+    private var installedVersion: String {
+        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String else { return "App Store" }
+        return localizedFormat("PassVault %@ (%@) · App Store", version, build)
+    }
+
+    private func openAppStore() {
+        // iOS hands the listing to the App Store app, which checks for and installs any available update.
+        let url = URL(string: "itms-apps://apps.apple.com/app/id6829495518")!
+        UIApplication.shared.open(url) { opened in
+            if !opened { model.show("Could not open the App Store. Please try again.") }
+        }
+    }
+
     private var importMessage: String {
         let explanation = localized("Import: adds new entries and replaces existing entries with the same ID. Entries missing from the file are kept.\n\nFull replacement: the file is the golden source. Entries it does not contain are deleted.")
         return (pendingImport?.contains(where: \.isFileKey) == true ? localized(fileKeyUnsupportedMessage) + "\n\n" : "") + explanation
