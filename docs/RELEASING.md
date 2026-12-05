@@ -216,14 +216,8 @@ Before uploading, register the release bundle ID in Apple Developer and create i
 in App Store Connect. After processing, test with TestFlight, complete the listing, iPhone/iPad
 screenshots, privacy policy and App Privacy answers, age rating, price/availability (leave France out; see
 export compliance below), select the build and submit for App Review in App Store Connect. Uploading does not
-submit for review or release the app.
-
-In PassVault on iOS, Settings → Updates → Check for updates opens the public PassVault listing in
-the App Store. The App Store determines availability and installs updates. This also opens the public
-listing from development and TestFlight builds. TestFlight manages beta updates separately.
-To verify a release on an iPhone or iPad, open the listing from an older App Store build and confirm
-that the App Store offers the newer version when available. Install it, then reopen PassVault and
-check the installed version in Settings.
+submit for review or release the app. App Store updates are distributed by Apple, while the Android
+GitHub APK retains its existing update flow.
 
 ### Export compliance
 

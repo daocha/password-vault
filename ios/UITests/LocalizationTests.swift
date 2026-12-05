@@ -61,10 +61,9 @@ final class LocalizationTests: XCTestCase {
         openSettings(app)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
 
-        let updates = app.buttons["settings.checkForUpdates"]
-        XCTAssertTrue(app.scrollUntilHittable(updates), app.debugDescription)
-        XCTAssertTrue(updates.isEnabled)
-        XCTAssertTrue(updates.label.contains("Check for updates"))
+        let version = app.staticTexts["settings.appVersion"]
+        XCTAssertTrue(app.scrollUntilHittable(version), app.debugDescription)
+        XCTAssertNotNil(version.label.range(of: #"^App version \d+(\.\d+)*$"#, options: .regularExpression))
     }
 
     private func unlock(_ app: XCUIApplication) {
