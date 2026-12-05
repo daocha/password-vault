@@ -61,6 +61,10 @@ final class LocalizationTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10))
         selectLanguage("en", in: app)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+
+        let version = app.staticTexts["settings.appVersion"]
+        XCTAssertTrue(app.scrollUntilHittable(version), app.debugDescription)
+        XCTAssertNotNil(version.label.range(of: #"^App version \d+(\.\d+)*$"#, options: .regularExpression))
     }
 
     private func unlock(_ app: XCUIApplication) {

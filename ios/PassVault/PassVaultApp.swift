@@ -729,6 +729,14 @@ struct TransferView: View {
                 Section {
                     Text("Local vault erasure follows 10 failed app-password attempts. Copied encrypted backups cannot enforce an attempt limit. Unlocking with the app password or biometrics clears failed attempts.").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                 }
+                if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                    Section {
+                        Text("App version \(version)")
+                            .font(.footnote)
+                            .foregroundStyle(Color.aOnSurfaceVariant)
+                            .accessibilityIdentifier("settings.appVersion")
+                    }
+                }
             }.scrollContentBackground(.hidden).background(Color.aBackground).navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
                 .task { await refreshAutofill() }
                 .onChange(of: phase) { _, now in if now == .active { Task { await refreshAutofill() } } }
