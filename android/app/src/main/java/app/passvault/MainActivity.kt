@@ -125,19 +125,7 @@ private class CreateTypedDocument : androidx.activity.result.contract.ActivityRe
 
 /** Not a string resource: marks a password whose strength is still being estimated. */
 private const val PASSWORD_CHECKING = 0
-private val LANGUAGES = mapOf(
-    "" to R.string.main_language_system,
-    "en" to R.string.main_language_english,
-    "zh-Hans" to R.string.main_language_zh_hans,
-    "zh-Hant" to R.string.main_language_zh_hant,
-    "ja" to R.string.main_language_japanese,
-    "ko" to R.string.main_language_korean,
-    "th" to R.string.main_language_thai,
-    "fr" to R.string.main_language_french,
-    "es" to R.string.main_language_spanish,
-    "de" to R.string.main_language_german,
-)
-private fun languageName(tag: String) = LANGUAGES[tag] ?: R.string.main_language_system
+private fun languageName(tag: String) = supportedLanguageLabels[tag] ?: R.string.main_language_system
 
 class MainActivity : FragmentActivity() {
     private companion object { const val PICKER_GRACE_MILLIS = 120_000L; const val TRANSFER_KEEP_MILLIS = 10 * 60_000L }
@@ -1496,7 +1484,7 @@ class MainActivity : FragmentActivity() {
             null -> {}
             SettingsDialog.LanguageChoice -> AlertDialog(onDismissRequest = { dialog = null }, icon = { Icon(Icons.Outlined.Language, null) }, title = { Text(stringResource(R.string.main_language)) },
                 text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                    LANGUAGES.forEach { (tag, label) ->
+                    supportedLanguageLabels.forEach { (tag, label) ->
                         androidx.compose.foundation.layout.Row(
                             Modifier.fillMaxWidth().selectable(language == tag, onClick = {
                                 dialog = null

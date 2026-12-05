@@ -1,0 +1,2163 @@
+{
+  "app_autolock_1m": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "After 1 minute"
+    }
+  },
+  "app_autolock_5m": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "After 5 minutes"
+    }
+  },
+  "app_autolock_device": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "When the device locks"
+    }
+  },
+  "app_autolock_immediately": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Immediately"
+    }
+  },
+  "app_label_card_code": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Security code"
+    }
+  },
+  "app_label_card_expiry": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expiry date"
+    }
+  },
+  "app_label_card_number": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Card number"
+    }
+  },
+  "app_label_card_pin": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "PIN"
+    }
+  },
+  "app_label_cardholder": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Cardholder"
+    }
+  },
+  "app_label_custom": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Custom"
+    }
+  },
+  "app_label_imported_custom": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Imported custom fields (original)"
+    }
+  },
+  "app_label_list": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "List"
+    }
+  },
+  "app_label_list_item": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "List item"
+    }
+  },
+  "app_label_passphrase": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "BIP-39 passphrase"
+    }
+  },
+  "app_label_seed": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Seed phrase"
+    }
+  },
+  "app_label_title": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Title"
+    }
+  },
+  "app_label_website": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Website"
+    }
+  },
+  "app_pw_digit": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Add a number."
+    }
+  },
+  "app_pw_lower": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Add a lowercase letter."
+    }
+  },
+  "app_pw_max_bytes": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Use at most 4096 UTF-8 bytes."
+    }
+  },
+  "app_pw_min_length": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Use at least 12 characters."
+    }
+  },
+  "app_pw_symbol": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Add a symbol."
+    }
+  },
+  "app_pw_upper": {
+    "androidFile": "strings_app.xml",
+    "appleKeys": {
+      "PassVault": "Add an uppercase letter."
+    }
+  },
+  "auto_backup_cancelled": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Automatic backup not set up."
+    }
+  },
+  "auto_backup_change": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Choose another folder"
+    }
+  },
+  "auto_backup_choose_folder": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Choose a folder"
+    }
+  },
+  "auto_backup_daily": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Daily"
+    }
+  },
+  "auto_backup_done_title": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Backup saved"
+    }
+  },
+  "auto_backup_failed_title": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Backup not saved"
+    }
+  },
+  "auto_backup_frequency": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Frequency"
+    }
+  },
+  "auto_backup_frequency_help": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Instant saves after every change. Daily, weekly and monthly wait 1, 7 or 30 days after the last successful automatic backup. Only changed contents are saved. Backups run while the vault is unlocked; overdue changes are backed up on your next unlock."
+    }
+  },
+  "auto_backup_instant": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Instant"
+    }
+  },
+  "auto_backup_last": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Last automatic backup: %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "auto_backup_monthly": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Monthly"
+    }
+  },
+  "auto_backup_never": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "No automatic backup saved yet."
+    }
+  },
+  "auto_backup_now": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Back up now"
+    }
+  },
+  "auto_backup_on": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "On · %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "auto_backup_problem_access": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Paused: PassVault can no longer open %@. Choose the folder again."
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "auto_backup_problem_key": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Paused: your app password changed. Choose the folder again to resume."
+    }
+  },
+  "auto_backup_problem_write": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "The last automatic backup could not be saved. PassVault tries again next time."
+    }
+  },
+  "auto_backup_recent_body": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Newest first, in %@:"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "auto_backup_recent_no_access": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "PassVault cannot open the folder %@. Choose it again in Automatic backup."
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "auto_backup_recent_none": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "No automatic backups in %@ yet."
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "auto_backup_recent_title": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Recent automatic backups"
+    }
+  },
+  "auto_backup_saved": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Saved to %@ at %@."
+    },
+    "arguments": [
+      "text",
+      "text"
+    ]
+  },
+  "auto_backup_status_folder": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Saving to the folder %@. Each backup is a new file; older ones stay until you delete them."
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "auto_backup_title": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Automatic backup"
+    }
+  },
+  "auto_backup_turn_off": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Turn off"
+    }
+  },
+  "auto_backup_turned_off": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Automatic backup turned off. Backups already saved are kept."
+    }
+  },
+  "auto_backup_unusable": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "This folder cannot be used for automatic backups. Choose another one."
+    }
+  },
+  "auto_backup_weekly": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Weekly"
+    }
+  },
+  "autofill_all_logins": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "All logins"
+    }
+  },
+  "autofill_fill": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "Fill"
+    }
+  },
+  "autofill_for": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "For %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "autofill_no_logins": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "No logins with a username or password yet."
+    }
+  },
+  "autofill_no_match": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "No login is saved for this app or site. Pick one or search."
+    }
+  },
+  "autofill_no_results": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "No logins match your search."
+    }
+  },
+  "autofill_suggested": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "Suggested"
+    }
+  },
+  "autofill_title": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "Fill from PassVault"
+    }
+  },
+  "autofill_unlock": {
+    "androidFile": "strings_autofill.xml",
+    "appleKeys": {
+      "AutoFill": "Unlock PassVault to fill"
+    }
+  },
+  "backup_banner_never": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "No backup yet. If this phone is lost or reset, these entries are gone."
+    }
+  },
+  "backup_last_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Last encrypted backup"
+    }
+  },
+  "backup_now": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Back up"
+    }
+  },
+  "backup_reminder_month": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Every month"
+    }
+  },
+  "backup_reminder_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Backup reminder"
+    }
+  },
+  "backup_reminder_two_weeks": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Every 2 weeks"
+    }
+  },
+  "backup_reminder_week": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Every week"
+    }
+  },
+  "decoy_change_password": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Change decoy password"
+    }
+  },
+  "decoy_created": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Decoy vault set up. Lock PassVault and unlock with the decoy password to fill it."
+    }
+  },
+  "decoy_new_password": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "New decoy password"
+    }
+  },
+  "decoy_password": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Decoy password"
+    }
+  },
+  "decoy_password_changed": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Decoy password changed."
+    }
+  },
+  "decoy_remove": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Remove decoy vault"
+    }
+  },
+  "decoy_removed": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Decoy vault removed."
+    }
+  },
+  "decoy_repeat": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Repeat decoy password"
+    }
+  },
+  "decoy_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Decoy vault"
+    }
+  },
+  "export_choice_title": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Save or send this backup?"
+    }
+  },
+  "export_sent_done": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Encrypted backup sent."
+    }
+  },
+  "files_copy": {
+    "androidFile": "strings_files.xml",
+    "appleKeys": {
+      "PassVault": "Copy"
+    }
+  },
+  "files_decrypting": {
+    "androidFile": "strings_files.xml",
+    "appleKeys": {
+      "PassVault": "Decrypting…"
+    }
+  },
+  "files_delete_body_keys": {
+    "androidFile": "strings_files.xml",
+    "appleKeys": {
+      "PassVault": "This includes a file encryption key. Files encrypted with it can never be opened again, unless you still have a backup that contains it."
+    }
+  },
+  "health_2fa": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Consider two-factor codes"
+    }
+  },
+  "health_2fa_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Well-known services with no 2FA code saved in PassVault. If you already use another authenticator or text messages for them, ignore this."
+    }
+  },
+  "health_all_good": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "No problems found."
+    }
+  },
+  "health_banner_expiring": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expired or due within 14 days: %lld"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "health_checked": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "%lld passwords checked"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "health_excellent": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Excellent"
+    }
+  },
+  "health_expand": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Show"
+    }
+  },
+  "health_expiring": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expired or expiring soon"
+    }
+  },
+  "health_expiring_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expired, or expiring within the next 30 days."
+    }
+  },
+  "health_fair": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Fair"
+    }
+  },
+  "health_good": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Good"
+    }
+  },
+  "health_nothing": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "No passwords to check yet"
+    }
+  },
+  "health_old": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Old passwords"
+    }
+  },
+  "health_old_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Not changed for over a year."
+    }
+  },
+  "health_old_since": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Unchanged since %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "health_poor": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Needs attention"
+    }
+  },
+  "health_private_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Your passwords are never uploaded or sent anywhere. PassVault checks them here, on this device, and nothing leaves it. Because it works offline, it cannot look passwords up in online lists of leaked passwords."
+    }
+  },
+  "health_private_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Checked on this phone only"
+    }
+  },
+  "health_reused": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Reused passwords"
+    }
+  },
+  "health_reused_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "The same password on several sites: one leak exposes them all."
+    }
+  },
+  "health_reused_group": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Shared by %lld entries"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "health_review": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Review"
+    }
+  },
+  "health_score_label": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Health score"
+    }
+  },
+  "health_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Vault health"
+    }
+  },
+  "health_very_weak": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Very weak"
+    }
+  },
+  "health_weak": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Weak passwords"
+    }
+  },
+  "health_weak_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Easy to guess. Replace them with generated ones."
+    }
+  },
+  "health_weak_label": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Weak"
+    }
+  },
+  "import_kdbx_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Enter the database password. If it also uses a key file, choose it too. Opening it can take a few seconds."
+    }
+  },
+  "import_kdbx_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "KeePass database"
+    }
+  },
+  "import_keyfile_choose": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Choose key file"
+    }
+  },
+  "import_keyfile_chosen": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Key file chosen"
+    }
+  },
+  "main_add_field": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Add field"
+    }
+  },
+  "main_allow_copying": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Allow copying"
+    }
+  },
+  "main_answer": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Answer"
+    }
+  },
+  "main_app_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "App password",
+      "AutoFill": "App password"
+    }
+  },
+  "main_appearance": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Appearance"
+    }
+  },
+  "main_apply": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Apply"
+    }
+  },
+  "main_attempts_remaining": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "%lld password attempts remaining",
+      "AutoFill": "%lld password attempts remaining"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_auto_lock": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Auto-lock"
+    }
+  },
+  "main_backup_migration": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Backup & migration"
+    }
+  },
+  "main_bad_password_or_backup": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Incorrect password or damaged backup file."
+    }
+  },
+  "main_biometric_unlock": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Biometric unlock"
+    }
+  },
+  "main_cancel_selection": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Cancel selection"
+    }
+  },
+  "main_change_app_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Change app password"
+    }
+  },
+  "main_change_group_selected": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Change group of selected"
+    }
+  },
+  "main_clear_copied_text": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Clear copied text"
+    }
+  },
+  "main_clear_search": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Clear search"
+    }
+  },
+  "main_clipboard": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Clipboard"
+    }
+  },
+  "main_close": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Close"
+    }
+  },
+  "main_continue_action": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Continue"
+    }
+  },
+  "main_copy_earlier_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Copy earlier password"
+    }
+  },
+  "main_copy_field": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Copy %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "main_count_of_entries": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "%lld of %lld entries"
+    },
+    "arguments": [
+      "integer",
+      "integer"
+    ]
+  },
+  "main_count_of_seeds": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "%lld of %lld seed phrases"
+    },
+    "arguments": [
+      "integer",
+      "integer"
+    ]
+  },
+  "main_create_new_vault": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Create new vault"
+    }
+  },
+  "main_create_then_import": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Create a new vault, then import your backup."
+    }
+  },
+  "main_create_vault": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Create vault"
+    }
+  },
+  "main_delete_body": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "They will be permanently removed from this vault."
+    }
+  },
+  "main_delete_body_seed_many": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "They will be permanently removed from this vault. This includes %lld seed phrases: without another backup, those wallets cannot be recovered."
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_delete_body_seed_one": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "They will be permanently removed from this vault. This includes %lld seed phrase: without another backup, those wallets cannot be recovered."
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_delete_entry": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Delete entry"
+    }
+  },
+  "main_delete_selected": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Delete selected"
+    }
+  },
+  "main_delete_this_entry": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Delete this entry?"
+    }
+  },
+  "main_delete_this_entry_body": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "“%@” will be permanently removed from this vault."
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "main_delete_title_many": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Delete %lld entries?"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_delete_title_one": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Delete %lld entry?"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_done": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Done"
+    }
+  },
+  "main_edit_entry": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Edit entry"
+    }
+  },
+  "main_empty_seed_body": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Generate or enter a 12- or 24-word BIP-39 seed phrase, or store a wallet private key. Keep phrases for wallets with significant funds offline."
+    }
+  },
+  "main_encrypted_backup_title": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Encrypted backup"
+    }
+  },
+  "main_export_action": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Export"
+    }
+  },
+  "main_export_csv": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Export plaintext CSV"
+    }
+  },
+  "main_export_csv_done": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Plaintext CSV exported. Protect or delete this file after migration."
+    }
+  },
+  "main_export_encrypted": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Export encrypted backup"
+    }
+  },
+  "main_export_encrypted_done": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Encrypted backup exported."
+    }
+  },
+  "main_favorite": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Favorite",
+      "AutoFill": "Favorite"
+    }
+  },
+  "main_favorites": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Favorites"
+    }
+  },
+  "main_fields": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Fields"
+    }
+  },
+  "main_file_no_records": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "The file contains no records."
+    }
+  },
+  "main_group": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Group"
+    }
+  },
+  "main_group_title_many": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Group %lld entries"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_group_title_one": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Group %lld entry"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_hide_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Hide password",
+      "AutoFill": "Hide password"
+    }
+  },
+  "main_import_action": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Import"
+    }
+  },
+  "main_import_body": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Import: adds new entries and replaces existing entries with the same ID. Entries missing from the file are kept.\n\nFull replacement: the file is the golden source. Entries it does not contain are deleted."
+    }
+  },
+  "main_import_replace_all": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Full replacement"
+    }
+  },
+  "main_incorrect_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Incorrect password. %lld attempts left before this vault is erased.",
+      "AutoFill": "Incorrect password. %lld attempts left before this vault is erased."
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_keeper_backup_title": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Password Keeper backup"
+    }
+  },
+  "main_language": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Language"
+    }
+  },
+  "main_language_system": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "System default"
+    }
+  },
+  "main_lock_vault": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Lock vault"
+    }
+  },
+  "main_logo_description": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "PassVault lock"
+    }
+  },
+  "main_name": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Name"
+    }
+  },
+  "main_new_app_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "New app password"
+    }
+  },
+  "main_new_entry": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "New entry"
+    }
+  },
+  "main_new_group": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "New group"
+    }
+  },
+  "main_newer_backup": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "This backup was made by a newer version of PassVault. Update the app and try again."
+    }
+  },
+  "main_newer_vault": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Your vault was saved by a newer version of PassVault. Update the app to open it."
+    }
+  },
+  "main_no_entry_selected": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "No entry selected"
+    }
+  },
+  "main_no_entry_selected_body": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Choose an entry from the list, or add a new one."
+    }
+  },
+  "main_no_entry_selected_health": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Choose an entry from the report to see it here."
+    }
+  },
+  "main_no_fields": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "No fields. Tap edit to add a username or password."
+    }
+  },
+  "main_no_password_reset": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "There is no password reset or cloud recovery."
+    }
+  },
+  "main_no_seed_phrases": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "No seed phrases"
+    }
+  },
+  "main_not_selected": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Not selected"
+    }
+  },
+  "main_ok": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "OK"
+    }
+  },
+  "main_on": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "On"
+    }
+  },
+  "main_password_generator": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Password generator"
+    }
+  },
+  "main_passwords": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Passwords"
+    }
+  },
+  "main_passwords_dont_match": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Passwords don't match."
+    }
+  },
+  "main_peace_of_mind": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "A little peace of mind"
+    }
+  },
+  "main_question": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Question"
+    }
+  },
+  "main_random_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Random password"
+    }
+  },
+  "main_remove_field": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Remove %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "main_search": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Search",
+      "AutoFill": "Search"
+    }
+  },
+  "main_securing": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Securing your vault…"
+    }
+  },
+  "main_security": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Security"
+    }
+  },
+  "main_seed_phrases": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Seed phrases"
+    }
+  },
+  "main_select": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Select"
+    }
+  },
+  "main_select_all": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Select all"
+    }
+  },
+  "main_selected": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Selected"
+    }
+  },
+  "main_selected_count": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "%lld selected"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_settings": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Settings"
+    }
+  },
+  "main_show_password": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Show password",
+      "AutoFill": "Show password"
+    }
+  },
+  "main_start_new_vault": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Start a new vault"
+    }
+  },
+  "main_tagline": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Your passwords. Only on your device."
+    }
+  },
+  "main_theme": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Theme"
+    }
+  },
+  "main_unknown_date": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Unknown date"
+    }
+  },
+  "main_unlock_vault": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Unlock vault",
+      "AutoFill": "Unlock vault"
+    }
+  },
+  "main_updated_at": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Updated %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "main_website": {
+    "androidFile": "strings_main.xml",
+    "appleKeys": {
+      "PassVault": "Website/App name"
+    }
+  },
+  "rec_edit_card": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Edit card"
+    }
+  },
+  "rec_edit_note": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Edit secure note"
+    }
+  },
+  "rec_expired": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expired"
+    }
+  },
+  "rec_expired_on": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expired %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "rec_expires_on": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expires %@"
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "rec_expires_soon": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expires soon"
+    }
+  },
+  "rec_expiry_clear": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Remove reminder"
+    }
+  },
+  "rec_expiry_none": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "None"
+    }
+  },
+  "rec_expiry_placeholder": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "MM/YY"
+    }
+  },
+  "rec_expiry_reminder": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Expiry reminder"
+    }
+  },
+  "rec_filter_cards": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Cards"
+    }
+  },
+  "rec_new_card": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Payment card"
+    }
+  },
+  "rec_new_card_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "New card"
+    }
+  },
+  "rec_new_login": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Login"
+    }
+  },
+  "rec_new_note": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Secure note"
+    }
+  },
+  "rec_new_note_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "New secure note"
+    }
+  },
+  "seed_chip_invalid": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Not a valid BIP-39 phrase"
+    }
+  },
+  "seed_clip_10m": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "10 minutes"
+    }
+  },
+  "seed_clip_15m": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "15 minutes"
+    }
+  },
+  "seed_clip_1m": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "1 minute"
+    }
+  },
+  "seed_clip_2m": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "2 minutes"
+    }
+  },
+  "seed_clip_30s": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "30 seconds"
+    }
+  },
+  "seed_clip_5m": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "5 minutes"
+    }
+  },
+  "seed_confirm_written": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "I wrote these words down offline, in order."
+    }
+  },
+  "seed_delete_key_title": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Delete this private key?"
+    }
+  },
+  "seed_delete_menu": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Delete seed phrase"
+    }
+  },
+  "seed_delete_phrase_title": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Delete this seed phrase?"
+    }
+  },
+  "seed_err_checksum": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Checksum mismatch — check the words and their order."
+    }
+  },
+  "seed_err_key_empty": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Enter the private key."
+    }
+  },
+  "seed_err_key_short": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Too short to be a private key."
+    }
+  },
+  "seed_err_key_spaces": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "A private key has no spaces or line breaks."
+    }
+  },
+  "seed_err_randomness": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "This device's random number generator failed a safety check, so no phrase was made. Try again. If this keeps happening, don't create seed phrases on this device."
+    }
+  },
+  "seed_fmt_hex": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Hex · 32 bytes"
+    }
+  },
+  "seed_fmt_unknown": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Unrecognized format · saved as entered"
+    }
+  },
+  "seed_fmt_wif": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "WIF (Base58)"
+    }
+  },
+  "seed_gen_another": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Generate another"
+    }
+  },
+  "seed_gen_letters": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Letters"
+    }
+  },
+  "seed_gen_numbers": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Numbers"
+    }
+  },
+  "seed_gen_symbols": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Symbols"
+    }
+  },
+  "seed_gen_use": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Use password"
+    }
+  },
+  "seed_generate_another_phrase": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Generate another phrase"
+    }
+  },
+  "seed_hidden_key": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Hidden. Make sure no one can see your screen before showing the key."
+    }
+  },
+  "seed_hidden_words": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Hidden. Make sure no one can see your screen before showing the words."
+    }
+  },
+  "seed_high_risk_body": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Anyone with these words controls the wallet and all of its funds. A phone is not a hardware wallet. Don't store seed phrases here for wallets holding significant funds; keep those offline."
+    }
+  },
+  "seed_high_risk_title": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "High risk"
+    }
+  },
+  "seed_key_hint": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Hex, WIF or another single-string key"
+    }
+  },
+  "seed_mode_enter": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Enter words"
+    }
+  },
+  "seed_mode_generate": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Generate"
+    }
+  },
+  "seed_never_copied": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Seed phrases and private keys are never copied to the clipboard and are left out of CSV exports; only encrypted backups include them."
+    }
+  },
+  "seed_notif_channel": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Clipboard clearing"
+    }
+  },
+  "seed_notif_channel_desc": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Shows while a copied password is waiting to be cleared."
+    }
+  },
+  "seed_notif_clear": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Clear now"
+    }
+  },
+  "seed_notif_text": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "The clipboard clears automatically."
+    }
+  },
+  "seed_notif_title": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Copied text will be cleared"
+    }
+  },
+  "seed_passphrase_hint": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "The optional “25th word”. Leave empty if your wallet doesn't use one."
+    }
+  },
+  "seed_passphrase_label": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "BIP-39 passphrase (optional)"
+    }
+  },
+  "seed_passphrase_recommend": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Recommended for a new wallet: a passphrase (the “25th word”) keeps the funds safe even if these words leak. Enter the same passphrase in your wallet app and write it down separately: without it, the funds can't be recovered."
+    }
+  },
+  "seed_show_key": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Show key"
+    }
+  },
+  "seed_show_words": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Show words"
+    }
+  },
+  "seed_theme_dark": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Dark"
+    }
+  },
+  "seed_theme_light": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Light"
+    }
+  },
+  "seed_theme_system": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "System"
+    }
+  },
+  "seed_title_edit_key": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Edit private key"
+    }
+  },
+  "seed_title_edit_phrase": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Edit seed phrase"
+    }
+  },
+  "seed_title_new_key": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "New private key"
+    }
+  },
+  "seed_wallet_name": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Wallet name"
+    }
+  },
+  "seed_words_field": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "Seed words, separated by spaces"
+    }
+  },
+  "seed_words_hint": {
+    "androidFile": "strings_seed.xml",
+    "appleKeys": {
+      "PassVault": "12 or 24 words"
+    }
+  },
+  "totp_account": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Account (optional)"
+    }
+  },
+  "totp_add": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Add 2FA code"
+    }
+  },
+  "totp_advanced": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Advanced"
+    }
+  },
+  "totp_advanced_hint": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Most sites use SHA1, 6 digits and 30 seconds. Change these only if the site says so."
+    }
+  },
+  "totp_algorithm": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Algorithm"
+    }
+  },
+  "totp_backup_note": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Setup keys are left out of CSV exports; only encrypted backups include them. Keep a backup: losing this phone without one means losing these codes."
+    }
+  },
+  "totp_copy_code": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Copy code"
+    }
+  },
+  "totp_count": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "%lld of %lld codes"
+    },
+    "arguments": [
+      "integer",
+      "integer"
+    ]
+  },
+  "totp_damaged": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "This 2FA entry is damaged and cannot make codes."
+    }
+  },
+  "totp_delete_body": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "If two-factor authentication is still on for “%@”, you will need another backup of this key or the site's recovery codes to sign in."
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "totp_delete_menu": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Delete 2FA code"
+    }
+  },
+  "totp_delete_title": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Delete this 2FA code?"
+    }
+  },
+  "totp_digits": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Digits"
+    }
+  },
+  "totp_duplicate": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "This 2FA code is already in your vault as “%@”."
+    },
+    "arguments": [
+      "text"
+    ]
+  },
+  "totp_empty_title": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "No 2FA codes"
+    }
+  },
+  "totp_from_image": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "From image"
+    }
+  },
+  "totp_hide_key": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Hide setup key"
+    }
+  },
+  "totp_hotp": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Counter-based (HOTP) codes are not supported."
+    }
+  },
+  "totp_import_batch": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "If the export showed several QR codes, scan each one."
+    }
+  },
+  "totp_import_body": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "From a Google Authenticator export. They are added to your vault; nothing is replaced."
+    }
+  },
+  "totp_import_nothing": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Nothing new to add from this QR code."
+    }
+  },
+  "totp_import_title": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Add %lld 2FA codes?"
+    },
+    "arguments": [
+      "integer"
+    ]
+  },
+  "totp_key": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Setup key"
+    }
+  },
+  "totp_key_hint": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "The Base32 key shown with the QR code"
+    }
+  },
+  "totp_key_invalid": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "The key must be Base32: letters A–Z and digits 2–7."
+    }
+  },
+  "totp_name": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Service"
+    }
+  },
+  "totp_no_qr": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "No QR code found in that image."
+    }
+  },
+  "totp_not_2fa": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "That QR code is not a 2FA setup code."
+    }
+  },
+  "totp_period": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Period (seconds)"
+    }
+  },
+  "totp_preview": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Current code"
+    }
+  },
+  "totp_reorder": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Reorder"
+    }
+  },
+  "totp_reorder_hint": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Drag a code by its handle to move it."
+    }
+  },
+  "totp_reorder_title": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Reorder 2FA codes"
+    }
+  },
+  "totp_scan": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Scan QR code"
+    }
+  },
+  "totp_scan_hint": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Point the camera at the 2FA QR code"
+    }
+  },
+  "totp_scanned": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "QR code read. Check the details, then save."
+    }
+  },
+  "totp_settings_line": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "%@ · %lld digits · %lld s"
+    },
+    "arguments": [
+      "text",
+      "integer",
+      "integer"
+    ]
+  },
+  "totp_show_key": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Show setup key"
+    }
+  },
+  "totp_title_edit": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "Edit 2FA code"
+    }
+  },
+  "totp_title_new": {
+    "androidFile": "strings_totp.xml",
+    "appleKeys": {
+      "PassVault": "New 2FA code"
+    }
+  },
+  "transfer_code_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Type this code on the new phone when it asks. The QR codes hold only encrypted data; without this code they are useless, so don't let anyone photograph it."
+    }
+  },
+  "transfer_code_label": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Transfer code"
+    }
+  },
+  "transfer_distance_hint": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Hold this phone about 20–30 cm (8–12 in) away, so the code fills about half of the square. Up close, many cameras cannot focus."
+    }
+  },
+  "transfer_frame": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Code %lld of %lld"
+    },
+    "arguments": [
+      "integer",
+      "integer"
+    ]
+  },
+  "transfer_hide_code": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Show QR code again"
+    }
+  },
+  "transfer_import_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Enter the transfer code shown on the other phone."
+    }
+  },
+  "transfer_import_title": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Transfer from another phone"
+    }
+  },
+  "transfer_instructions": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "On the new phone, open PassVault, go to Settings, Receive from another phone, and point its camera at this screen. Keep this screen open until it is done."
+    }
+  },
+  "transfer_keep_hint": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Leaving PassVault to send the file locks it. Unlock again within 10 minutes and this screen comes back with the same code."
+    }
+  },
+  "transfer_receive": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Receive from another phone"
+    }
+  },
+  "transfer_receive_body": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Point the camera at the moving QR code on the old phone. It does not need every code: ones it misses are made up by later ones."
+    }
+  },
+  "transfer_received": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Received %lld of %lld"
+    },
+    "arguments": [
+      "integer",
+      "integer"
+    ]
+  },
+  "transfer_save_file": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Save as file instead"
+    }
+  },
+  "transfer_saved": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Transfer file saved. On the new phone, import it and type the transfer code."
+    }
+  },
+  "transfer_send": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Send to another phone"
+    }
+  },
+  "transfer_show_code": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Show transfer code"
+    }
+  },
+  "transfer_too_large": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "This vault is too large for QR codes. Save a transfer file instead."
+    }
+  },
+  "transfer_waiting": {
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "Waiting for the first code…"
+    }
+  }
+}
