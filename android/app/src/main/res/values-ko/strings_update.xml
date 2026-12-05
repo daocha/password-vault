@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">업데이트</string>
+    <string name="update_version">PassVault %1$s (%2$d) · %3$s</string>
+    <string name="update_source_lan">로컬 네트워크</string>
+    <string name="update_idle">새 버전 확인</string>
+    <string name="update_checking">업데이트 확인 중...</string>
+    <string name="update_current">최신 정보를 얻을 수 있습니다.</string>
+    <string name="update_available_play">Google Play에서 업데이트를 사용할 수 있습니다.</string>
+    <string name="update_available">버전 %1$s이 사용 가능합니다</string>
+    <string name="update_downloading">업데이트 다운로드 중... %1$d%%</string>
+    <string name="update_permission">PassVault에서 앱 설치를 허용한 다음 이 화면으로 돌아오세요.</string>
+    <string name="update_installing">Android에서 설치를 확인합니다.</string>
+    <string name="update_error">업데이트를 확인하거나 설치할 수 없습니다. 다시 시도하십시오.</string>
+    <string name="update_now">지금 업데이트</string>
+    <string name="update_continue">설치 계속</string>
+    <string name="update_retry">업데이트 다시 시도</string>
+    <string name="update_check">업데이트 확인</string>
+</resources>

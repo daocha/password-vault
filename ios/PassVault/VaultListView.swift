@@ -31,7 +31,7 @@ struct RecordList: View {
     private var headerInBar: Bool { wide && heightClass != .compact && UIDevice.current.userInterfaceIdiom == .phone && !windowLandscape }
     @State private var pendingDeletion: Set<String>?
     @State private var reordering = false
-    @State private var transfer = false
+    let openSettings: () -> Void
     /// What the Vault health sheet shows; the group to open travels with it so the sheet never reads stale state.
     @State private var healthTarget: HealthTarget?
     /// The list column's width, so the header in the foldable's bar can span it (the bar sizes its items to fit).
@@ -44,7 +44,10 @@ struct RecordList: View {
     @State private var healthFlipped: Set<String> = []
     /// Ids picked by tapping an entry's icon; any selection turns the header into the selection bar.
     @State private var selected = Set<String>()
-    init(initialSelection: Set<String> = []) { _selected = State(initialValue: initialSelection) }
+    init(initialSelection: Set<String> = [], openSettings: @escaping () -> Void) {
+        _selected = State(initialValue: initialSelection)
+        self.openSettings = openSettings
+    }
     @State private var confirmDelete = false
     @State private var grouping = false
     private var showTotp: Bool { tab == .totp }
@@ -170,7 +173,6 @@ struct RecordList: View {
             .confirmationDialog("Delete this entry?", isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }), titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { let ids = pendingDeletion ?? []; pendingDeletion = nil; saveDeletion(ids) }
             } message: { Text(deletionMessage(pendingDeletion ?? [])) }
-            .sheet(isPresented: $transfer) { TransferView() }
             .sheet(item: healthSheet) { HealthView(focus: $0.focus, pane: pane, close: closeHealth, flipped: $healthFlipped) }
             .fullScreenCover(item: $model.sending) { TransferSendView(payload: $0) }
         }
@@ -300,7 +302,7 @@ struct RecordList: View {
             VStack(alignment: .leading, spacing: 4) {
                 Label(model.lastBackup.map { localizedFormat("Last backup %@ · %lld entries changed since", $0.formatted(.relative(presentation: .named)), BackupReminder.changedSince(model.records, lastBackup: model.backupSnapshotAt)) }
                       ?? localized("No backup yet. If this phone is lost or reset, these entries are gone."), systemImage: "externaldrive.badge.exclamationmark").font(.footnote)
-                HStack { Button("Back up") { transfer = true }; Spacer(); Button("Later") { model.snoozeBackup() }.foregroundStyle(Color.aOnSurfaceVariant) }.buttonStyle(.borderless).font(.footnote)
+                HStack { Button("Back up", action: openSettings); Spacer(); Button("Later") { model.snoozeBackup() }.foregroundStyle(Color.aOnSurfaceVariant) }.buttonStyle(.borderless).font(.footnote)
             }
             .foregroundStyle(Color.noticeText)
             .padding(.horizontal, 16).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
@@ -365,7 +367,7 @@ struct RecordList: View {
                 Button { model.lock() } label: {
                     Label("Lock vault", systemImage: "lock").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                Button { transfer = true } label: {
+                Button(action: openSettings) {
                     Label("Settings", systemImage: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityIdentifier("vault.settings")
             }

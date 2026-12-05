@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Mises à jour</string>
+    <string name="update_version">PassVault %1$s (%2$d) · %3$s</string>
+    <string name="update_source_lan">Réseau local</string>
+    <string name="update_idle">Vérifiez si vous avez une version plus récente</string>
+    <string name="update_checking">Recherche de mises à jour…</string>
+    <string name="update_current">Vous êtes à jour</string>
+    <string name="update_available_play">Une mise à jour est disponible sur Google Play</string>
+    <string name="update_available">La version %1$s est disponible</string>
+    <string name="update_downloading">Téléchargement de la mise à jour… %1$d%%</string>
+    <string name="update_permission">Autorisez les installations depuis PassVault, puis revenez ici.</string>
+    <string name="update_installing">Confirmez l\'installation dans Android.</string>
+    <string name="update_error">Impossible de vérifier ou d\'installer la mise à jour. Veuillez réessayer.</string>
+    <string name="update_now">Mettre à jour maintenant</string>
+    <string name="update_continue">Continuer l\'installation</string>
+    <string name="update_retry">Réessayer la mise à jour</string>
+    <string name="update_check">Vérifier les mises à jour</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autofill_unlock">Desbloquear PassVault para rellenar</string>
+    <string name="autofill_title">Rellenar desde PassVault</string>
+    <string name="autofill_for">Para %1$s</string>
+    <string name="autofill_suggested">Sugerido</string>
+    <string name="autofill_all_logins">Todas las credenciales</string>
+    <string name="autofill_no_match">No se ha guardado ningún inicio de sesión para esta aplicación o sitio. Elige uno o busca.</string>
+    <string name="autofill_no_logins">No se han realizado accesos con nombre de usuario o contraseña.</string>
+    <string name="autofill_no_results">No hay inicios de sesión que coincidan con su búsqueda.</string>
+    <string name="autofill_nothing_to_fill">Esta entrada no tiene nombre de usuario ni contraseña para este formulario.</string>
+    <string name="autofill_confirm_title">¿Quieres enviar este login a esta app?</string>
+    <string name="autofill_confirm_body">Se enviarán las credenciales «%1$s» a:\n%2$s\n\nPassVault no puede verificar que esta aplicación esté autorizada para recibir este inicio de sesión o que sea propietaria de la dirección del sitio web que informa.Continúe solo si confía en este destino.</string>
+    <string name="autofill_fill">Rellenar</string>
+    <string name="autofill_setting">Autorrelleno</string>
+    <string name="autofill_setting_on">PassVault rellena los inicios de sesión en otras aplicaciones y navegadores</string>
+    <string name="autofill_setting_off">Activa esta opción para completar los inicios de sesión en otras aplicaciones y navegadores</string>
+    <string name="autofill_help_title">Configuración de autocompletar</string>
+    <string name="autofill_help_step_service">1. Activa Autocompletar aquí y elige PassVault cuando Android te lo pida.</string>
+    <string name="autofill_help_step_chrome">2. En Chrome, abre Configuración → Autocompletar y contraseñas → Configuración de Autocompletar. Elige «Autocompletar con otro servicio» y reinicia Chrome. Sin este ajuste, Chrome no consultará a PassVault.</string>
+    <string name="autofill_help_step_use">3. Toque un campo de nombre de usuario o contraseña y luego “Desbloquear PassVault para llenar”.</string>
+    <string name="autofill_help_other_browsers">Otros navegadores que utilizan el motor de Chrome (Edge, Brave, Samsung Internet y otros) pueden tener la misma configuración, pero Firefox pide PassVault sin ella.</string>
+</resources>

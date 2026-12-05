@@ -125,8 +125,19 @@ private class CreateTypedDocument : androidx.activity.result.contract.ActivityRe
 
 /** Not a string resource: marks a password whose strength is still being estimated. */
 private const val PASSWORD_CHECKING = 0
-private val LANGUAGES = listOf("", "en", "zh-Hans", "zh-Hant")
-private fun languageName(tag: String) = when (tag) { "en" -> R.string.main_language_english; "zh-Hans" -> R.string.main_language_zh_hans; "zh-Hant" -> R.string.main_language_zh_hant; else -> R.string.main_language_system }
+private val LANGUAGES = mapOf(
+    "" to R.string.main_language_system,
+    "en" to R.string.main_language_english,
+    "zh-Hans" to R.string.main_language_zh_hans,
+    "zh-Hant" to R.string.main_language_zh_hant,
+    "ja" to R.string.main_language_japanese,
+    "ko" to R.string.main_language_korean,
+    "th" to R.string.main_language_thai,
+    "fr" to R.string.main_language_french,
+    "es" to R.string.main_language_spanish,
+    "de" to R.string.main_language_german,
+)
+private fun languageName(tag: String) = LANGUAGES[tag] ?: R.string.main_language_system
 
 class MainActivity : FragmentActivity() {
     private companion object { const val PICKER_GRACE_MILLIS = 120_000L; const val TRANSFER_KEEP_MILLIS = 10 * 60_000L }
@@ -1484,8 +1495,23 @@ class MainActivity : FragmentActivity() {
         when (val d = dialog) {
             null -> {}
             SettingsDialog.LanguageChoice -> AlertDialog(onDismissRequest = { dialog = null }, icon = { Icon(Icons.Outlined.Language, null) }, title = { Text(stringResource(R.string.main_language)) },
-                text = { Column {
-                    LANGUAGES.forEach { tag -> androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().selectable(language == tag, onClick = { dialog = null; if (language != tag) { language = tag; prefs.edit().putString("language", tag).apply(); applyLanguage() } }).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(language == tag, null); Text("  " + stringResource(languageName(tag))) } }
+                text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                    LANGUAGES.forEach { (tag, label) ->
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.fillMaxWidth().selectable(language == tag, onClick = {
+                                dialog = null
+                                if (language != tag) {
+                                    language = tag
+                                    prefs.edit().putString("language", tag).apply()
+                                    applyLanguage()
+                                }
+                            }).padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(language == tag, null)
+                            Text(stringResource(label), Modifier.padding(start = 8.dp))
+                        }
+                    }
                 } }, confirmButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.main_close)) } })
             SettingsDialog.AutoLockChoice -> AlertDialog(onDismissRequest = { dialog = null }, icon = { Icon(Icons.Outlined.Timer, null) }, title = { Text(stringResource(R.string.main_auto_lock)) },
                 text = { Column {

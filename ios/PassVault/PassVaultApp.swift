@@ -398,13 +398,10 @@ enum BackgroundHold {
     }
 }
 
-/// Changing language recreates presented screens as Android's activity recreation does.
-/// The model remains outside this identity so the open vault and its records are retained.
 struct LocalizedVaultRoot: View {
     @ObservedObject private var settings = AppSettings.shared
     var body: some View {
-        VaultRoot()
-            .id(settings.language)
+        VaultRoot(language: settings.language)
             .environment(\.locale, settings.language.locale)
             .preferredColorScheme(settings.colorScheme)
             .onAppear { settings.applyInterfaceStyle() }
@@ -413,8 +410,24 @@ struct LocalizedVaultRoot: View {
 
 struct VaultRoot: View {
     @EnvironmentObject var model: VaultModel
+    @State private var showingSettings = false
+    let language: AppLanguage
+
     var body: some View {
-        Group { if model.unlocked { RecordList() } else { UnlockView() } }
+        // Rebuild the translated content while retaining the Settings presentation and the open vault.
+        ZStack {
+            Group {
+                if model.unlocked {
+                    RecordList(openSettings: { showingSettings = true })
+                } else {
+                    UnlockView()
+                }
+            }.id(language)
+        }
+            .sheet(isPresented: $showingSettings) { TransferView().id(language) }
+            .onChange(of: model.unlocked) { _, unlocked in
+                if !unlocked { showingSettings = false }
+            }
             .safeAreaInset(edge: .bottom) {
                 if model.status.isShowing { StatusBanner(status: model.status) { model.dismissMessage() } }
             }

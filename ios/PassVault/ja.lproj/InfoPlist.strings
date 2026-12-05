@@ -1,0 +1,2 @@
+"NSFaceIDUsageDescription" = "Face ID で保管庫のロックを解除します。";
+"NSCameraUsageDescription" = "2 ファクタ認証を有効にするときにサイトに表示される QR コードを読み取ります。画像はこの端末内でのみ読み取られます。";

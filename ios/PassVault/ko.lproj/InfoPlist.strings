@@ -1,0 +1,2 @@
+"NSFaceIDUsageDescription" = "Face ID로 금고의 잠금을 해제합니다.";
+"NSCameraUsageDescription" = "2단계 인증을 설정할 때 사이트에서 표시하는 QR 코드를 스캔합니다. 이미지는 이 기기에서만 읽습니다.";

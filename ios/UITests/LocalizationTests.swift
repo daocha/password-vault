@@ -44,7 +44,6 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual((currentPassword.value as? String)?.count, 4, "The password prompt must accept typing without a tap or swipe")
         app.buttons["settings.panel.done"].tap()
         selectLanguage("zh-Hans", in: app)
-        openSettings(app)
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["外观"].exists)
 
@@ -55,10 +54,12 @@ final class LocalizationTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 10))
 
         selectLanguage("zh-Hant", in: app)
-        openSettings(app)
         XCTAssertTrue(app.navigationBars["設定"].waitForExistence(timeout: 10))
+        selectLanguage("th", in: app)
+        XCTAssertTrue(app.navigationBars["การตั้งค่า"].waitForExistence(timeout: 10))
+        selectLanguage("de", in: app)
+        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10))
         selectLanguage("en", in: app)
-        openSettings(app)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
     }
 
@@ -91,8 +92,9 @@ final class LocalizationTests: XCTestCase {
         }
         XCTAssertTrue(languageRow.isHittable, app.debugDescription)
         languageRow.tap()
+        XCTAssertTrue(app.buttons["language.en"].waitForExistence(timeout: 10))
         let option = app.buttons["language.\(language)"]
-        XCTAssertTrue(option.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.scrollUntilHittable(option), app.debugDescription)
         option.tap()
     }
 }

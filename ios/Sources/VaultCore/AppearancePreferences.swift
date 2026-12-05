@@ -14,6 +14,7 @@ public enum AppTheme: String, CaseIterable, Identifiable {
 
 public enum AppLanguage: String, CaseIterable, Identifiable {
     case system = "", english = "en", simplifiedChinese = "zh-Hans", traditionalChinese = "zh-Hant"
+    case japanese = "ja", korean = "ko", thai = "th", french = "fr", spanish = "es", german = "de"
     public var id: String { rawValue }
     public var label: String {
         switch self {
@@ -21,6 +22,12 @@ public enum AppLanguage: String, CaseIterable, Identifiable {
         case .english: "English"
         case .simplifiedChinese: "简体中文"
         case .traditionalChinese: "繁體中文"
+        case .japanese: "日本語"
+        case .korean: "한국어"
+        case .thai: "ไทย"
+        case .french: "Français"
+        case .spanish: "Español"
+        case .german: "Deutsch"
         }
     }
     public var locale: Locale { self == .system ? .autoupdatingCurrent : Locale(identifier: rawValue) }

@@ -1,0 +1,2 @@
+"NSFaceIDUsageDescription" = "Desbloquea tu bóveda con Face ID.";
+"NSCameraUsageDescription" = "Escanea el código QR que muestra un sitio al activar la autenticación en dos pasos. Las imágenes se leen únicamente en este dispositivo.";

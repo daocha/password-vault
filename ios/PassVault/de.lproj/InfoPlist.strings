@@ -1,0 +1,2 @@
+"NSFaceIDUsageDescription" = "Entsperren Sie Ihren Tresor mit Face ID.";
+"NSCameraUsageDescription" = "Scannen Sie den QR-Code, den eine Website beim Aktivieren der Zwei-Faktor-Authentifizierung anzeigt. Bilder werden nur auf diesem Gerät gelesen.";

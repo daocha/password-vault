@@ -26,7 +26,7 @@ import VaultCore
         defer { window.isHidden = true; previous?.makeKeyAndVisible() }
         let options = XCTMeasureOptions(); options.iterationCount = 5
         measure(metrics: [XCTClockMetric()], options: options) {
-            let host = UIHostingController(rootView: RecordList(initialSelection: ids).environmentObject(model))
+            let host = UIHostingController(rootView: RecordList(initialSelection: ids, openSettings: {}).environmentObject(model))
             window.rootViewController = host
             window.makeKeyAndVisible()
             host.view.setNeedsLayout(); host.view.layoutIfNeeded()

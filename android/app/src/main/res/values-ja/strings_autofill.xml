@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autofill_unlock">入力するには PassVault のロックを解除</string>
+    <string name="autofill_title">PassVault から入力</string>
+    <string name="autofill_for">%1$s のため</string>
+    <string name="autofill_suggested">提案</string>
+    <string name="autofill_all_logins">すべてのログイン情報</string>
+    <string name="autofill_no_match">このアプリケーションまたはサイトのログイン情報が保存されていません。一つ選択するか、検索してください。</string>
+    <string name="autofill_no_logins">ユーザ名やパスワードでログインした人はいません。</string>
+    <string name="autofill_no_results">検索に合うログインはありません。</string>
+    <string name="autofill_nothing_to_fill">このエントリにはこのフォームのユーザ名やパスワードがありません。</string>
+    <string name="autofill_confirm_title">このログインをこのアプリケーションに送信しますか？</string>
+    <string name="autofill_confirm_body">「%1$s」の送信先:\n%2$s\n\nPassVault は、このアプリケーションがこのログインを受け取る権限を持っているか、または報告しているウェブサイトのアドレスを所有しているかを確認できません。この目的地を信頼している場合にのみ続けてください。</string>
+    <string name="autofill_fill">入力</string>
+    <string name="autofill_setting">自動入力</string>
+    <string name="autofill_setting_on">PassVault は他のアプリケーションやブラウザでログインを埋め込む</string>
+    <string name="autofill_setting_off">非アクティブ。他のアプリケーションやブラウザでログインを埋め込むために有効にします</string>
+    <string name="autofill_help_title">自動補完の設定</string>
+    <string name="autofill_help_step_service">1. 自動入力を有効にし、Androidが問うときPassVaultを選択します。</string>
+    <string name="autofill_help_step_chrome">2. Chrome で「設定」→「自動入力とパスワード」→「自動入力の設定」を開き、「別のサービスを使用して自動入力」を選んで Chrome を再起動します。この設定をしないと、Chrome は PassVault に問い合わせません。</string>
+    <string name="autofill_help_step_use">3. ユーザ名またはパスワードフィールドをタップし、「Unlock PassVault to fill」を選択します。</string>
+    <string name="autofill_help_other_browsers">Chromeのエンジンを使用する他のブラウザ（Edge、Brave、Samsung Internetなど）は同じ設定を持つかもしれません。FirefoxはPassVaultを要求しますが、これは必要ありません。</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_autolock_immediately">Sofort</string>
+    <string name="app_autolock_1m">Nach 1 Minute</string>
+    <string name="app_autolock_5m">Nach 5 Minuten</string>
+    <string name="app_autolock_device">Wenn das Gerät gesperrt wird</string>
+    <string name="app_pw_rule">Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Symbol, und nicht leicht zu erraten.</string>
+    <string name="app_pw_min_length">Verwenden Sie mindestens 12 Zeichen.</string>
+    <string name="app_pw_max_bytes">Verwenden Sie höchstens 4096 UTF-8 Bytes.</string>
+    <string name="app_pw_upper">Füge einen Großbuchstaben hinzu.</string>
+    <string name="app_pw_lower">Füge einen Kleinbuchstaben hinzu.</string>
+    <string name="app_pw_digit">Fügen Sie eine Zahl hinzu.</string>
+    <string name="app_pw_symbol">Fügen Sie ein Symbol hinzu.</string>
+    <string name="app_pw_guessable">Dieses Passwort ist leicht zu erraten: Es sieht aus wie ein allgemeines Wort, Name, Datum oder Muster, fügen Sie aber ein paar Wörter hinzu, die nichts miteinander zu tun haben.</string>
+    <string name="app_label_username">Benutzername</string>
+    <string name="app_label_password">Passwort</string>
+    <string name="app_label_notes">Notizen</string>
+    <string name="app_label_question">Sicherheitsfrage</string>
+    <string name="app_label_seed">Seed-Phrase</string>
+    <string name="app_label_passphrase">BIP-39-Passphrase</string>
+    <string name="app_label_private_key">Privater Schlüssel</string>
+    <string name="app_label_title">Titel</string>
+    <string name="app_label_website">Website</string>
+    <string name="app_label_custom">Benutzerdefiniert</string>
+    <string name="app_label_list">Liste</string>
+    <string name="app_label_list_item">Listeneintrag</string>
+    <string name="app_label_imported_custom">Importierte benutzerdefinierte Felder (Original)</string>
+</resources>

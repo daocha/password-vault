@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="autofill_unlock">ปลดล็อก PassVault เพื่อป้อนข้อมูล</string>
+    <string name="autofill_title">เติมข้อมูลจากรหัสผ่านของ PassVault</string>
+    <string name="autofill_for">สำหรับ %1$s</string>
+    <string name="autofill_suggested">แนะนำ</string>
+    <string name="autofill_all_logins">ข้อมูลเข้าสู่ระบบทั้งหมด</string>
+    <string name="autofill_no_match">ยังไม่มีการบันทึกการล็อกอินสำหรับโปรแกรมหรือเว็บไซต์นี้ เลือกโปรแกรมหนึ่ง หรือค้นหา</string>
+    <string name="autofill_no_logins">ยังไม่มีการล็อกอินด้วยชื่อผู้ใช้หรือรหัสผ่าน</string>
+    <string name="autofill_no_results">ไม่มีการล็อกอินที่ตรงกับการค้นหาของคุณ</string>
+    <string name="autofill_nothing_to_fill">รายการนี้ไม่มีชื่อผู้ใช้หรือรหัสผ่านสำหรับแบบฟอร์มนี้</string>
+    <string name="autofill_confirm_title">ส่งการล็อกอินนี้ไปยังโปรแกรมนี้หรือไม่?</string>
+    <string name="autofill_confirm_body">จะส่ง “%1$s” ไปยัง:\n%2$s\n\nPassVault ไม่สามารถตรวจสอบได้ว่าโปรแกรมนี้ได้รับอนุญาตให้รับการล็อกอินนี้หรือว่ามันเป็นเจ้าของที่อยู่เว็บไซต์ที่รายงานไว้ ทำต่อไปได้หากคุณเชื่อใจจุดหมายปลายทางนี้เท่านั้น</string>
+    <string name="autofill_fill">ป้อนข้อมูล</string>
+    <string name="autofill_setting">ป้อนอัตโนมัติ</string>
+    <string name="autofill_setting_on">PassVault เติมข้อมูลการล็อกอินในแอพและเบราว์เซอร์อื่นๆ</string>
+    <string name="autofill_setting_off">ปิดการใช้งาน เปิดใช้ เพื่อเติมข้อมูลการล็อกอินในโปรแกรมและเบราว์เซอร์อื่นๆ</string>
+    <string name="autofill_help_title">ตั้งค่าการเติมข้อมูลอัตโนมัติ</string>
+    <string name="autofill_help_step_service">1. เปิด Autofill ที่นี่ และเลือก PassVault เมื่อ Android ถาม</string>
+    <string name="autofill_help_step_chrome">2. ใน Chrome ให้เปิดการตั้งค่า → การป้อนอัตโนมัติและรหัสผ่าน → การตั้งค่าการป้อนอัตโนมัติ เลือก “ใช้บริการอื่นในการป้อนอัตโนมัติ” แล้วเปิด Chrome ใหม่ มิฉะนั้น Chrome จะไม่ส่งคำขอไปยัง PassVault</string>
+    <string name="autofill_help_step_use">3. คลิกที่ชื่อผู้ใช้หรือรหัสผ่าน แล้วเลือก \"เปิดล็อค PassVault เพื่อเติม\"</string>
+    <string name="autofill_help_other_browsers">เบราว์เซอร์อื่น ๆ ที่ใช้กลไกของ Chrome (Edge, Brave, Samsung Internet และอื่น ๆ) อาจมีการตั้งค่าเดียวกัน Firefox จะถาม PassVault โดยไม่มีมัน</string>
+</resources>
