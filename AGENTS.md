@@ -13,6 +13,8 @@ it offline. Only the GitHub sideload build (`src/release`) and a debug build giv
 - iOS: `swift run vault-security-checks` in `ios/` (needs Xcode).
 - After changing a Gradle dependency or plugin, run `scripts/update-gradle-verification.sh`; the build checks every
   download against `android/gradle/verification-metadata.xml`.
+- Interface text for both apps lives in `localization/` (see its README). Edit the JSON there and run
+  `python3 scripts/generate-localizations.py`; the Android `strings_*.xml` and iOS `.strings` files are generated.
 
 ## Keeping Android and iOS the same
 

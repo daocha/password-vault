@@ -80,6 +80,23 @@ final class AppearancePreferencesTests: XCTestCase {
         }
     }
 
+    func testPermissionPromptsAreTranslatedInEveryLanguage() throws {
+        let project = try String(contentsOf: iosRoot.appendingPathComponent("project.yml"), encoding: .utf8)
+        let prompts = ["PassVault": ["NSFaceIDUsageDescription", "NSCameraUsageDescription"], "AutoFill": ["NSFaceIDUsageDescription"]]
+        for (target, keys) in prompts {
+            for key in keys { XCTAssertTrue(project.contains("INFOPLIST_KEY_\(key): "), "\(target): English \(key) is in project.yml") }
+            for language in localizedLanguages {
+                let data = try Data(contentsOf: iosRoot.appendingPathComponent("\(target)/\(language.rawValue).lproj/InfoPlist.strings"))
+                let table = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
+                XCTAssertEqual(Set(table.keys), Set(keys), "\(target) / \(language.rawValue)")
+                for (key, value) in table {
+                    XCTAssertFalse(value.trimmingCharacters(in: .whitespaces).isEmpty, "\(target) / \(language.rawValue): \(key)")
+                    XCTAssertFalse(project.contains("INFOPLIST_KEY_\(key): \(value)\n"), "\(target) / \(language.rawValue): \(key) is still English")
+                }
+            }
+        }
+    }
+
     func testExplicitLanguageLoadsItsResourceBundleAndSystemUsesTheOriginalBundle() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).bundle")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
