@@ -5,6 +5,7 @@ This repository is a native implementation under development, not an audited or 
 | Capability | Implementation |
 | --- | --- |
 | Offline iOS / Android | SwiftUI and Jetpack Compose; no server or runtime network client |
+| App version | iOS always shows the installed app version at the bottom of Settings. Android shows the version and build number in Settings on builds with an update channel. |
 | Appearance and language | Both apps remember System / Light / Dark appearance and System default / English / Simplified Chinese / Traditional Chinese language choices. iOS applies the chosen appearance and locale across the app and includes translated interface resources |
 | Wallet seed phrases and private keys | Both apps generate or enter 12/24-word English BIP-39 phrases, validate the checksum against a hash-checked wordlist, and store optional BIP-39 passphrases or a private key. A new phrase mixes two system random sources with SHA-256 and is refused if either fails a health check (see SECURITY.md); the passphrase field recommends one for a new wallet. Words and keys stay hidden until revealed, cannot be copied, and are excluded from CSV. Encrypted backups and transfers preserve them; unknown fields are retained when editing |
 | Master-password unlock | Argon2id + authenticated key wrapping + OS-protected device secret. Android additionally screens new app passwords with bundled zxcvbn; iOS currently checks length and character classes (see SECURITY.md) |
