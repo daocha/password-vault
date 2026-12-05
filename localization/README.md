@@ -6,4 +6,4 @@
 
 Edit platform-specific text outside the marked generated sections of the native resource files. This includes Android file encryption and update screens, iOS permission descriptions, and the app version label. When moving a message into the catalog, retain its existing lookup keys and remove the old entries from the editable parts of the native files.
 
-From the repository root, run `python3 scripts/generate-localizations.py` and commit the generated files with your edits. Both CI workflows run the same command with `--check` to catch stale files, missing resources and format errors. The Android emulator and iOS simulator tests check the installed packages for all advertised languages.
+From the repository root, run `python3 scripts/generate-localizations.py` and commit the generated files with your edits. Both CI workflows run the same command with `--check` to catch stale files, missing resources and format errors. Android CI checks the assembled APK for all advertised languages. The iOS simulator checks the app and AutoFill bundles.

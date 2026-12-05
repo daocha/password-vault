@@ -52,6 +52,11 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 
+      - name: Check APK locales
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging android/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/passvault-apk-badging.txt"
+          python3 scripts/generate-localizations.py --android-badging "$RUNNER_TEMP/passvault-apk-badging.txt"
+
       # A skipped interop test would still leave the build green: require that all of it ran, against the official tools.
       - name: Check the age interop test ran
         run: |

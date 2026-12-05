@@ -43,6 +43,13 @@ class SharedTranslationTest(unittest.TestCase):
             contents = GENERATOR["replace_block"](resource, "// start", "// end", ["new"])
             self.assertEqual(contents, ["before", "// start", "new", "// end", "after"])
 
+    def test_apk_has_each_advertised_locale(self):
+        locales = [{"tag": "en"}, {"tag": "ja"}, {"tag": "zh-Hant"}]
+        verify = GENERATOR["verify_apk_locales"]
+        verify(locales, "locales: '--_--' 'de' 'ja' 'zh-Hant'\n")
+        with self.assertRaisesRegex(ValueError, "APK is missing locales: zh-Hant"):
+            verify(locales, "locales: '--_--' 'ja' 'zh-TW'\n")
+
 
 if __name__ == "__main__":
     unittest.main()

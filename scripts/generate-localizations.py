@@ -3,6 +3,7 @@
 import argparse
 import json
 import re
+import shlex
 from collections import defaultdict
 from pathlib import Path
 from xml.etree import ElementTree
@@ -246,15 +247,29 @@ def verify_resource_coverage(languages, outputs):
                 raise ValueError(f"{tag}/{target}: missing {sorted(reference - key_set)}, extra {sorted(key_set - reference)}")
 
 
+def verify_apk_locales(languages, badging):
+    locale_line = next((line for line in badging.splitlines() if line.startswith("locales:")), "")
+    packaged = set(shlex.split(locale_line.removeprefix("locales:")))
+    if "--_--" in packaged:
+        packaged.add("en")
+    missing = {language["tag"] for language in languages} - packaged
+    if missing:
+        raise ValueError(f"APK is missing locales: {', '.join(sorted(missing))}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated resources need to be refreshed")
+    parser.add_argument("--android-badging", type=Path, help="check generated files and locales in AAPT2 dump badging output")
     args = parser.parse_args()
+    checking = args.check or args.android_badging is not None
     try:
         manifest = json_file(CATALOG / "locales.json")
         outputs = locale_outputs(manifest)
         outputs.update(shared_outputs(manifest["languages"]))
         verify_resource_coverage(manifest["languages"], outputs)
+        if args.android_badging:
+            verify_apk_locales(manifest["languages"], args.android_badging.read_text(encoding="utf-8"))
     except (KeyError, ValueError, OSError, ElementTree.ParseError) as error:
         parser.exit(1, f"{error}\n")
 
@@ -264,13 +279,13 @@ def main():
         file = ROOT / path
         if not file.is_file() or file.read_text(encoding="utf-8") != content:
             stale.append(path)
-            if not args.check:
+            if not checking:
                 file.write_text(content, encoding="utf-8")
 
-    if args.check and stale:
+    if checking and stale:
         parser.exit(1, "Regenerate with python3 scripts/generate-localizations.py:\n"
                     + "\n".join(f"  {path}" for path in stale) + "\n")
-    print(f"{'Checked' if args.check else 'Generated'} localization resources for {len(manifest['languages'])} locales")
+    print(f"{'Checked' if checking else 'Generated'} localization resources for {len(manifest['languages'])} locales")
 
 
 if __name__ == "__main__":

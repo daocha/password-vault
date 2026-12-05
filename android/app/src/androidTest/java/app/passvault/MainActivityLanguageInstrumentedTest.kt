@@ -6,18 +6,10 @@ import android.os.Bundle
 import android.os.SystemClock
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import java.util.Locale
 import org.junit.Assert.*
 import org.junit.Test
 
 class MainActivityLanguageInstrumentedTest {
-    @Test fun allAdvertisedLanguagesShipInTheApk() {
-        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
-        val packaged = assets.locales.map { Locale.forLanguageTag(it.replace('_', '-')).toLanguageTag() }.toSet()
-        val missing = supportedLanguageLabels.keys - "" - "en" - packaged
-        assertTrue("APK is missing supported locales: $missing", missing.isEmpty())
-    }
-
     /** Changing the language redraws in place: recreating the activity would lock the vault and send the user to the login screen. */
     @Test fun changingTheLanguageKeepsTheVaultUnlockedAndTheSameActivity() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
