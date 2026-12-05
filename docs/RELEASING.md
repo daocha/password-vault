@@ -10,6 +10,8 @@ PassVault ships two Android builds of the same app, `app.passvault.mobile`:
 Both are signed with **one key**, and Play App Signing holds that same key, so a phone can move between the
 GitHub and Play builds without uninstalling and keeps its vault.
 
+The Google Play and App Store listing text, in English and Chinese, is in [STORE-LISTING.md](STORE-LISTING.md).
+
 ## Toolchain
 
 On the maintainer's Mac, use the portable toolchain from `AGENTS.md`; nothing is installed:
