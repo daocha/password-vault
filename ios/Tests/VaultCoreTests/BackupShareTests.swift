@@ -36,8 +36,7 @@ final class BackupShareTests: XCTestCase {
         let source = try String(contentsOf: app.appendingPathComponent("PassVaultApp.swift"), encoding: .utf8)
         XCTAssertTrue(source.contains("if isCSV { exporting = true } else { choosingDestination = true }"), "CSV is never sent")
         XCTAssertTrue(source.contains("if completed { model.recordBackup(exported)"), "only a completed send counts as a backup")
-        let keys = ["Save or send this backup?", "Save to Files", "Send to a nearby device", "Encrypted backup sent.",
-                    "Send it only to a device you own or trust, with AirDrop. Anyone who gets this file can keep trying to guess your app password."]
+        let keys = ["export_choice_title", "export_save_file", "ios_send_nearby", "export_sent_done", "export_send_warning"]
         for language in ["en", "zh-Hans", "zh-Hant"] {
             let data = try Data(contentsOf: app.appendingPathComponent("\(language).lproj/Localizable.strings"))
             let table = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])

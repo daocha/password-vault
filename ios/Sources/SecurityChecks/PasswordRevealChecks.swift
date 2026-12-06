@@ -14,6 +14,6 @@ func passwordRevealChecks() throws {
     try check((try String(contentsOf: app.appendingPathComponent("SettingsPasswordField.swift"), encoding: .utf8)).contains("PasswordBox(field: Field())"), "the Settings and Export password box has an eye")
     for language in ["en", "zh-Hans", "zh-Hant"] {
         let table = try PropertyListSerialization.propertyList(from: Data(contentsOf: app.appendingPathComponent("\(language).lproj/Localizable.strings")), format: nil) as! [String: String]
-        try check(table["Show password"] != nil && table["Hide password"] != nil, "\(language) translates the eye's labels")
+        try check(table["main_show_password"] != nil && table["main_hide_password"] != nil, "\(language) translates the eye's labels")
     }
 }

@@ -108,13 +108,10 @@ func autofillChecks() throws {
               "AutoFill removes the logins when it finds or causes an erased vault")
     for language in ["en", "zh-Hans", "zh-Hant"] {
         let strings = try String(contentsOf: ios.appendingPathComponent("PassVault/\(language).lproj/Localizable.strings"), encoding: .utf8)
-        for key in ["On", "Off", "Open AutoFill settings", "Show logins above the keyboard", "%lld logins shown above the keyboard.",
-                    "Needed for iOS to offer PassVault in login forms. iOS then keeps each login's website and username outside the encrypted vault. Passwords stay in the vault.", "AutoFill cannot open your vault yet. Close PassVault and open it again.",
-                    "PassVault asks for your app password or Face ID / Touch ID before every fill."] {
+        for key in ["main_on", "main_off", "ios_autofill_open_settings", "ios_autofill_show_logins", "ios_autofill_logins_shown", "ios_autofill_identity_note",
+                    "ios_autofill_cannot_open", "ios_autofill_confirm_note", "ios_autofill_skip_no_website", "ios_autofill_skip_unrecognized",
+                    "ios_autofill_skip_no_password"] {
             try check(strings.contains("\"\(key)\" = "), "AutoFill panel text translated (\(language)): \(key)")
-        }
-        for reason in AutofillIdentities.Skip.allCases {
-            try check(strings.contains("\"\(reason.rawValue)\" = "), "AutoFill panel text translated (\(language)): \(reason.rawValue)")
         }
     }
 }

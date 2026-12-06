@@ -218,15 +218,15 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertTrue(source.contains("model.autoBackups.failed(.keyGone)"), "a password change pauses automatic backups")
         XCTAssertTrue(source.contains("panel = .autoBackup\n        model.autoBackup(force: true, announce: true)"), "choosing the folder shows the panel with Back up now")
         let english = try String(contentsOf: app.appendingPathComponent("en.lproj/Localizable.strings"), encoding: .utf8)
-        let keys = ["Frequency", "Instant", "Daily", "Weekly", "Monthly", "Automatic backup", "On · %@", "Choose a folder", "Back up now", "Choose another folder", "Saved to %@ at %@.", "Backup saved", "Backup not saved",
-                    "No automatic backup saved yet.", "Paused: your app password changed. Choose the folder again to resume.", "Paused: PassVault can no longer open %@. Choose the folder again.",
-                    "The last automatic backup could not be saved. PassVault tries again next time.", "Saving to the folder %@. Each backup is a new file; older ones stay until you delete them."]
+        let keys = ["auto_backup_frequency", "auto_backup_instant", "auto_backup_daily", "auto_backup_weekly", "auto_backup_monthly", "auto_backup_title", "auto_backup_on",
+                    "auto_backup_choose_folder", "auto_backup_now", "auto_backup_change", "auto_backup_saved", "auto_backup_done_title", "auto_backup_failed_title",
+                    "auto_backup_never", "auto_backup_problem_key", "auto_backup_problem_access", "auto_backup_problem_write", "auto_backup_status_folder"]
         for language in ["en", "zh-Hans", "zh-Hant"] {
             let data = try Data(contentsOf: app.appendingPathComponent("\(language).lproj/Localizable.strings"))
             let table = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
             for key in keys { XCTAssertNotNil(table[key], "\(language) lacks \(key)") }
         }
-        XCTAssertTrue(english.contains("\"Automatic backup\""))
+        XCTAssertTrue(english.contains("\"auto_backup_title\" = \"Automatic backup\""))
         XCTAssertFalse(english.contains("newest 5"), "nothing is deleted any more")
         XCTAssertTrue(source.contains("self.autoBackupNotice = AutoBackupNotice(saved: saved"), "Back up now is confirmed in an alert")
     }

@@ -51,7 +51,8 @@ final class AppearancePreferencesTests: XCTestCase {
             return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
         }
         let english = try table(.english, in: "PassVault")
-        for key in ["Settings", "Theme", "Language", seedPhraseLabel, privateKeyLabel, seedPassphraseLabel, "today", "yesterday", "%lld days ago", "%1$@ (%2$@)"] {
+        for key in ["main_settings", "main_theme", "main_language", "app_label_seed", "main_private_key", "app_label_passphrase", "backup_today", "backup_yesterday",
+                    "backup_days_ago", "backup_last_value"] {
             XCTAssertNotNil(english[key], "Missing interface key: \(key)")
         }
         let placeholders = try NSRegularExpression(pattern: "%([0-9]+\\$)?(lld|ld|d|@|s)")
@@ -70,9 +71,9 @@ final class AppearancePreferencesTests: XCTestCase {
                 XCTAssertEqual(Set(source.keys), Set(translated.keys), context)
                 for (key, value) in translated {
                     XCTAssertFalse(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "\(context): \(key)")
-                    XCTAssertEqual(arguments(key), arguments(value), "\(context): \(key)")
+                    XCTAssertEqual(arguments(source[key] ?? ""), arguments(value), "\(context): \(key)")
                 }
-                let labels = target == "PassVault" ? ["Settings", "Theme", "Language"] : ["Unlock vault", "Show password", "All logins"]
+                let labels = target == "PassVault" ? ["main_settings", "main_theme", "main_language"] : ["main_unlock_vault", "main_show_password", "autofill_all_logins"]
                 for key in labels {
                     XCTAssertNotEqual(translated[key], source[key], "\(context): \(key)")
                 }
@@ -114,7 +115,7 @@ final class AppearancePreferencesTests: XCTestCase {
         }
         let bundle = try XCTUnwrap(Bundle(url: folder))
         for (language, expected) in labels {
-            XCTAssertEqual(language.bundle(in: bundle).localizedString(forKey: "Settings", value: nil, table: nil), expected)
+            XCTAssertEqual(language.bundle(in: bundle).localizedString(forKey: "main_settings", value: nil, table: nil), expected)
         }
         XCTAssertEqual(AppLanguage.system.bundle(in: bundle), bundle)
     }

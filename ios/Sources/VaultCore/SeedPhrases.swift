@@ -110,34 +110,52 @@ public enum Bip39 {
             words[(0..<11).reduce(0) { $0 << 1 | bit(word * 11 + $1) }]
         }
     }
-    public static func problem(_ phrase: [String]) -> String? {
-        guard wordCounts.contains(phrase.count) else { return "12 or 24 words" }
+    public static func problem(_ phrase: [String]) -> SeedProblem? {
+        guard wordCounts.contains(phrase.count) else { return .wordCount }
         do {
             _ = try wordlist.get()
-            guard var entropy = toEntropy(phrase) else { return "Not a valid BIP-39 phrase" }
+            guard var entropy = toEntropy(phrase) else { return .invalid }
             defer { SeedEntropy.wipe(&entropy) }
             var data = Data(entropy)
             defer { data.resetBytes(in: 0..<data.count) }
             // Every word but the last is fixed by the entropy alone, so the last word decides whether the checksum matches.
-            return try fromEntropy(data).last == phrase.last ? nil : "Checksum mismatch — check the words and their order."
-        } catch { return error.localizedDescription }
+            return try fromEntropy(data).last == phrase.last ? nil : .checksum
+        } catch { return .wordlist }
+    }
+}
+
+/// Why a seed phrase or wallet cannot be saved. `errorDescription` is English, for logs and tests; the app shows its own text.
+public enum SeedProblem: String, Error, LocalizedError, CaseIterable, Sendable {
+    case wordCount, invalid, checksum, wordlist, noWalletName, emptyKey, keyHasSpaces, keyTooShort
+    public var errorDescription: String? {
+        switch self {
+        case .wordCount: "12 or 24 words"
+        case .invalid: "Not a valid BIP-39 phrase"
+        case .checksum: "Checksum mismatch — check the words and their order."
+        case .wordlist: "BIP-39 wordlist is corrupted."
+        case .noWalletName: "Wallet name"
+        case .emptyKey: "Enter the private key."
+        case .keyHasSpaces: "A private key has no spaces or line breaks."
+        case .keyTooShort: "Too short to be a private key."
+        }
     }
 }
 
 /// Same light sanity checks as Android; unknown single-token key formats are preserved.
 public enum WalletPrivateKey {
-    public static func problem(_ text: String) -> String? {
+    public static func problem(_ text: String) -> SeedProblem? {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.isEmpty { return "Enter the private key." }
-        if value.contains(where: \.isWhitespace) { return "A private key has no spaces or line breaks." }
-        if value.utf16.count < 16 { return "Too short to be a private key." }
+        if value.isEmpty { return .emptyKey }
+        if value.contains(where: \.isWhitespace) { return .keyHasSpaces }
+        if value.utf16.count < 16 { return .keyTooShort }
         return nil
     }
-    public static func format(_ text: String) -> String {
+    public enum Format: Sendable { case hex, wif, unrecognized }
+    public static func format(_ text: String) -> Format {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if value.range(of: "^(0x)?[0-9a-fA-F]{64}$", options: .regularExpression) != nil { return "Hex · 32 bytes" }
-        if value.range(of: "^[1-9A-HJ-NP-Za-km-z]{51,52}$", options: .regularExpression) != nil { return "WIF (Base58)" }
-        return "Unrecognized format · saved as entered"
+        if value.range(of: "^(0x)?[0-9a-fA-F]{64}$", options: .regularExpression) != nil { return .hex }
+        if value.range(of: "^[1-9A-HJ-NP-Za-km-z]{51,52}$", options: .regularExpression) != nil { return .wif }
+        return .unrecognized
     }
 }
 
@@ -149,11 +167,11 @@ extension VaultRecord {
     /// Keep unrecognized fields and all but the first notes field, as on Android.
     public func editingSeed(name: String, favorite: Bool, words: [String], privateKey: String?, passphrase: String, notes: String) throws -> VaultRecord {
         if let key = privateKey {
-            if let problem = WalletPrivateKey.problem(key) { throw VaultError.invalid(problem) }
-        } else if let problem = Bip39.problem(words) { throw VaultError.invalid(problem) }
+            if let problem = WalletPrivateKey.problem(key) { throw problem }
+        } else if let problem = Bip39.problem(words) { throw problem }
         var result = self
         result.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !result.name.isEmpty else { throw VaultError.invalid("Wallet name") }
+        guard !result.name.isEmpty else { throw SeedProblem.noWalletName }
         result.favorite = favorite; result.type = "seed"; result.updatedAt = VaultTimestamp.format()
         let firstNote = fields.first { $0.kind == .note }?.id
         // Reuse the existing field (same id, history and label) where there is one, so an unchanged value stays the same
@@ -176,9 +194,6 @@ extension VaultRecord {
 public enum VaultTab: String, CaseIterable, Identifiable {
     case passwords, seed, totp
     public var id: String { rawValue }
-    public var label: String {
-        switch self { case .passwords: "Passwords"; case .seed: "Seed phrases"; case .totp: "2FA codes" }
-    }
     public func contains(_ record: VaultRecord) -> Bool {
         switch self { case .passwords: !record.isSeed && !record.isTotp; case .seed: record.isSeed; case .totp: record.isTotp }
     }

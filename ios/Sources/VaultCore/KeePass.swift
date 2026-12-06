@@ -249,7 +249,7 @@ enum Inflate {
                     return compression_stream_process(stream, Int32(COMPRESSION_STREAM_FINALIZE.rawValue))
                 }
                 out += buffer.prefix(buffer.count - stream.pointee.dst_size)
-                guard out.count <= limit else { throw VaultError.invalid("The file is too large.") }
+                guard out.count <= limit else { throw VaultError.fileTooLarge }
                 if status == COMPRESSION_STATUS_END { return out }
                 guard status == COMPRESSION_STATUS_OK else { throw VaultError.invalid("The file is damaged.") }
             }

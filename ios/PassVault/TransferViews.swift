@@ -35,29 +35,29 @@ struct TransferSendView: View {
         let frames = payload.frames
         NavigationStack {
             VStack(spacing: 16) {
-                Text("On the new phone, open PassVault, go to Settings, Receive from another phone, and point its camera at this screen. Keep this screen open until it is done.")
+                Text(L.transfer_instructions)
                     .font(.callout).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center)
                 if showCode {
                     VStack(spacing: 12) {
-                        Text("Transfer code").font(.headline)
+                        Text(L.transfer_code_label).font(.headline)
                         Text(Transfer.display(payload.code)).font(.system(size: 30, weight: .bold, design: .monospaced))
-                        Text("Type this code on the new phone when it asks. The QR codes hold only encrypted data; without this code they are useless, so don't let anyone photograph it.").font(.footnote).multilineTextAlignment(.center)
+                        Text(L.transfer_code_body).font(.footnote).multilineTextAlignment(.center)
                     }.padding(24).frame(maxWidth: .infinity).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
                 } else if let frames, let image = qrImage(frames.frame(index)) {
                     Image(uiImage: image).interpolation(.none).resizable().scaledToFit().padding(12).background(.white, in: RoundedRectangle(cornerRadius: 12))
-                    Text("Code \(index % frames.count + 1) of \(frames.count)").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                    Text(L.transfer_frame(index % frames.count + 1, frames.count)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                 } else {
-                    Text("This vault is too large for QR codes. Save a transfer file instead.").multilineTextAlignment(.center)
+                    Text(L.transfer_too_large).multilineTextAlignment(.center)
                 }
-                Button(LocalizedStringKey(showCode ? "Show QR code again" : "Show transfer code")) { showCode.toggle() }.buttonStyle(.borderedProminent).foregroundStyle(Color.aOnPrimary)
-                Button("Save as file instead") { saving = true }
-                Text("Leaving PassVault to send the file locks it. Unlock again within 10 minutes and this screen comes back with the same code.").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center)
-                if saved { Text("Transfer file saved. On the new phone, import it and type the transfer code.").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center) }
+                Button(showCode ? L.transfer_hide_code : L.transfer_show_code) { showCode.toggle() }.buttonStyle(.borderedProminent).foregroundStyle(Color.aOnPrimary)
+                Button(L.transfer_save_file) { saving = true }
+                Text(L.transfer_keep_hint).font(.footnote).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center)
+                if saved { Text(L.transfer_saved).font(.footnote).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center) }
                 Spacer()
             }
             .padding()
-            .navigationTitle("Send to another phone").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .navigationTitle(L.transfer_send).navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(L.main_done) { dismiss() } }
             // As on Android: any frame helps the receiver, so one it skips costs nothing, and a fast camera reads more.
             .onReceive(Timer.publish(every: 0.15, on: .main, in: .common).autoconnect()) { _ in if !showCode && frames != nil { index += 1 } }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -81,23 +81,23 @@ struct TransferReceiveView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
-                Text("Point the camera at the moving QR code on the old phone. It does not need every code: ones it misses are made up by later ones.").font(.callout).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center)
+                Text(L.transfer_receive_body).font(.callout).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center)
                 QRScannerView(onCode: { text in
                     guard !finished, collector.add(text) else { return }
                     received = collector.received; total = collector.total
                     if let data = collector.result() { finished = true; done(data) }
                 }, continuous: true).aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 12))
-                Text("Hold this phone about 20–30 cm (8–12 in) away, so the code fills about half of the square. Up close, many cameras cannot focus.")
+                Text(L.transfer_distance_hint)
                     .font(.footnote).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center)
-                if total == 0 { Text("Waiting for the first code…") } else {
+                if total == 0 { Text(L.transfer_waiting) } else {
                     ProgressView(value: Double(received), total: Double(total))
-                    Text("Received \(received) of \(total)")
+                    Text(L.transfer_received(received, total))
                 }
                 Spacer()
             }
             .padding()
-            .navigationTitle("Receive from another phone").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .navigationTitle(L.transfer_receive).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L.main_cancel) { dismiss() } } }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         }

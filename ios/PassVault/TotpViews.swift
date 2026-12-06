@@ -22,7 +22,7 @@ struct TotpCountdown: View {
             Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 3)
             Circle().trim(from: 0, to: account.remainingFraction(at: date)).stroke(urgent ? Color.red : Color.accentColor, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
             Text("\(remaining)").font((size >= 48 ? Font.subheadline : Font.caption2).monospacedDigit()).foregroundStyle(urgent ? Color.red : Color.secondary)
-        }.frame(width: size, height: size).accessibilityLabel("\(remaining) seconds left")
+        }.frame(width: size, height: size).accessibilityLabel(L.ios_totp_seconds_left(remaining))
     }
 }
 
@@ -41,21 +41,21 @@ struct TotpRow: View {
             HStack(spacing: 16) {
                 RowLeading(record: record, selection: selection)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(record.name.isEmpty ? localized("Untitled") : record.name).font(.system(size: titleSize, weight: .medium)).foregroundStyle(Color.aOnSurface).lineLimit(1).frame(minHeight: titleHeight, alignment: .leading)
+                    Text(record.name.isEmpty ? L.ios_untitled : record.name).font(.system(size: titleSize, weight: .medium)).foregroundStyle(Color.aOnSurface).lineLimit(1).frame(minHeight: titleHeight, alignment: .leading)
                     if let account = record.totp?.account, !account.isEmpty { Text(account).font(.system(size: subtitleSize)).foregroundStyle(Color.aOnSurfaceVariant).lineLimit(1).frame(minHeight: subtitleHeight, alignment: .leading) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                if record.favorite { Image(systemName: "star.fill").font(.system(size: 18)).foregroundStyle(Color.favoriteStar).accessibilityLabel("Favorites") }
+                if record.favorite { Image(systemName: "star.fill").font(.system(size: 18)).foregroundStyle(Color.favoriteStar).accessibilityLabel(L.main_favorites) }
                 if selection?.selecting == true { EmptyView() }
                 else if let totp = record.totp {
                     let code = totp.code(at: context.date)
                     HStack(spacing: 0) {
                     Button { copyLocally(code) } label: {
                         Text(formatTotpCode(code)).font(.system(size: codeSize, weight: .semibold, design: .monospaced)).foregroundStyle(totp.remaining(at: context.date) <= 5 ? Color.red : Color.accentColor).lineLimit(1).fixedSize(horizontal: true, vertical: false).padding(.horizontal, 8).padding(.vertical, 4)
-                    }.buttonStyle(.borderless).layoutPriority(1).disabled(!settings.allowCopy).accessibilityLabel("Copy code")
+                    }.buttonStyle(.borderless).layoutPriority(1).disabled(!settings.allowCopy).accessibilityLabel(L.totp_copy_code)
                     TotpCountdown(account: totp, date: context.date)
                     }
                 } else {
-                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.red).accessibilityLabel("This 2FA entry is damaged and cannot make codes.")
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.red).accessibilityLabel(L.totp_damaged)
                 }
             }
         }
@@ -93,25 +93,25 @@ struct TotpDetail: View {
                             SurfaceCard {
                                 HStack(alignment: .top, spacing: 16) {
                                     IconBadge(symbol: "note.text")
-                                    VStack(alignment: .leading, spacing: 2) { Text("Notes").font(.caption).foregroundStyle(Color.aOnSurfaceVariant); Text(verbatim: notes) }
+                                    VStack(alignment: .leading, spacing: 2) { Text(L.app_label_notes).font(.caption).foregroundStyle(Color.aOnSurfaceVariant); Text(verbatim: notes) }
                                 }
                             }
                         }
-                        Text("Setup keys are left out of CSV exports; only encrypted backups include them. Keep a backup: losing this phone without one means losing these codes.")
+                        Text(L.totp_backup_note)
                             .font(.caption).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     }.padding(.horizontal, 16).padding(.bottom, 32)
                 }
                 .background(Color.aBackground)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { Button { close() } label: { Image(systemName: hooks?.inPane == true ? "xmark" : "chevron.left") }.accessibilityLabel(Text(LocalizedStringKey(hooks?.inPane == true ? "Close" : "Back"))) }
+                    ToolbarItem(placement: .topBarLeading) { Button { close() } label: { Image(systemName: hooks?.inPane == true ? "xmark" : "chevron.left") }.accessibilityLabel(Text(hooks?.inPane == true ? L.main_close : L.main_back)) }
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button { toggleFavorite() } label: { Image(systemName: record.favorite ? "star.fill" : "star").foregroundStyle(record.favorite ? Color.favoriteStar : Color.primary) }
-                            .accessibilityLabel(record.favorite ? "Remove from favorites" : "Add to favorites")
-                        Button { keyShown = false; if let hooks { hooks.edit(record) } else { editing = record } } label: { Image(systemName: "pencil") }.accessibilityLabel("Edit")
+                            .accessibilityLabel(record.favorite ? L.main_remove_favorite : L.main_add_favorite)
+                        Button { keyShown = false; if let hooks { hooks.edit(record) } else { editing = record } } label: { Image(systemName: "pencil") }.accessibilityLabel(L.main_edit)
                         Menu {
-                            Button(role: .destructive) { deleting = true } label: { Label("Delete 2FA code", systemImage: "trash") }
-                        } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More")
+                            Button(role: .destructive) { deleting = true } label: { Label(L.totp_delete_menu, systemImage: "trash") }
+                        } label: { Image(systemName: "ellipsis") }.accessibilityLabel(L.main_more)
                     }
                 }
                 .sheet(item: $editing) { TotpEditor(record: $0) }
@@ -123,13 +123,13 @@ struct TotpDetail: View {
                     if hooks.editorItem.wrappedValue != nil { try? await Task.sleep(for: .milliseconds(500)) }
                     canPresentEditor = true
                 }
-                .alert("Delete this 2FA code?", isPresented: $deleting) {
-                    Button("Delete", role: .destructive) {
+                .alert(L.totp_delete_title, isPresented: $deleting) {
+                    Button(L.main_delete, role: .destructive) {
                         let updated = model.records.filter { $0.id != recordID }
                         model.run({ try $0.save(updated); return updated }, done: { close() })
                     }
-                    Button("Cancel", role: .cancel) {}
-                } message: { Text("If two-factor authentication is still on for “\(record.name)”, you will need another backup of this key or the site's recovery codes to sign in.") }
+                    Button(L.main_cancel, role: .cancel) {}
+                } message: { Text(L.totp_delete_body(record.name)) }
             }
         }
     }
@@ -146,12 +146,12 @@ struct TotpDetail: View {
                         TotpCountdown(account: account, date: context.date, size: 48)
                         if settings.allowCopy {
                             Button { copyLocally(code) } label: { Image(systemName: "doc.on.doc").frame(width: 44, height: 44).contentShape(Rectangle()) }
-                                .buttonStyle(.plain).accessibilityLabel("Copy code")
+                                .buttonStyle(.plain).accessibilityLabel(L.totp_copy_code)
                         }
                     }
                 }
             } else {
-                Text("This 2FA entry is damaged and cannot make codes.").foregroundStyle(.red)
+                Text(L.totp_damaged).foregroundStyle(.red)
             }
         }
     }
@@ -165,12 +165,12 @@ struct TotpDetail: View {
             HStack(spacing: 0) {
                 IconBadge(symbol: "key")
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Setup key").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                    Text(L.totp_key).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                     Text(verbatim: keyShown ? key : "••••••••••").font(keyShown ? .body.monospaced() : .body)
-                    Text(localizedFormat("%@ · %lld digits · %lld s", account.algorithm, account.digits, account.period)).font(.caption2).foregroundStyle(Color.aOnSurfaceVariant)
+                    Text(L.totp_settings_line(account.algorithm, account.digits, account.period)).font(.caption2).foregroundStyle(Color.aOnSurfaceVariant)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
                 Button { keyShown.toggle() } label: { Image(systemName: keyShown ? "eye.slash" : "eye").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel(Text(LocalizedStringKey(keyShown ? "Hide setup key" : "Show setup key")))
+                    .buttonStyle(.plain).accessibilityLabel(Text(keyShown ? L.totp_hide_key : L.totp_show_key))
             }.padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 12)
         }
     }
@@ -197,19 +197,19 @@ struct TotpReorderView: View {
     var body: some View {
         NavigationStack {
             List {
-                Text("Drag a code by its handle to move it.").font(.callout).foregroundStyle(Color.aOnSurfaceVariant)
+                Text(L.totp_reorder_hint).font(.callout).foregroundStyle(Color.aOnSurfaceVariant)
                 ForEach(codes) { record in
                     VaultEntryRow(record: record)
-                    .accessibilityAction(named: Text("Move up")) { move(record.id, by: -1) }
-                    .accessibilityAction(named: Text("Move down")) { move(record.id, by: 1) }
+                    .accessibilityAction(named: Text(L.main_move_up)) { move(record.id, by: -1) }
+                    .accessibilityAction(named: Text(L.main_move_down)) { move(record.id, by: 1) }
                 }.onMove { codes.move(fromOffsets: $0, toOffset: $1) }
             }
             .environment(\.editMode, .constant(.active))
-            .navigationTitle("Reorder 2FA codes").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(L.totp_reorder_title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(model.busy) }
+                ToolbarItem(placement: .cancellationAction) { Button(L.main_cancel) { dismiss() }.disabled(model.busy) }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
+                    Button(L.main_save) {
                         let updated = TotpOrder.apply(model.records, ordered: codes.map(\.id), now: VaultTimestamp.format())
                         model.run({ try $0.save(updated); return updated }, done: { dismiss() })
                     }.disabled(model.busy || codes.map(\.id) == originalIDs)
@@ -282,22 +282,22 @@ struct TotpEditorForm: View {
             ScrollView {
                 VStack(spacing: 12) {
                     HStack(spacing: 8) {
-                        Button { requestCamera() } label: { Label("Scan QR code", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity, minHeight: 52) }
+                        Button { requestCamera() } label: { Label(L.totp_scan, systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity, minHeight: 52) }
                             .buttonStyle(.borderedProminent).foregroundStyle(Color.aOnPrimary)
                         PhotosPicker(selection: $photo, matching: .images) {
-                            Label("From image", systemImage: "photo").frame(maxWidth: .infinity, minHeight: 52)
+                            Label(L.totp_from_image, systemImage: "photo").frame(maxWidth: .infinity, minHeight: 52)
                                 .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.secondary.opacity(0.5), lineWidth: 1))
                         }
                     }
-                    if let notice { Text(LocalizedStringKey(notice)).font(.subheadline).foregroundStyle(noticeError ? Color.red : Color.green).frame(maxWidth: .infinity, alignment: .leading) }
-                    if let duplicate { Text("This 2FA code is already in your vault as “\(duplicate.name)”.").font(.subheadline).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading) }
-                    OutlinedField(label: localized("Service"), icon: "person.text.rectangle", text: $draft.form.name)
-                    OutlinedField(label: localized("Account (optional)"), icon: "person", text: $draft.form.account, keyboard: .emailAddress)
-                    OutlinedField(label: localized("Setup key"), icon: "key", text: $draft.form.key, secure: !keyShown, monospaced: true, capitalization: .characters,
-                                  supporting: localized(!key.isEmpty && secret == nil ? "The key must be Base32: letters A–Z and digits 2–7." : "The Base32 key shown with the QR code"),
+                    if let notice { Text(notice).font(.subheadline).foregroundStyle(noticeError ? Color.red : Color.green).frame(maxWidth: .infinity, alignment: .leading) }
+                    if let duplicate { Text(L.totp_duplicate(duplicate.name)).font(.subheadline).foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading) }
+                    OutlinedField(label: L.totp_name, icon: "person.text.rectangle", text: $draft.form.name)
+                    OutlinedField(label: L.totp_account, icon: "person", text: $draft.form.account, keyboard: .emailAddress)
+                    OutlinedField(label: L.totp_key, icon: "key", text: $draft.form.key, secure: !keyShown, monospaced: true, capitalization: .characters,
+                                  supporting: !key.isEmpty && secret == nil ? L.totp_key_invalid : L.totp_key_hint,
                                   supportingIsError: !key.isEmpty && secret == nil, error: !key.isEmpty && secret == nil) {
                         Button { keyShown.toggle() } label: { Image(systemName: keyShown ? "eye.slash" : "eye").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 36, height: 36).contentShape(Rectangle()) }
-                            .buttonStyle(.plain).accessibilityLabel(Text(LocalizedStringKey(keyShown ? "Hide setup key" : "Show setup key")))
+                            .buttonStyle(.plain).accessibilityLabel(Text(keyShown ? L.totp_hide_key : L.totp_show_key))
                     }
                     advancedCard
                     if let candidate {
@@ -305,7 +305,7 @@ struct TotpEditorForm: View {
                             TimelineView(.periodic(from: .now, by: 0.25)) { context in
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Current code").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                                        Text(L.totp_preview).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                                         Text(formatTotpCode(candidate.code(at: context.date))).font(.title2.monospaced()).foregroundStyle(.tint).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                                     }
                                     Spacer()
@@ -314,19 +314,19 @@ struct TotpEditorForm: View {
                             }
                         }
                     }
-                    OutlinedField(label: localized("Notes (optional)"), text: $draft.form.notes, multiline: true, capitalization: .sentences)
-                    Text("Setup keys are left out of CSV exports; only encrypted backups include them. Keep a backup: losing this phone without one means losing these codes.")
+                    OutlinedField(label: L.seed_notes_optional, text: $draft.form.notes, multiline: true, capitalization: .sentences)
+                    Text(L.totp_backup_note)
                         .font(.caption).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 }.padding(.horizontal, 16).padding(.bottom, 32)
             }
             .background(Color.aBackground)
-            .navigationTitle(LocalizedStringKey(isNew ? "New 2FA code" : "Edit 2FA code")).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(isNew ? L.totp_title_new : L.totp_title_edit).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button { close(nil) } label: { Image(systemName: "xmark") }.accessibilityLabel("Discard changes") }
+                ToolbarItem(placement: .cancellationAction) { Button { close(nil) } label: { Image(systemName: "xmark") }.accessibilityLabel(L.main_discard_changes) }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { favorite.toggle() } label: { Image(systemName: favorite ? "star.fill" : "star").foregroundStyle(favorite ? Color.favoriteStar : Color.primary) }
-                        .accessibilityLabel(favorite ? "Remove from favorites" : "Add to favorites")
-                    Button("Save") { save() }.fontWeight(.semibold).disabled(trimmedName.isEmpty || candidate == nil || model.busy)
+                        .accessibilityLabel(favorite ? L.main_remove_favorite : L.main_add_favorite)
+                    Button(L.main_save) { save() }.fontWeight(.semibold).disabled(trimmedName.isEmpty || candidate == nil || model.busy)
                 }
             }
             .sheet(isPresented: $scanning) { QRScannerSheet { text in scanning = false; handle(text) } }
@@ -335,11 +335,11 @@ struct TotpEditorForm: View {
                 photo = nil
                 Task { let data = try? await item.loadTransferable(type: Data.self); handle(data.flatMap(decodeQRCode)) }
             }
-            .confirmationDialog(pendingImport?.isEmpty == false ? localizedFormat("Add %lld 2FA codes?", pendingImport?.count ?? 0) : localized("Nothing new to add from this QR code."), isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } }), titleVisibility: .visible) {
+            .confirmationDialog(pendingImport?.isEmpty == false ? L.totp_import_title(pendingImport?.count ?? 0) : L.totp_import_nothing, isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } }), titleVisibility: .visible) {
                 if let records = pendingImport, !records.isEmpty {
-                    Button("Add") { pendingImport = nil; model.run({ try $0.merge(records) }, done: { close(nil) }) }
+                    Button(L.files_import_action) { pendingImport = nil; model.run({ try $0.merge(records) }, done: { close(nil) }) }
                 }
-                Button("Cancel", role: .cancel) { pendingImport = nil }
+                Button(L.main_cancel, role: .cancel) { pendingImport = nil }
             } message: { Text(importNote) }
         }
     }
@@ -349,17 +349,17 @@ struct TotpEditorForm: View {
         SurfaceCard(radius: 16, padding: 0) {
             VStack(spacing: 0) {
                 Button { withAnimation { advanced.toggle() } } label: {
-                    HStack { Text("Advanced").font(.subheadline.weight(.semibold)); Spacer(); Image(systemName: advanced ? "chevron.up" : "chevron.down") }
+                    HStack { Text(L.totp_advanced).font(.subheadline.weight(.semibold)); Spacer(); Image(systemName: advanced ? "chevron.up" : "chevron.down") }
                         .padding(16).contentShape(Rectangle())
                 }.buttonStyle(.plain)
                 if advanced {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Most sites use SHA1, 6 digits and 30 seconds. Change these only if the site says so.").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
-                        Text("Algorithm").font(.subheadline.weight(.medium))
-                        Picker("Algorithm", selection: $draft.form.algorithm) { ForEach(TotpAccount.algorithms, id: \.self) { Text($0).tag($0) } }.pickerStyle(.segmented)
-                        Text("Digits").font(.subheadline.weight(.medium))
-                        Picker("Digits", selection: $draft.form.digits) { ForEach([6, 7, 8], id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented)
-                        OutlinedField(label: localized("Period (seconds)"), text: Binding(get: { String(period) }, set: { period = Int($0.filter(\.isNumber).prefix(3)) ?? 0 }), keyboard: .numberPad,
+                        Text(L.totp_advanced_hint).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                        Text(L.totp_algorithm).font(.subheadline.weight(.medium))
+                        Picker(L.totp_algorithm, selection: $draft.form.algorithm) { ForEach(TotpAccount.algorithms, id: \.self) { Text($0).tag($0) } }.pickerStyle(.segmented)
+                        Text(L.totp_digits).font(.subheadline.weight(.medium))
+                        Picker(L.totp_digits, selection: $draft.form.digits) { ForEach([6, 7, 8], id: \.self) { Text("\($0)").tag($0) } }.pickerStyle(.segmented)
+                        OutlinedField(label: L.totp_period, text: Binding(get: { String(period) }, set: { period = Int($0.filter(\.isNumber).prefix(3)) ?? 0 }), keyboard: .numberPad,
                                       error: !(1...300).contains(period))
                     }.padding(.horizontal, 16).padding(.bottom, 16)
                 }
@@ -378,31 +378,31 @@ struct TotpEditorForm: View {
         default: cameraDenied()
         }
     }
-    private func cameraDenied() { noticeError = true; notice = "Camera access is needed to scan. Allow it in Settings, choose a screenshot, or enter the setup key instead." }
+    private func cameraDenied() { noticeError = true; notice = L.totp_camera_denied }
 
     private func handle(_ text: String?) {
         noticeError = true
-        guard let text else { notice = "No QR code found in that image."; return }
+        guard let text else { notice = L.totp_no_qr; return }
         if Totp.isMigration(text) {
-            guard let migration = try? Totp.parseMigration(text) else { notice = "That QR code is not a 2FA setup code."; return }
+            guard let migration = try? Totp.parseMigration(text) else { notice = L.totp_not_2fa; return }
             let known = model.records.compactMap { $0.totp?.secret }
             var seen = Set<Data>(), fresh = [TotpAccount]()
             for account in migration.accounts where !known.contains(account.secret) && seen.insert(account.secret).inserted { fresh.append(account) }
-            var lines = ["From a Google Authenticator export. They are added to your vault; nothing is replaced."]
-            if migration.accounts.count > fresh.count { lines.append("\(migration.accounts.count - fresh.count) accounts already in your vault were skipped.") }
-            if migration.skipped > 0 { lines.append("\(migration.skipped) counter-based (HOTP) accounts are not supported and were skipped.") }
-            lines.append("If the export showed several QR codes, scan each one.")
+            var lines = [L.totp_import_body]
+            if migration.accounts.count > fresh.count { lines.append(L.totp_import_skipped_dupes(migration.accounts.count - fresh.count)) }
+            if migration.skipped > 0 { lines.append(L.totp_import_skipped_hotp(migration.skipped)) }
+            lines.append(L.totp_import_batch)
             importNote = lines.joined(separator: "\n")
             pendingImport = fresh.map { $0.record() }
             notice = nil
             return
         }
-        if text.lowercased().hasPrefix("otpauth://hotp") { notice = "Counter-based (HOTP) codes are not supported."; return }
-        guard let scanned = try? Totp.parseURI(text) else { notice = "That QR code is not a 2FA setup code."; return }
+        if text.lowercased().hasPrefix("otpauth://hotp") { notice = L.totp_hotp; return }
+        guard let scanned = try? Totp.parseURI(text) else { notice = L.totp_not_2fa; return }
         issuer = scanned.issuer; account = scanned.account; key = scanned.secretBase32
         algorithm = scanned.algorithm; digits = scanned.digits; period = scanned.period
         if trimmedName.isEmpty || isNew { name = scanned.issuer.isEmpty ? scanned.account : scanned.issuer }
-        noticeError = false; notice = "QR code read. Check the details, then save."
+        noticeError = false; notice = L.totp_scanned
     }
 
     private func save() {
@@ -415,7 +415,7 @@ struct TotpEditorForm: View {
         fields.append(totpField)
         let note = original.fields.first { $0.kind == .note }
         if !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            var field = note ?? VaultField(kind: .note, label: "Notes"); field.value = notes; fields.append(field)
+            var field = note ?? VaultField(kind: .note, label: notesLabel); field.value = notes; fields.append(field)
         }
         // Keep any other fields (e.g. from a backup made elsewhere) instead of silently dropping them.
         fields += original.fields.filter { $0.label != totpLabel && $0.id != note?.id }
@@ -444,9 +444,9 @@ struct QRScannerSheet: View {
     var body: some View {
         NavigationStack {
             QRScannerView(onCode: onCode).ignoresSafeArea()
-                .overlay(alignment: .top) { Text("Point the camera at the 2FA QR code").font(.callout).padding(.horizontal, 14).padding(.vertical, 8).background(.regularMaterial, in: Capsule()).padding() }
+                .overlay(alignment: .top) { Text(L.totp_scan_hint).font(.callout).padding(.horizontal, 14).padding(.vertical, 8).background(.regularMaterial, in: Capsule()).padding() }
                 .overlay { RoundedRectangle(cornerRadius: 24).stroke(.white, lineWidth: 3).frame(width: 240, height: 240) }
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L.main_cancel) { dismiss() } } }
                 .navigationBarTitleDisplayMode(.inline)
         }
     }

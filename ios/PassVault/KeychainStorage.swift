@@ -25,8 +25,8 @@ enum SharedVault {
 
 final class KeychainStorage: VaultStorage {
     enum Role { case app, autofill }
-    /// AutoFill before the app has moved the vault where AutoFill can open it.
-    struct NotShared: LocalizedError { var errorDescription: String? { "Open PassVault once, then try AutoFill again." } }
+    /// AutoFill before the app has moved the vault where AutoFill can open it. AutoFill shows ios_autofill_open_app_first.
+    struct NotShared: LocalizedError { var errorDescription: String? { "The vault is not shared with AutoFill yet." } }
 
     private static let serviceName = "app.passvault.keys.v1"
     private let service = KeychainStorage.serviceName
@@ -44,7 +44,7 @@ final class KeychainStorage: VaultStorage {
     /// then. `keepAlive(true)`/`(false)`: the app keeps running in the background while it holds the shared lock, because iOS stops an app
     /// that is suspended holding a lock in a shared container.
     init(role: Role = .app, protectedDataAvailable: Bool = true, keepAlive: ((Bool) -> Void)? = nil,
-         reason: @escaping () -> String = { "Unlock your password vault" }) throws {
+         reason: @escaping () -> String = { L.main_unlock_passvault }) throws {
         self.reason = reason
         let manager = FileManager.default
         let group = SharedVault.group, shared = SharedVault.folder
@@ -221,7 +221,7 @@ final class KeychainStorage: VaultStorage {
         var attributes: [String: Any] = [kSecValueData as String: data]
         if biometric {
             var error: Unmanaged<CFError>?
-            guard let acl = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else { throw VaultError.invalid("Biometric protection is unavailable.") }
+            guard let acl = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else { throw VaultError.invalid(L.ios_biometric_protection_unavailable) }
             attributes[kSecAttrAccessControl as String] = acl
         } else { attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly }
         var status: OSStatus
@@ -247,15 +247,15 @@ final class KeychainStorage: VaultStorage {
     func writeState(_ data: Data) throws { try put("state", data) }
     func deleteState() throws {
         let status = SecItemDelete(query("state") as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw VaultError.invalid("Could not reset erased state.") }
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw VaultError.invalid(L.ios_reset_erased_failed) }
     }
     private func path(_ id: String) throws -> URL {
-        guard UUID(uuidString: id) != nil else { throw VaultError.invalid("Invalid vault identifier.") }
+        guard UUID(uuidString: id) != nil else { throw VaultError.invalid(L.ios_invalid_vault_id) }
         return directory.appendingPathComponent(id + ".vault")
     }
     func readBlob(_ id: String) throws -> Data {
         let url = try path(id)
-        guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= Records.maxBytes + 40 else { throw VaultError.invalid("Vault file is too large.") }
+        guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= Records.maxBytes + 40 else { throw VaultError.invalid(L.ios_vault_file_too_large) }
         return try Data(contentsOf: url)
     }
     func writeBlob(_ data: Data, id: String) throws { try data.write(to: path(id), options: [.atomic, .completeFileProtection]) }
@@ -263,11 +263,11 @@ final class KeychainStorage: VaultStorage {
     func removeBlobs(keeping ids: Set<String>) throws { try Self.removeVaultFiles(in: directory, keeping: ids) }
     func saveBiometricKey(_ data: Data) throws {
         var error: NSError?
-        guard LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else { throw VaultError.invalid("Enroll Face ID or Touch ID in Settings first.") }
+        guard LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) else { throw VaultError.invalid(L.main_biometric_not_enrolled) }
         try put("biometric", data, biometric: true)
     }
     func readBiometricKey() throws -> Data {
-        guard let data = try get("biometric", biometric: true) else { throw VaultError.invalid("Unlock with your password and enable biometrics first.") }
+        guard let data = try get("biometric", biometric: true) else { throw VaultError.invalid(L.main_biometric_use_password_first) }
         return data
     }
     func hasBiometricKey() throws -> Bool {
@@ -278,7 +278,7 @@ final class KeychainStorage: VaultStorage {
         var attributes: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &attributes)
         if status == errSecItemNotFound { return false }
-        guard status == errSecSuccess || status == errSecInteractionNotAllowed else { throw VaultError.invalid("Biometric protection is unavailable.") }
+        guard status == errSecSuccess || status == errSecInteractionNotAllowed else { throw VaultError.invalid(L.ios_biometric_protection_unavailable) }
         return true
     }
     func deleteBiometricKey() throws {

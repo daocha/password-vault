@@ -17,10 +17,10 @@ final class PasswordRevealTests: XCTestCase {
             XCTAssertFalse(source.contains("SecureField("), "\(file.lastPathComponent) has a password box without an eye: use PasswordInput")
         }
         let unlock = try String(contentsOf: appSources.appendingPathComponent("PassVaultApp.swift"), encoding: .utf8)
-        for label in ["Master passphrase", "Repeat passphrase", "New app password", "Repeat new app password", "Decoy password", "New decoy password", "Repeat decoy password"] {
-            XCTAssertTrue(unlock.contains("PasswordInput(label: \"\(label)\""), "\(label) has an eye")
+        for label in ["ios_master_passphrase", "main_repeat_password", "main_new_app_password", "main_repeat_new_password", "decoy_password", "decoy_new_password", "decoy_repeat"] {
+            XCTAssertTrue(unlock.contains("PasswordInput(label: L.\(label),"), "\(label) has an eye")
         }
-        XCTAssertTrue(unlock.contains("PasswordInput(label: keepass ? \"Database password\" : \"File password\""), "import password has an eye")
+        XCTAssertTrue(unlock.contains("PasswordInput(label: keepass ? L.ios_database_password : L.main_backup_password,"), "import password has an eye")
         let settings = try String(contentsOf: appSources.appendingPathComponent("SettingsPasswordField.swift"), encoding: .utf8)
         XCTAssertTrue(settings.contains("PasswordBox(field: Field())"), "the app password box in Settings and Export has an eye")
         let input = try String(contentsOf: appSources.appendingPathComponent("PasswordInput.swift"), encoding: .utf8)
@@ -32,8 +32,8 @@ final class PasswordRevealTests: XCTestCase {
         for (language, show, hide) in [("en", "Show password", "Hide password"), ("zh-Hans", "显示密码", "隐藏密码"), ("zh-Hant", "顯示密碼", "隱藏密碼")] {
             let data = try Data(contentsOf: appSources.appendingPathComponent("\(language).lproj/Localizable.strings"))
             let table = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
-            XCTAssertEqual(table["Show password"], show, language)
-            XCTAssertEqual(table["Hide password"], hide, language)
+            XCTAssertEqual(table["main_show_password"], show, language)
+            XCTAssertEqual(table["main_hide_password"], hide, language)
         }
     }
 }

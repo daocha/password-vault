@@ -156,7 +156,7 @@ import VaultCore
         try await waitUntil { shown }
         XCTAssertNil(model.recentBackups)
         XCTAssertTrue(model.status.isError)
-        XCTAssertEqual(model.status.text, localizedFormat("PassVault cannot open the folder %@. Choose it again in Automatic backup.", "Backups"))
+        XCTAssertEqual(model.status.text, L.auto_backup_recent_no_access("Backups"))
         model.lock()
         XCTAssertNil(model.recentBackups)
     }

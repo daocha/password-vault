@@ -26,14 +26,4 @@ public enum BiometricAvailability: Equatable, Sendable {
 
     /// The switch can always turn biometric unlock off; turning it on needs Face ID or Touch ID ready to use.
     public func canToggle(enabled: Bool) -> Bool { enabled || self == .available }
-
-    /// The settings row's status line while biometric unlock is off.
-    public var offSummary: String {
-        switch self {
-        case .available: "Off"
-        case .notEnrolled: "Enroll Face ID or Touch ID in Settings first."
-        case .unsupported: "Not available: this device has no Face ID or Touch ID"
-        case .unavailable: "Face ID or Touch ID is unavailable right now. Check Settings."
-        }
-    }
 }

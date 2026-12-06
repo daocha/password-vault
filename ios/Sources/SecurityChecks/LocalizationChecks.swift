@@ -20,10 +20,10 @@ func localizationChecks() throws {
     }
     // The backup reminder words its age as Android does, in the app's language.
     let english = try table("PassVault/en.lproj/Localizable.strings")
-    try check(["today", "yesterday", "%lld days ago", "%1$@ (%2$@)"].allSatisfy { english[$0] != nil }, "backup age strings are in the catalog")
+    try check(["backup_today", "backup_yesterday", "backup_days_ago", "backup_last_value"].allSatisfy { english[$0] != nil }, "backup age strings are in the catalog")
     for language in languages {
         let translated = try table("PassVault/\(language).lproj/Localizable.strings")
-        try check(translated["%lld days ago"]?.contains("%lld") == true && translated["today"] != english["today"], "backup age is translated (\(language))")
+        try check(translated["backup_days_ago"]?.contains("%lld") == true && translated["backup_today"] != english["backup_today"], "backup age is translated (\(language))")
     }
     // Dates follow the app's language, not the system locale.
     let date = Date(timeIntervalSince1970: 1_796_549_400), utc = TimeZone(identifier: "UTC")!

@@ -1,10 +1,13 @@
 import Foundation
 
+/// The label of the field that holds a file encryption key (an age identity), stored in English as on Android.
+public let ageKeyLabel = "age secret key"
+
 /// Imported keys are retained for Android backups/transfers; iOS cannot encrypt or decrypt files.
 enum FileKeys {
     static let created = "fileKeyCreated"
     static func identity(_ record: VaultRecord) -> String? {
-        guard record.isNote, let value = record.fields.first(where: { $0.kind == .password && $0.label == "age secret key" })?.value else { return nil }
+        guard record.isNote, let value = record.fields.first(where: { $0.kind == .password && $0.label == ageKeyLabel })?.value else { return nil }
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.utf8.allSatisfy({ (33...126).contains($0) }), text == text.lowercased() || text == text.uppercased() else { return nil }
         let lower = text.lowercased()

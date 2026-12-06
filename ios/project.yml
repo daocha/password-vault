@@ -66,6 +66,7 @@ targets:
       - PassVault/KeychainStorage.swift
       - PassVault/PasswordInput.swift
       - PassVault/AutofillIdentitySync.swift
+      - PassVault/ErrorText.swift
     dependencies:
       - package: VaultCore
     settings:

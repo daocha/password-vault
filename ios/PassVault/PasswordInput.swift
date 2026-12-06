@@ -52,13 +52,13 @@ final class PasswordBox: UIView {
             }
         }
         eye.setImage(UIImage(systemName: shown ? "eye.slash" : "eye"), for: .normal)
-        eye.accessibilityLabel = localized(shown ? "Hide password" : "Show password")
+        eye.accessibilityLabel = shown ? L.main_hide_password : L.main_show_password
     }
 
     override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: max(34, field.intrinsicContentSize.height)) }
 }
 
-/// `PasswordBox` for SwiftUI forms. `label` is a localization key, shown as the placeholder and read by VoiceOver.
+/// `PasswordBox` for SwiftUI forms. `label`, already in the app's language, is the placeholder and what VoiceOver reads.
 struct PasswordInput: UIViewRepresentable {
     let label: String
     @Binding var text: String
@@ -67,8 +67,8 @@ struct PasswordInput: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
     func makeUIView(context: Context) -> PasswordBox {
         let box = PasswordBox()
-        box.field.placeholder = localized(label)
-        box.field.accessibilityLabel = localized(label)
+        box.field.placeholder = label
+        box.field.accessibilityLabel = label
         box.field.textContentType = contentType
         box.field.text = text
         box.field.addTarget(context.coordinator, action: #selector(Coordinator.edited(_:)), for: .editingChanged)

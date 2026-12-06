@@ -18,13 +18,12 @@ LANGUAGES = [
     {"tag": "ja", "name": "日本語", "swiftCase": "japanese"},
 ]
 MESSAGES = {
-    "main_cancel": {"androidFile": "strings_main.xml", "appleKeys": {"PassVault": "Cancel", "AutoFill": "Cancel"}},
-    "seed_gen_length": {"androidFile": "strings_seed.xml", "appleKeys": {"PassVault": ["Length: %1$lld", "Length: %lld"]},
-                        "arguments": ["integer"]},
-    "main_password_meets": {"androidFile": "strings_main.xml", "appleKeys": {"PassVault": "Meets the password rules."}},
+    "main_cancel": {"androidFile": "strings_main.xml", "apple": ["PassVault", "AutoFill"]},
+    "seed_gen_length": {"androidFile": "strings_seed.xml", "apple": ["PassVault"], "arguments": ["integer"]},
+    "main_password_meets": {"androidFile": "strings_main.xml", "apple": ["PassVault"]},
     "files_title": {"androidFile": "strings_files.xml"},
-    "ios_app_version": {"appleKeys": {"PassVault": "App version %@"}, "arguments": ["text"]},
-    "ios_permission_face_id": {"appleKeys": {"PassVault/InfoPlist": "NSFaceIDUsageDescription"}},
+    "ios_app_version": {"apple": ["PassVault"], "arguments": ["text"]},
+    "ios_permission_face_id": {"apple": ["PassVault/InfoPlist"], "infoPlistKey": "NSFaceIDUsageDescription"},
 }
 TRANSLATIONS = {
     "en": {"translations": {"main_cancel": "Cancel", "seed_gen_length": "Length: {0}",
@@ -84,23 +83,17 @@ class SharedTranslationTest(unittest.TestCase):
         arguments = ["integer", "text"]
         text = "{1} · {0} selected"
         self.assertEqual(render(text, arguments, "Android"), "%2$s · %1$d selected")
-        self.assertEqual(render(text, arguments, "Apple", "%lld selected · %@"), "%2$@ · %1$lld selected")
-        self.assertEqual(render("{0} selected · {1}", arguments, "Apple", "%lld selected · %@"),
-                         "%lld selected · %@")
+        self.assertEqual(render(text, arguments, "Apple"), "%2$@ · %1$lld selected")
+        self.assertEqual(render("{0} selected · {1}", arguments, "Apple"), "%lld selected · %@")
 
     def test_formatted_percents_stay_literal(self):
         self.assertEqual(render("Downloading {0}%", ["integer"], "Android"), "Downloading %1$d%%")
-        self.assertEqual(render("Downloading {0}%", ["integer"], "Apple", "Downloading %lld%%"),
-                         "Downloading %lld%%")
+        self.assertEqual(render("Downloading {0}%", ["integer"], "Apple"), "Downloading %lld%%")
 
     def test_dropped_or_duplicated_arguments_are_rejected(self):
         for text in ("Selection", "{0} {0}", "{1} selected"):
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, "Expected placeholders"):
                 render(text, ["integer"], "Android")
-
-    def test_apple_key_must_have_the_same_argument_types(self):
-        with self.assertRaisesRegex(ValueError, "different argument signature"):
-            render("{0} selected", ["integer"], "Apple", "%@ selected")
 
     def test_android_resource_escapes(self):
         self.assertEqual(GENERATOR["xml_text"]("Don't use <notes>\nYet."),
@@ -120,7 +113,7 @@ class SharedTranslationTest(unittest.TestCase):
 class CatalogTest(unittest.TestCase):
     def test_every_native_file_is_written_from_the_catalog(self):
         with project():
-            android, ios = GENERATOR["message_outputs"](LANGUAGES)
+            android, ios, accessors = GENERATOR["message_outputs"](LANGUAGES)
         main = text(android, "res/values/strings_main.xml")
         self.assertIn('<string name="main_cancel">Cancel</string>', main)
         self.assertIn('<string name="main_password_meets">Password meets the requirements.</string>', main)
@@ -129,19 +122,28 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("files_title", text(android, "res/values-ja/strings_files.xml"))
         self.assertNotIn("ios_app_version", "".join(map("".join, android.values())))
 
+        # iOS looks text up by message ID, and keeps its own wording where it has an override.
         app = text(ios, "ios/PassVault/en.lproj/Localizable.strings")
-        # iOS keeps its own wording where it has an override, and both spellings of a key get the same text.
-        self.assertIn('"Meets the password rules." = "Meets the password rules.";', app)
-        self.assertIn('"Length: %1$lld" = "Length: %1$lld";', app)
-        self.assertIn('"Length: %lld" = "Length: %lld";', app)
-        self.assertIn('"App version %@" = "App version %@";', app)
+        self.assertIn('"main_password_meets" = "Meets the password rules.";', app)
+        self.assertIn('"seed_gen_length" = "Length: %lld";', app)
+        self.assertIn('"ios_app_version" = "App version %@";', app)
         self.assertNotIn("files_title", app)
         japanese = text(ios, "ios/PassVault/ja.lproj/Localizable.strings")
-        self.assertIn('"Meets the password rules." = "要件を満たしています。";', japanese)
-        self.assertIn('"Length: %lld" = "長さ: %lld";', japanese)
-        # The picker shows every language in its own name.
-        self.assertIn('"日本語" = "日本語";', japanese)
+        self.assertIn('"main_password_meets" = "要件を満たしています。";', japanese)
+        self.assertIn('"seed_gen_length" = "長さ: %lld";', japanese)
+        self.assertNotIn("日本語", japanese, "the picker shows language names as they are")
         self.assertEqual(text(ios, "ios/AutoFill/ja.lproj/Localizable.strings").count(" = "), 1)
+
+        # Each target's L names the messages of its own table, typed by their arguments.
+        app_accessors = text(accessors, "ios/PassVault/L10n.swift")
+        self.assertIn('    static var main_cancel: String { localized("main_cancel") }', app_accessors)
+        self.assertIn('    static func seed_gen_length(_ p0: Int) -> String { localizedFormat("seed_gen_length", p0) }', app_accessors)
+        self.assertIn('    static func ios_app_version(_ p0: String) -> String { localizedFormat("ios_app_version", p0) }', app_accessors)
+        for absent in ("files_title", "ios_permission_face_id"):
+            self.assertNotIn(absent, app_accessors)
+        autofill_accessors = text(accessors, "ios/AutoFill/L10n.swift")
+        self.assertIn("static var main_cancel", autofill_accessors)
+        self.assertNotIn("seed_gen_length", autofill_accessors)
 
         # English permission texts stay in project.yml; other languages get InfoPlist.strings.
         self.assertNotIn(Path("ios/PassVault/en.lproj/InfoPlist.strings"), ios)
@@ -158,7 +160,7 @@ class CatalogTest(unittest.TestCase):
         with project(translations=incomplete), self.assertRaisesRegex(ValueError, r"ja: translations missing \['files_title'\]"):
             GENERATOR["message_outputs"](LANGUAGES)
 
-    def test_an_override_needs_an_apple_key(self):
+    def test_an_override_needs_its_apple_table(self):
         stray = json.loads(json.dumps(TRANSLATIONS))
         stray["ja"]["overrides"] = {"PassVault": {"files_title": "ファイル"}}
         with project(translations=stray), self.assertRaisesRegex(ValueError, "override has no matching PassVault key"):
@@ -235,20 +237,24 @@ class CatalogTest(unittest.TestCase):
 
     def test_ids_are_android_names_or_say_they_are_ios_only(self):
         check = GENERATOR["check_definitions"]
-        check(MESSAGES, {"English"})
+        check(MESSAGES)
+        camera = {"apple": ["PassVault/InfoPlist"], "infoPlistKey": "NSCameraUsageDescription"}
         for messages, error in (
-            ({"app_version": {"appleKeys": {"PassVault": "App version %@"}}}, "ios_ name"),
+            ({"app_version": {"apple": ["PassVault"]}}, "ios_ name"),
             ({"ios_cancel": {"androidFile": "strings_main.xml"}}, "ios_ name"),
             ({"main_cancel": {}}, "needs an androidFile"),
             ({"main_cancel": {"androidFile": "strings_language_names.xml"}}, "invalid Android resource file"),
-            ({"main_cancel": {"androidFile": "strings_main.xml", "appleKeys": {"Widget": "Cancel"}}}, "invalid Apple keys"),
-            ({"main_cancel": {"androidFile": "strings_main.xml", "appleKeys": {"PassVault": "Cancel"}},
-              "seed_cancel": {"androidFile": "strings_seed.xml", "appleKeys": {"PassVault": "Cancel"}}}, "already belongs to main_cancel"),
-            ({"ios_english": {"appleKeys": {"PassVault": "English"}}}, "language name"),
-            ({"ios_prompt": {"appleKeys": {"PassVault/InfoPlist": "NSCameraUsageDescription"}, "arguments": ["text"]}}, "take no arguments"),
+            ({"main_cancel": {"androidFile": "strings_main.xml", "appleKeys": {"PassVault": "Cancel"}}}, "unknown fields"),
+            ({"main_cancel": {"androidFile": "strings_main.xml", "apple": ["Widget"]}}, "apple must list tables"),
+            ({"main_cancel": {"androidFile": "strings_main.xml", "apple": ["PassVault", "PassVault"]}}, "once each"),
+            ({"default": {"androidFile": "strings_main.xml", "apple": ["PassVault"]}}, "Swift keyword"),
+            ({"ios_prompt": {**camera, "arguments": ["text"]}}, "takes no arguments"),
+            ({"ios_prompt": {**camera, "apple": ["PassVault", "PassVault/InfoPlist"]}}, "goes only in InfoPlist tables"),
+            ({"ios_prompt": {"apple": ["PassVault/InfoPlist"]}}, "need an infoPlistKey"),
+            ({"ios_prompt": {"apple": ["PassVault"], "infoPlistKey": "NSCameraUsageDescription"}}, "need an infoPlistKey"),
         ):
             with self.subTest(messages=messages), self.assertRaisesRegex(ValueError, error):
-                check(messages, {"English"})
+                check(messages)
 
 
 class CommandTest(unittest.TestCase):
@@ -272,8 +278,9 @@ class CommandTest(unittest.TestCase):
             stale.write_text("old\n", encoding="utf-8")
             self.assertEqual(run("ios")[0], 0)
             self.assertFalse(stale.parent.exists())
-            self.assertIn('"Cancel" = "キャンセル";', (root / "ios/AutoFill/ja.lproj/Localizable.strings").read_text())
+            self.assertIn('"main_cancel" = "キャンセル";', (root / "ios/AutoFill/ja.lproj/Localizable.strings").read_text())
             self.assertIn("case japanese", (root / "ios/Sources/VaultCore/AppLanguage.swift").read_text())
+            self.assertIn("static var main_cancel", (root / "ios/AutoFill/L10n.swift").read_text())
 
     def test_check_writes_nothing_and_rejects_string_files_kept_in_the_source_tree(self):
         with project() as root:
@@ -297,6 +304,31 @@ class CommandTest(unittest.TestCase):
             self.assertIn("ios/PassVault/ja.lproj/Localizable.strings: generated at build time; remove it from git", output)
             self.assertIn("ios/AutoFill/ja.lproj/Localizable.strings: not ignored by .gitignore", output)
             self.assertIn("nihongo", swift.read_text(), "check leaves files alone")
+
+    def test_check_rejects_swift_that_would_show_english(self):
+        with project() as root:
+            self.assertEqual(run("ios")[0], 0)
+            (root / "ios/PassVault/Views.swift").write_text("\n".join([
+                'Text(L.main_cancel); Text(verbatim: "PassVault"); Text(mode == "generate" ? L.main_cancel : L.files_title)',
+                'Text("\\(name) (\\(count))") // Text("Cancel") in a comment is fine',
+                'Text("Cancel")',
+                'Button(LocalizedStringKey(title)) {}',
+                'let text = localized("main_cancel")',
+                'show(error.localizedDescription)',
+                'let rule = "Meets the password rules."',
+                'let length = "Length: \\(count)"',
+                'let title = "File encryption"',
+            ]), encoding="utf-8")
+            status, output = run("check")
+            self.assertEqual(status, 1)
+            problems = [line for line in output.splitlines() if "Views.swift" in line]
+            for line, problem in ((3, 'Text("Cancel" is looked up as English'), (3, '"Cancel" is the English text of main_cancel'),
+                                  (4, "LocalizedStringKey looks text up"), (5, "localized looks text up"),
+                                  (6, "show localizedError(error)"), (7, "English text of main_password_meets; use L.main_password_meets"),
+                                  (8, "English text of seed_gen_length"),
+                                  (9, "English text of files_title; use L.files_title (add PassVault to its apple tables)")):
+                self.assertTrue(any(f"Views.swift:{line}: " in found and problem in found for found in problems), (line, problem, problems))
+            self.assertFalse(any(f"Views.swift:{line}: " in found for line in (1, 2) for found in problems), problems)
 
     def test_check_verifies_the_apk_locales(self):
         with project() as root, tempfile.NamedTemporaryFile("w", suffix=".txt") as badging:

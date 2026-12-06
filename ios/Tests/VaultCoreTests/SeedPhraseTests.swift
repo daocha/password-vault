@@ -47,7 +47,7 @@ final class SeedPhraseTests: XCTestCase {
         XCTAssertNil(Bip39.toEntropy(Array(repeating: "abandon", count: 27)))
         // Valid words with a wrong checksum still decode: the checksum is problem()'s job.
         XCTAssertEqual(Bip39.toEntropy(Array(repeating: "abandon", count: 12)), [UInt8](repeating: 0, count: 16))
-        XCTAssertEqual(Bip39.problem(Array(repeating: "abandon", count: 12)), "Checksum mismatch — check the words and their order.")
+        XCTAssertEqual(Bip39.problem(Array(repeating: "abandon", count: 12)), .checksum)
         XCTAssertFalse(Bip39.encodes(Array(repeating: "abandon", count: 12), [UInt8](repeating: 0, count: 16)))
         XCTAssertFalse(Bip39.encodes(about, [UInt8](repeating: 1, count: 16)))
         XCTAssertTrue(Bip39.encodes(about, [UInt8](repeating: 0, count: 16)))

@@ -32,8 +32,9 @@ final class BiometricSupportTests: XCTestCase {
         for language in ["en", "zh-Hans", "zh-Hant"] {
             let data = try Data(contentsOf: appResources.appendingPathComponent("\(language).lproj/Localizable.strings"))
             let table = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
-            for availability in [BiometricAvailability.available, .notEnrolled, .unsupported, .unavailable] {
-                XCTAssertNotNil(table[availability.offSummary], "\(language) lacks \(availability.offSummary)")
+            // The app's BiometricAvailability.offSummary (CoreText.swift) shows these.
+            for key in ["main_off", "main_biometric_not_enrolled", "main_biometric_unsupported", "main_biometric_unavailable"] {
+                XCTAssertNotNil(table[key], "\(language) lacks \(key)")
             }
         }
     }

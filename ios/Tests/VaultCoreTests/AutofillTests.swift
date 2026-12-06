@@ -112,22 +112,19 @@ final class AutofillExtensionTests: XCTestCase {
         for language in ["zh-Hans", "zh-Hant"] {
             let translated = try table("AutoFill/\(language).lproj/Localizable.strings")
             XCTAssertEqual(Set(translated.keys), Set(english.keys), language)
-            for (key, value) in translated { XCTAssertEqual(placeholders(value), placeholders(key), "\(language): \(key)") }
+            for (key, value) in translated { XCTAssertEqual(placeholders(value), placeholders(english[key] ?? ""), "\(language): \(key)") }
         }
-        // Every literal the extension shows is in the table (Text, Button, alerts, titles and localized()).
-        let sources = try ["AutoFill/AutofillViews.swift", "AutoFill/AutofillModel.swift"].map(text).joined()
-        let literal = try NSRegularExpression(pattern: "(?:Text|Button|localized|localizedFormat|navigationTitle|alert|Label|accessibilityLabel)\\(\"((?:[^\"\\\\]|\\\\.)+)\"")
-        let used = literal.matches(in: sources, range: NSRange(sources.startIndex..., in: sources)).map { (sources as NSString).substring(with: $0.range(at: 1)).replacingOccurrences(of: "\\n", with: "\n") }
-        XCTAssertGreaterThan(used.count, 10)
-        for key in used { XCTAssertNotNil(english[key], "missing from AutoFill/en.lproj: \(key)") }
-        for key in ["No logins with a username or password yet.", "No logins match your search.", "Search", "Suggested", "All logins", "Show password", "Hide password",
-                    "Unlock your password vault", "Open PassVault once, then try AutoFill again.", VaultError.erased.localizedDescription] {
+        // The extension names its text by message ID through L (AutoFill/L10n.swift), so the compiler checks each one is in its table.
+        let accessors = try text("AutoFill/L10n.swift"), lookup = try NSRegularExpression(pattern: #"localized(?:Format)?\("(\w+)""#)
+        let named = lookup.matches(in: accessors, range: NSRange(accessors.startIndex..., in: accessors)).map { (accessors as NSString).substring(with: $0.range(at: 1)) }
+        XCTAssertEqual(Set(named), Set(english.keys), "L names exactly the AutoFill table's messages")
+        for key in ["autofill_no_logins", "autofill_no_results", "main_search", "autofill_suggested", "autofill_all_logins", "main_show_password", "main_hide_password",
+                    "main_unlock_passvault", "ios_autofill_open_app_first", "ios_vault_erased_after_attempts"] {
             XCTAssertNotNil(english[key], key)
         }
         // The app's own strings for its AutoFill panel.
-        let autofillPanel = ["AutoFill", "On", "Off", "Open AutoFill settings", "Show logins above the keyboard",
-                             "Needed for iOS to offer PassVault in login forms. iOS then keeps each login's website and username outside the encrypted vault. Passwords stay in the vault.", "AutoFill cannot open your vault yet. Close PassVault and open it again.",
-                             "PassVault asks for your app password or Face ID / Touch ID before every fill.", "Unlock your password vault"]
+        let autofillPanel = ["autofill_setting", "main_on", "main_off", "ios_autofill_open_settings", "ios_autofill_show_logins", "ios_autofill_identity_note",
+                             "ios_autofill_cannot_open", "ios_autofill_confirm_note", "main_unlock_passvault"]
         for language in ["en", "zh-Hans", "zh-Hant"] {
             let app = try table("PassVault/\(language).lproj/Localizable.strings")
             for key in autofillPanel { XCTAssertNotNil(app[key], "\(language): \(key)") }
@@ -186,7 +183,7 @@ final class AutofillExtensionTests: XCTestCase {
         XCTAssertTrue(sources.contains("sequentialKeys: true"))
         XCTAssertTrue(sources.contains("ASExtensionError.Code.userInteractionRequired"), "nothing is filled without the user")
         XCTAssertTrue(sources.contains("protectedDataWillBecomeUnavailableNotification"), "locking the device ends the request")
-        XCTAssertTrue(sources.contains(".alert(\"Fill this login?\""), "every fill is confirmed")
+        XCTAssertTrue(sources.contains(".alert(L.autofill_confirm_title"), "every fill is confirmed")
         let fill = try XCTUnwrap(sources.range(of: "func fill(")).upperBound
         XCTAssertTrue(sources[fill...].prefix(400).contains("close()"), "filling locks the vault")
         XCTAssertTrue(app.contains("keepAlive: BackgroundHold.hold"), "the app stays awake while it holds the shared lock")

@@ -51,11 +51,11 @@ struct HealthView: View {
                     privacyNote
                     scoreCard(report)
                     if report.checked > 0 && report.problemCount == 0 && report.noTwoFactor.isEmpty {
-                        Label("No problems found.", systemImage: "checkmark.circle").font(.footnote).foregroundStyle(Color.aOnSurface)
+                        Label(L.health_all_good, systemImage: "checkmark.circle").font(.footnote).foregroundStyle(Color.aOnSurface)
                             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if !report.reused.isEmpty {
-                        group("reused", "Reused passwords", report.reused.count, "The same password on several sites: one leak exposes them all.") {
+                        group("reused", L.health_reused, report.reused.count, L.health_reused_body) {
                             ForEach(Array(report.reused.enumerated()), id: \.offset) { index, set in
                                 if index > 0 { Divider().overlay(Color.aOutlineVariant) }
                                 reusedSet(set)
@@ -63,35 +63,38 @@ struct HealthView: View {
                         }
                     }
                     if !report.weak.isEmpty {
-                        group("weak", "Weak passwords", report.weak.count, "Easy to guess. Replace them with generated ones.") {
-                            ForEach(report.weak, id: \.password.field.id) { issue($0.password.record, "\(displayFieldLabel($0.password.field.label)) · \(localized($0.score == 0 ? "Very weak" : "Weak"))") }
+                        group("weak", L.health_weak, report.weak.count, L.health_weak_body) {
+                            ForEach(report.weak, id: \.password.field.id) { issue($0.password.record, "\(displayFieldLabel($0.password.field.label)) · \($0.score == 0 ? L.health_very_weak : L.health_weak_label)") }
                         }
                     }
                     if !report.old.isEmpty {
-                        group("old", "Old passwords", report.old.count, "Not changed for over a year.") {
-                            ForEach(report.old, id: \.password.field.id) { issue($0.password.record, "\(displayFieldLabel($0.password.field.label)) · \(localizedFormat("Unchanged since %@", Self.format($0.since)))") }
+                        group("old", L.health_old, report.old.count, L.health_old_body) {
+                            ForEach(report.old, id: \.password.field.id) { issue($0.password.record, "\(displayFieldLabel($0.password.field.label)) · \(L.health_old_since(Self.format($0.since)))") }
                         }
                     }
                     if !report.expiring.isEmpty {
-                        group("expiring", "Expired or expiring soon", report.expiring.count, "Expired, or expiring within the next 30 days.") {
-                            ForEach(report.expiring) { r in issue(r, localizedFormat(r.expiryState() == .expired ? "Expired %@" : "Expires %@", r.expiryDate.map(Self.format) ?? "")) }
+                        group("expiring", L.health_expiring, report.expiring.count, L.health_expiring_body) {
+                            ForEach(report.expiring) { r in
+                                let date = r.expiryDate.map(Self.format) ?? ""
+                                issue(r, r.expiryState() == .expired ? L.rec_expired_on(date) : L.rec_expires_on(date))
+                            }
                         }
                     }
                     if !report.noTwoFactor.isEmpty {
-                        group("twoFactor", "Consider two-factor codes", report.noTwoFactor.count, "Well-known services with no 2FA code saved in PassVault. If you already use another authenticator or text messages, you can ignore this.", advice: true) {
+                        group("twoFactor", L.health_2fa, report.noTwoFactor.count, L.health_2fa_body, advice: true) {
                             ForEach(report.noTwoFactor) { issue($0, $0.website) }
                         }
                     }
                 }.padding(.horizontal, 16).padding(.bottom, 32)
             }
             .background(Color.aBackground)
-            .navigationTitle("Vault health").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button { close() } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Back") } }
+            .navigationTitle(L.health_title).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarLeading) { Button { close() } label: { Image(systemName: "chevron.left") }.accessibilityLabel(L.main_back) } }
             // An edit open beside the list (an iPad held upright) when another entry is tapped here.
-            .alert("Discard unsaved changes?", isPresented: Binding(get: { pane.healthSheet && pane.state.pending != nil }, set: { _ in })) {
-                Button("Discard", role: .destructive) { pane.discardChanges() }
-                Button("Keep editing", role: .cancel) { pane.keepEditing() }
-            } message: { Text("The entry you are editing has changes that are not saved.") }
+            .alert(L.ios_discard_title, isPresented: Binding(get: { pane.healthSheet && pane.state.pending != nil }, set: { _ in })) {
+                Button(L.ios_discard, role: .destructive) { pane.discardChanges() }
+                Button(L.ios_keep_editing, role: .cancel) { pane.keepEditing() }
+            } message: { Text(L.ios_unsaved_changes_body) }
             .fullScreenCover(item: openOverReport) { item in
                 if let record = model.records.first(where: { $0.id == item.id }) { OpenEntryDetail(pane: pane, record: record, inPane: false) }
             }
@@ -112,8 +115,8 @@ struct HealthView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "lock.iphone")
             VStack(alignment: .leading, spacing: 4) {
-                Text("Checked on this phone only").font(.footnote.weight(.bold))
-                Text("Your passwords are never uploaded or sent anywhere. PassVault checks them here, on this device, and nothing leaves it. Because it works offline, it cannot look passwords up in online lists of leaked passwords.")
+                Text(L.health_private_title).font(.footnote.weight(.bold))
+                Text(L.health_private_body)
                     .font(.footnote).multilineTextAlignment(.leading)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -130,9 +133,9 @@ struct HealthView: View {
                 Text(report.score.map(String.init) ?? "—").font(.title3.bold()).foregroundStyle(Color.aOnSurface)
             }.frame(width: 72, height: 72)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Health score").font(.caption.weight(.medium)).foregroundStyle(Color.aOnSurfaceVariant)
-                Text(LocalizedStringKey(report.score.map(Self.label) ?? "No passwords to check yet")).font(.callout.weight(.medium)).foregroundStyle(Color.aOnSurface)
-                if report.checked > 0 { Text("\(report.checked) passwords checked").font(.caption).foregroundStyle(Color.aOnSurfaceVariant) }
+                Text(L.health_score_label).font(.caption.weight(.medium)).foregroundStyle(Color.aOnSurfaceVariant)
+                Text(report.score.map(Self.label) ?? L.health_nothing).font(.callout.weight(.medium)).foregroundStyle(Color.aOnSurface)
+                if report.checked > 0 { Text(L.health_checked(report.checked)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant) }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading)
@@ -155,13 +158,13 @@ struct HealthView: View {
                         .foregroundStyle(advice ? Color.aOnSecondaryContainer : Color.aOnErrorContainer)
                         .frame(width: 40, height: 40).background(advice ? Color.aSecondaryContainer : Color.aErrorContainer, in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(localized(title))  (\(count))").font(.callout.weight(.medium)).foregroundStyle(Color.aOnSurface)
-                        Text(LocalizedStringKey(body)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.leading)
+                        Text(verbatim: "\(title)  (\(count))").font(.callout.weight(.medium)).foregroundStyle(Color.aOnSurface)
+                        Text(body).font(.caption).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.leading)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: isOpen(key) ? "chevron.up" : "chevron.down").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityHint(isOpen(key) ? "Hide" : "Show")
+            }.buttonStyle(.plain).accessibilityHint(isOpen(key) ? L.main_hide : L.health_expand)
             if isOpen(key) { content() }
         }
         .padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
@@ -176,13 +179,13 @@ struct HealthView: View {
             Button { withAnimation { toggle(key) } } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(localizedFormat("Shared by %lld entries", set.count)).font(.caption.weight(.medium)).foregroundStyle(Color.aError)
-                        if !open { Text(set.map(\.record.name).joined(separator: ", ")).font(.caption).foregroundStyle(Color.aOnSurfaceVariant).lineLimit(1) }
+                        Text(L.health_reused_group(set.count)).font(.caption.weight(.medium)).foregroundStyle(Color.aError)
+                        if !open { Text(set.map(\.record.name).joined(separator: L.main_list_separator)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant).lineLimit(1) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: open ? "chevron.up" : "chevron.down").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                 }
                 .padding(.leading, 16).padding(.trailing, 12).padding(.top, 12).padding(.bottom, open ? 4 : 12).contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityHint(open ? "Hide" : "Show")
+            }.buttonStyle(.plain).accessibilityHint(open ? L.main_hide : L.health_expand)
             if open { ForEach(set, id: \.field.id) { issue($0.record, displayFieldLabel($0.field.label)) } }
         }
     }
@@ -205,6 +208,6 @@ struct HealthView: View {
         }.buttonStyle(.plain).accessibilityAddTraits(shownBeside ? .isSelected : [])
     }
 
-    static func label(_ score: Int) -> String { score >= 90 ? "Excellent" : score >= 70 ? "Good" : score >= 50 ? "Fair" : "Needs attention" }
+    static func label(_ score: Int) -> String { score >= 90 ? L.health_excellent : score >= 70 ? L.health_good : score >= 50 ? L.health_fair : L.health_poor }
     @MainActor static func format(_ date: DateComponents) -> String { Expiry.localDate(date).map { localizedDate($0, date: .abbreviated, time: .omitted) } ?? "" }
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write PassVault's Android and iOS string resources and language lists from localization/.
 
-  ios                 write the iOS .strings files (git-ignored) and ios/Sources/VaultCore/AppLanguage.swift
+  ios                 write the iOS .strings files (git-ignored), the L accessors and ios/Sources/VaultCore/AppLanguage.swift
   android --res DIR --kotlin DIR
                       write the Android string resources, locale config and language table (Gradle runs this)
   check               validate the catalog and fail on string resources kept in the source tree; writes nothing
@@ -30,12 +30,20 @@ APPLE_TABLES = {
 APPLE_TARGETS = sorted({target for target, _ in APPLE_TABLES.values()})
 # The English permission texts live in project.yml as INFOPLIST_KEY_ settings; other languages get InfoPlist.strings.
 DEVELOPMENT_LANGUAGE = "en"
-# SwiftPM, and so CodeQL's automatic build, compiles VaultCore straight from the repository: this one file stays committed.
+# SwiftPM, and so CodeQL's automatic build, compiles VaultCore straight from the repository: this file stays committed.
 APP_LANGUAGE = Path("ios/Sources/VaultCore/AppLanguage.swift")
+# Each target's typed accessors for its Localizable table (`L.main_cancel`), committed so the code reads and builds without
+# running the generator first. They change only when a message is added, removed or given other arguments.
+ACCESSORS = {table: Path("ios") / APPLE_TABLES[table][0] / "L10n.swift" for table in ("PassVault", "AutoFill")}
+SWIFT_TYPES = {"integer": "Int", "text": "String"}
+SWIFT_KEYWORDS = {"associatedtype", "class", "deinit", "enum", "extension", "func", "import", "init", "inout", "let",
+                  "operator", "protocol", "static", "struct", "subscript", "typealias", "var", "break", "case", "continue",
+                  "default", "defer", "do", "else", "fallthrough", "for", "guard", "if", "in", "repeat", "return", "switch",
+                  "where", "while", "as", "catch", "false", "is", "nil", "rethrows", "super", "self", "throw", "throws",
+                  "true", "try", "internal", "private", "public", "fileprivate", "open", "any", "some", "Type"}
 ANDROID_FILE = re.compile(r"strings_[a-z0-9_]+\.xml")
 LANGUAGE_NAMES_FILE = "strings_language_names.xml"
 PLACEHOLDER = re.compile(r"\{(\d+)\}")
-APPLE_FORMAT = re.compile(r"%(?:(\d+)\$)?(lld|ld|d|@|%)")
 # Names that stay as they are in every language: a translation that drops one has dropped or translated it (age, the file
 # format, has been rendered as a person's age). ASCII lookarounds, because a Korean particle follows a name without a space.
 KEPT_NAMES = {name: re.compile(rf"(?<![A-Za-z]){name}(?![A-Za-z])") for name in ("PassVault", "age")}
@@ -144,20 +152,13 @@ def locale_outputs(manifest):
     return android, {APP_LANGUAGE: swift}
 
 
-def native_message(text, arguments, platform, source_key=None):
+def native_message(text, arguments, platform):
+    """`text` with each {n} as the platform's format specifier. Apple's are numbered only when a translation reorders them."""
     positions = [int(match[1]) for match in PLACEHOLDER.finditer(text)]
     expected = list(range(len(arguments)))
     if sorted(positions) != expected:
         raise ValueError(f"Expected placeholders {expected}, found {positions}")
-    specifiers = []
-    if source_key is not None:
-        specifiers = [(number, symbol) for number, symbol in APPLE_FORMAT.findall(source_key) if symbol != "%"]
-        signature = sorted((int(number or index + 1) - 1, symbol)
-                           for index, (number, symbol) in enumerate(specifiers))
-        if signature != [(index, ARGUMENTS["Apple"][arg]) for index, arg in enumerate(arguments)]:
-            raise ValueError(f"Apple key has a different argument signature: {source_key}")
-
-    positional = platform == "Android" or positions != expected or any(number for number, _ in specifiers)
+    positional = platform == "Android" or positions != expected
     if arguments:
         text = text.replace("%", "%%")
     return PLACEHOLDER.sub(
@@ -167,20 +168,23 @@ def native_message(text, arguments, platform, source_key=None):
     )
 
 
-def apple_keys(definition):
-    """The Apple tables of a message, each with its list of lookup keys."""
-    return {table: [keys] if isinstance(keys, str) else keys for table, keys in definition.get("appleKeys", {}).items()}
+def apple_keys(key, definition):
+    """The Apple tables of a message, each with its lookup key: the message ID, or the system's Info.plist key."""
+    return {table: definition["infoPlistKey"] if APPLE_TABLES[table][1] == "InfoPlist" else key
+            for table in definition.get("apple", [])}
 
 
-def check_definitions(definitions, language_names):
-    seen = {}
+DEFINITION_FIELDS = {"androidFile", "apple", "arguments", "infoPlistKey"}
+
+
+def check_definitions(definitions):
     for key, definition in definitions.items():
-        if set(definition) - {"androidFile", "appleKeys", "arguments"}:
-            raise ValueError(f"{key}: unknown fields {sorted(set(definition) - {'androidFile', 'appleKeys', 'arguments'})}")
+        if set(definition) - DEFINITION_FIELDS:
+            raise ValueError(f"{key}: unknown fields {sorted(set(definition) - DEFINITION_FIELDS)}")
         android_file = definition.get("androidFile")
-        tables = apple_keys(definition)
+        tables = definition.get("apple", [])
         if not android_file and not tables:
-            raise ValueError(f"{key}: needs an androidFile, appleKeys or both")
+            raise ValueError(f"{key}: needs an androidFile, apple tables or both")
         if android_file and (not ANDROID_FILE.fullmatch(android_file) or android_file == LANGUAGE_NAMES_FILE):
             raise ValueError(f"{key}: invalid Android resource file {android_file}")
         # The ID is the Android resource name; text only iOS has says so in its ID.
@@ -188,17 +192,15 @@ def check_definitions(definitions, language_names):
             raise ValueError(f"{key}: use the Android resource name, or an ios_ name for iOS-only text")
         if any(argument not in ARGUMENTS["Android"] for argument in definition.get("arguments", [])):
             raise ValueError(f"{key}: arguments must be integer or text")
-        for table, keys in tables.items():
-            if table not in APPLE_TABLES or not keys or not all(isinstance(k, str) and k for k in keys):
-                raise ValueError(f"{key}: invalid Apple keys for {table}")
-            if APPLE_TABLES[table][1] == "InfoPlist" and definition.get("arguments"):
-                raise ValueError(f"{key}: Info.plist texts take no arguments")
-            for apple_key in keys:
-                if table == "PassVault" and apple_key in language_names:
-                    raise ValueError(f"{key}: {apple_key!r} is a language name from locales.json")
-                if (table, apple_key) in seen:
-                    raise ValueError(f"{key}: {table} key {apple_key!r} already belongs to {seen[(table, apple_key)]}")
-                seen[(table, apple_key)] = key
+        if not isinstance(tables, list) or any(table not in APPLE_TABLES for table in tables) or len(set(tables)) != len(tables):
+            raise ValueError(f"{key}: apple must list tables from {sorted(APPLE_TABLES)} once each")
+        info_plist = [table for table in tables if APPLE_TABLES[table][1] == "InfoPlist"]
+        if info_plist and (len(info_plist) != len(tables) or definition.get("arguments")):
+            raise ValueError(f"{key}: an Info.plist text goes only in InfoPlist tables and takes no arguments")
+        if bool(info_plist) != ("infoPlistKey" in definition) or not re.fullmatch(r"[A-Za-z]\w*", definition.get("infoPlistKey", "x")):
+            raise ValueError(f"{key}: InfoPlist tables need an infoPlistKey, such as NSCameraUsageDescription, and only they")
+        if any(table in ACCESSORS for table in tables) and key in SWIFT_KEYWORDS:
+            raise ValueError(f"{key}: a Swift keyword cannot name an accessor")
 
 
 def check_glossary(glossary, tags):
@@ -235,8 +237,7 @@ def check_text(text, english, glossary=None):
 def message_outputs(languages):
     """The string tables: Android paths relative to the generated res/ folder, iOS paths relative to the repository."""
     definitions = json_file(CATALOG / "shared/messages.json")
-    language_names = [language["name"] for language in languages]
-    check_definitions(definitions, set(language_names))
+    check_definitions(definitions)
     project = (ROOT / "ios/project.yml").read_text(encoding="utf-8")
     android_outputs, ios_outputs = {}, {}
     english = json_file(CATALOG / f"shared/{DEVELOPMENT_LANGUAGE}.json")
@@ -253,7 +254,7 @@ def message_outputs(languages):
             missing, extra = sorted(set(definitions) - set(translations)), sorted(set(translations) - set(definitions))
             raise ValueError(f"{tag}: translations missing {missing}, unknown {extra}")
         for table, messages in overrides.items():
-            if any(table not in apple_keys(definitions.get(key, {})) for key in messages):
+            if any(table not in definitions.get(key, {}).get("apple", []) for key in messages):
                 raise ValueError(f"{tag}: override has no matching {table} key")
 
         android, apple = {}, {table: [] for table in APPLE_TABLES}
@@ -270,23 +271,17 @@ def message_outputs(languages):
                     value = native_message(translations[key], arguments, "Android")
                     android.setdefault(definition["androidFile"], []).append(
                         f'    <string name="{key}">{xml_text(value)}</string>')
-                for table, keys in apple_keys(definition).items():
+                for table, apple_key in apple_keys(key, definition).items():
                     value = overrides.get(table, {}).get(key, translations[key])
                     if not value:
                         raise ValueError("empty text")
-                    info_plist = APPLE_TABLES[table][1] == "InfoPlist"
-                    if info_plist and tag == DEVELOPMENT_LANGUAGE:
-                        for apple_key in keys:
-                            if f"INFOPLIST_KEY_{apple_key}: {value}\n" not in project:
-                                raise ValueError(f"ios/project.yml does not set INFOPLIST_KEY_{apple_key} to this text")
+                    if APPLE_TABLES[table][1] == "InfoPlist" and tag == DEVELOPMENT_LANGUAGE:
+                        if f"INFOPLIST_KEY_{apple_key}: {value}\n" not in project:
+                            raise ValueError(f"ios/project.yml does not set INFOPLIST_KEY_{apple_key} to this text")
                         continue
-                    for apple_key in keys:
-                        rendered = native_message(value, arguments, "Apple", None if info_plist else apple_key)
-                        apple[table].append(f"{literal(apple_key)} = {literal(rendered)};")
+                    apple[table].append(f"{literal(apple_key)} = {literal(native_message(value, arguments, 'Apple'))};")
             except (KeyError, ValueError) as error:
                 raise ValueError(f"{tag}/{key}: {error}") from error
-        # The language picker shows each language in its own name, whatever the app language.
-        apple["PassVault"].extend(f"{literal(name)} = {literal(name)};" for name in language_names)
 
         for filename, lines in android.items():
             android_outputs[Path("res") / android_values(language) / filename] = [
@@ -295,15 +290,41 @@ def message_outputs(languages):
             if lines:
                 target, name = APPLE_TABLES[table]
                 ios_outputs[Path("ios") / target / f"{tag}.lproj/{name}.strings"] = [f"/* {NOTICE} */", *lines]
-    return android_outputs, ios_outputs
+    return android_outputs, ios_outputs, accessor_outputs(definitions)
+
+
+def accessor_outputs(definitions):
+    """The committed `L` enum of each target: one member per message in its Localizable table, typed by its arguments, so a
+    wrong ID, a message the target's table lacks or a wrong argument fails to compile."""
+    outputs = {}
+    for table, path in ACCESSORS.items():
+        lines = [
+            f"// {NOTICE}",
+            "",
+            f"/// The {table} table's text in the app's language, looked up by message ID (`localized(_:)`, `localizedFormat(_:_:)`).",
+            "enum L {",
+        ]
+        for key, definition in definitions.items():
+            if table not in definition.get("apple", []):
+                continue
+            arguments = definition.get("arguments", [])
+            if arguments:
+                parameters = ", ".join(f"_ p{index}: {SWIFT_TYPES[argument]}" for index, argument in enumerate(arguments))
+                passed = ", ".join(f"p{index}" for index in range(len(arguments)))
+                lines.append(f'    static func {key}({parameters}) -> String {{ localizedFormat("{key}", {passed}) }}')
+            else:
+                lines.append(f'    static var {key}: String {{ localized("{key}") }}')
+        outputs[path] = [*lines, "}"]
+    return outputs
 
 
 def render():
     """Every output, checked: (Android files under the generated folders, iOS files, committed files)."""
     manifest = json_file(CATALOG / "locales.json")
     android, committed = locale_outputs(manifest)
-    messages, ios = message_outputs(manifest["languages"])
+    messages, ios, accessors = message_outputs(manifest["languages"])
     android.update(messages)
+    committed.update(accessors)
     return manifest, android, ios, committed
 
 
@@ -347,6 +368,122 @@ def source_problems(ios, committed):
     return problems
 
 
+# SwiftUI calls whose first argument is shown as text: a string literal there is looked up as an English key, which no table has.
+SWIFT_TEXT_CALLS = re.compile(r"(?<![\w.])(?:Text|Button|Label|Toggle|Section|TextField|SecureField|Picker|Menu|Link|LabeledContent|Stepper|"
+                              r"DatePicker|ContentUnavailableView|GroupBox|DisclosureGroup)\(|\.(?:navigationTitle|alert|confirmationDialog|"
+                              r"accessibilityLabel|accessibilityHint|accessibilityValue|help)\(")
+SWIFT_FORMAT = re.compile(r"%(?:\d+\$)?(?:@|lld|ld|d)")
+LETTER = re.compile(r"[^\W\d_]")
+# Where the app turns message IDs and errors into text; everything else goes through them.
+LOOKUP_FILES = {"ErrorText.swift", "CoreText.swift"}
+
+
+def swift_literals(source):
+    """(start, end, text, interpolations) of each string literal, including literals inside interpolations. The text has \0 for each
+    interpolation, and interpolations lists their code's (start, end)."""
+    found, i = [], 0
+    while i < len(source):
+        if source.startswith("//", i):
+            end = source.find("\n", i)
+            i = len(source) if end < 0 else end
+        elif source.startswith("/*", i):
+            i = source.index("*/", i) + 2
+        elif source.startswith('"""', i):
+            i = source.index('"""', i + 3) + 3
+        elif source[i] == '"':
+            j, text, holes = i + 1, [], []
+            while source[j] != '"':
+                if source.startswith("\\(", j):
+                    depth, k = 1, j + 2
+                    while depth:
+                        depth += {"(": 1, ")": -1}.get(source[k], 0)
+                        if source[k] == '"':
+                            k = source.index('"', k + 1)
+                        k += 1
+                    found += [(j + 2 + start, j + 2 + end, inner, [(j + 2 + a, j + 2 + b) for a, b in nested])
+                              for start, end, inner, nested in swift_literals(source[j + 2:k - 1])]
+                    holes.append((j + 2, k - 1))
+                    text.append("\0")
+                    j = k
+                elif source[j] == "\\":
+                    text.append({"n": "\n", "t": "\t"}.get(source[j + 1], source[j + 1]))
+                    j += 2
+                else:
+                    text.append(source[j])
+                    j += 1
+            found.append((i, j + 1, "".join(text), holes))
+            i = j + 1
+        else:
+            i += 1
+    return found
+
+
+def first_argument_end(source, start, literals):
+    """The end of the call argument that starts at `start`: its top-level comma or closing parenthesis."""
+    ends, depth, i = {begin: end for begin, end, *_ in literals}, 0, start
+    while i < len(source):
+        if i in ends:
+            i = ends[i]
+            continue
+        if source[i] in "([{":
+            depth += 1
+        elif source[i] in ")]}" and depth:
+            depth -= 1
+        elif source[i] in ",)" and not depth:
+            return i
+        i += 1
+    return i
+
+
+def swift_problems(definitions, english):
+    """iOS code that would show English: it must name its text by message ID through `L`. Flags text-taking SwiftUI calls and lookups
+    given a string literal, LocalizedStringKey, and any literal that is the English text of a message."""
+    texts = {PLACEHOLDER.sub("\0", english["translations"][key]): key for key in definitions}
+    for overrides in english.get("overrides", {}).values():
+        texts.update((PLACEHOLDER.sub("\0", text), key) for key, text in overrides.items())
+    problems = []
+    generated = {path.name for path in ACCESSORS.values()}
+    for path in sorted({*(ROOT / "ios/PassVault").glob("*.swift"), *(ROOT / "ios/AutoFill").glob("*.swift")}):
+        if path.name in generated:
+            continue
+        source = path.read_text(encoding="utf-8")
+        literals = swift_literals(source)
+
+        def report(offset, problem):
+            problems.append(f"{path.relative_to(ROOT)}:{source.count(chr(10), 0, offset) + 1}: {problem}")
+
+        def in_literal(offset):
+            return any(start <= offset < end and not any(a <= offset < b for a, b in holes) for start, end, _, holes in literals)
+
+        def shown(text):
+            return literal(text.replace("\0", "…"))
+
+        for match in re.finditer(r"\bLocalizedStringKey\b|(?<![\w.])localized(?:Format)?\(|\.localizedDescription\b", source):
+            definition = re.search(r"func\s+$", source[:match.start()]) or source.startswith("localized(id)", match.start())
+            if in_literal(match.start()) or definition or path.name in LOOKUP_FILES:
+                continue
+            if match[0] == ".localizedDescription":
+                report(match.start(), "an error's English text; show localizedError(error)")
+            else:
+                report(match.start(), f"{match[0].rstrip('(')} looks text up by its English; use L.<message ID>")
+        for match in SWIFT_TEXT_CALLS.finditer(source):
+            if in_literal(match.start()) or source.startswith("verbatim:", match.end()):
+                continue
+            end = first_argument_end(source, match.end(), literals)
+            for start, stop, text, _ in literals:
+                # Compared rather than shown, or shown as it is with Text(verbatim:).
+                exempt = re.search(r"(?:[=!]=|verbatim:)\s*$", source[:start]) or re.match(r"\s*[=!]=", source[stop:])
+                if match.end() <= start < end and LETTER.search(text.replace("\0", "")) and not exempt:
+                    report(start, f"{match[0]}{shown(text)} is looked up as English; use L.<message ID>"
+                                  " (Text(verbatim:) for text that is never translated)")
+        for start, _, text, _ in literals:
+            key = texts.get(SWIFT_FORMAT.sub("\0", text))
+            if key and LETTER.search(text):
+                table = "" if path.parent.name in definitions[key].get("apple", []) else f" (add {path.parent.name} to its apple tables)"
+                report(start, f"{shown(text)} is the English text of {key}; use L.{key}{table}")
+    return problems
+
+
 def prune_ios(ios):
     """Remove generated .strings files the catalog no longer produces, such as a dropped language's."""
     for target in APPLE_TARGETS:
@@ -381,7 +518,8 @@ def main(argv=None):
     try:
         manifest, android_outputs, ios_outputs, committed = render()
         if args.command == "check":
-            problems = source_problems(ios_outputs, committed)
+            problems = source_problems(ios_outputs, committed) + swift_problems(
+                json_file(CATALOG / "shared/messages.json"), json_file(CATALOG / f"shared/{DEVELOPMENT_LANGUAGE}.json"))
             if problems:
                 raise ValueError("\n".join(problems))
             if args.android_badging:

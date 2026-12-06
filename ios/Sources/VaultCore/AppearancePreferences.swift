@@ -3,13 +3,6 @@ import Foundation
 public enum AppTheme: String, CaseIterable, Identifiable {
     case system, light, dark
     public var id: String { rawValue }
-    public var label: String {
-        switch self {
-        case .system: "System"
-        case .light: "Light"
-        case .dark: "Dark"
-        }
-    }
 }
 
 extension AppLanguage {

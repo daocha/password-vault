@@ -2,17 +2,15 @@ import SwiftUI
 import UIKit
 import VaultCore
 
-/// Localize app-owned dynamic labels; never apply this to a user's record names or field values.
-@MainActor func localized(_ key: String) -> String {
-    AppSettings.shared.language.bundle().localizedString(forKey: key, value: nil, table: nil)
+/// The text of message `id` (localization/shared/messages.json) in the app's language. Call it through `L` (L10n.swift), which
+/// names every message the app has, so a wrong ID does not compile. It reads the saved language, which `AppSettings.language`
+/// writes as it changes, so it works off the main thread too (the Face ID prompt).
+func localized(_ id: String) -> String {
+    AppearancePreferences().language.bundle().localizedString(forKey: id, value: nil, table: nil)
 }
 
-/// An error's message in the app's language: PassVault's own messages are their English text, which is also their localization key.
-/// Other errors keep the system's text.
-@MainActor func localizedError(_ error: Error) -> String { localized(error.localizedDescription) }
-
-@MainActor func localizedFormat(_ key: String, _ arguments: CVarArg...) -> String {
-    String(format: localized(key), locale: AppSettings.shared.language.locale, arguments: arguments)
+func localizedFormat(_ id: String, _ arguments: CVarArg...) -> String {
+    String(format: localized(id), locale: AppearancePreferences().language.locale, arguments: arguments)
 }
 
 /// A date in the app's language; `Date.formatted` alone uses the system's locale.
@@ -23,9 +21,9 @@ import VaultCore
 /// "today", "yesterday" or "12 days ago" in the app's language, worded as Android's backup reminder words it.
 @MainActor func backupAge(_ date: Date, now: Date = Date()) -> String {
     switch BackupReminder.daysSince(date, now: now) {
-    case 0: localized("today")
-    case 1: localized("yesterday")
-    case let days: localizedFormat("%lld days ago", days)
+    case 0: L.backup_today
+    case 1: L.backup_yesterday
+    case let days: L.backup_days_ago(days)
     }
 }
 
@@ -35,10 +33,10 @@ enum AutoLock: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .immediately: "Immediately"
-        case .oneMinute: "After 1 minute"
-        case .fiveMinutes: "After 5 minutes"
-        case .deviceLock: "When the device locks"
+        case .immediately: L.app_autolock_immediately
+        case .oneMinute: L.app_autolock_1m
+        case .fiveMinutes: L.app_autolock_5m
+        case .deviceLock: L.app_autolock_device
         }
     }
     /// Seconds in the background before locking; nil when only locking the device does it.
@@ -58,13 +56,13 @@ enum ClipboardClear: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .s30: "30 seconds"
-        case .m1: "1 minute"
-        case .m2: "2 minutes"
-        case .m5: "5 minutes"
-        case .m10: "10 minutes"
-        case .m15: "15 minutes"
-        case .never: "Never"
+        case .s30: L.seed_clip_30s
+        case .m1: L.seed_clip_1m
+        case .m2: L.seed_clip_2m
+        case .m5: L.seed_clip_5m
+        case .m10: L.seed_clip_10m
+        case .m15: L.seed_clip_15m
+        case .never: L.main_never
         }
     }
     var seconds: TimeInterval? {
