@@ -31,6 +31,39 @@ extension SeedProblem: LocalizedMessage {
     }
 }
 
+extension ImportProblem: LocalizedMessage {
+    var text: String {
+        switch self {
+        case .empty: L.import_err_empty
+        case .csv: L.import_err_csv
+        case .csvDuplicate: L.import_err_csv_duplicate
+        case .csvColumns: L.import_err_csv_columns
+        case .keeperCSV: L.import_err_keeper_csv
+        case .json: L.import_err_json
+        case .bitwardenEncrypted: L.import_err_bitwarden_encrypted
+        case .zip: L.import_err_zip
+        case .zipDamaged: L.import_err_zip_damaged
+        case .zipTooLarge: L.import_err_zip_too_large
+        case .zipCompression: L.import_err_zip_compression
+        case .xml: L.import_err_xml
+        case .kdbxNot: L.import_err_kdbx_not
+        case .kdbxVersion: L.import_err_kdbx_version
+        case .kdbxCredentials: L.import_err_kdbx_credentials
+        case .kdbxTwofish: L.import_err_kdbx_twofish
+        case .kdbxCipher: L.import_err_kdbx_cipher
+        case .kdbxKDF: L.import_err_kdbx_kdf
+        case .kdbxProtection: L.import_err_kdbx_protection
+        case .kdbxTooCostly: L.import_err_kdbx_too_costly
+        case .kdbxKeyFile: L.import_err_kdbx_key_file
+        case .kdbxTooLarge: L.import_err_kdbx_too_large
+        case .kdbxDamaged: L.import_err_kdbx_damaged
+        case .pkbNot: L.import_err_pkb_not
+        case .pkbVersion(let version): L.import_err_pkb_version(version)
+        case .pkbDamaged: L.import_err_pkb_damaged
+        }
+    }
+}
+
 extension EntropyFailure: LocalizedMessage {
     var text: String { L.seed_err_randomness }
 }

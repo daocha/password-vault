@@ -31,7 +31,7 @@ class ClipboardClearService : Service() {
         if (intent?.action == ACTION_CLEAR) { clearAndStop(); return START_NOT_STICKY }
         val delay = intent?.getLongExtra(EXTRA_DELAY, 60_000L) ?: 60_000L
         clearOnExit = intent?.getBooleanExtra(EXTRA_CLEAR_ON_EXIT, true) ?: true
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(delay), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(this, delay), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         handler.removeCallbacks(expire); handler.postDelayed(expire, delay)
         return START_NOT_STICKY
     }
@@ -47,21 +47,23 @@ class ClipboardClearService : Service() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
-    private fun notification(delay: Long): Notification {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.seed_notif_channel), NotificationManager.IMPORTANCE_LOW).apply { description = getString(R.string.seed_notif_channel_desc); setShowBadge(false) })
-        val clearNow = PendingIntent.getService(this, 1, Intent(this, ClipboardClearService::class.java).setAction(ACTION_CLEAR), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val open = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_clipboard_clear).setContentTitle(getString(R.string.seed_notif_title))
-            .setContentText(getString(R.string.seed_notif_text)).setContentIntent(open)
-            .setWhen(System.currentTimeMillis() + delay).setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true)
-            .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_SERVICE)
-            .addAction(Notification.Action.Builder(null, getString(R.string.seed_notif_clear), clearNow).build())
-            .build()
-    }
-
     companion object {
+        /** The countdown notification, in PassVault's language (a service gets the system's locale). */
+        internal fun notification(context: Context, delay: Long): Notification {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            // Creating the channel again renames it after a language change.
+            val text = withAppLanguage(context)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, text.getString(R.string.seed_notif_channel), NotificationManager.IMPORTANCE_LOW).apply { description = text.getString(R.string.seed_notif_channel_desc); setShowBadge(false) })
+            val clearNow = PendingIntent.getService(context, 1, Intent(context, ClipboardClearService::class.java).setAction(ACTION_CLEAR), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val open = PendingIntent.getActivity(context, 2, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
+            return Notification.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_clipboard_clear).setContentTitle(text.getString(R.string.seed_notif_title))
+                .setContentText(text.getString(R.string.seed_notif_text)).setContentIntent(open)
+                .setWhen(System.currentTimeMillis() + delay).setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true)
+                .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_SERVICE)
+                .addAction(Notification.Action.Builder(null, text.getString(R.string.seed_notif_clear), clearNow).build())
+                .build()
+        }
         private const val CHANNEL = "clipboard"; private const val NOTIFICATION_ID = 7
         private const val ACTION_CLEAR = "app.passvault.CLEAR_CLIPBOARD"
         private const val EXTRA_DELAY = "delay"; private const val EXTRA_CLEAR_ON_EXIT = "clearOnExit"

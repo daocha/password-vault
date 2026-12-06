@@ -488,4 +488,30 @@ enum L {
     static var ios_autofill_cannot_open: String { localized("ios_autofill_cannot_open") }
     static var ios_autofill_confirm_note: String { localized("ios_autofill_confirm_note") }
     static func ios_app_version(_ p0: String) -> String { localizedFormat("ios_app_version", p0) }
+    static var import_err_empty: String { localized("import_err_empty") }
+    static var import_err_csv: String { localized("import_err_csv") }
+    static var import_err_csv_duplicate: String { localized("import_err_csv_duplicate") }
+    static var import_err_csv_columns: String { localized("import_err_csv_columns") }
+    static var import_err_keeper_csv: String { localized("import_err_keeper_csv") }
+    static var import_err_json: String { localized("import_err_json") }
+    static var import_err_bitwarden_encrypted: String { localized("import_err_bitwarden_encrypted") }
+    static var import_err_zip: String { localized("import_err_zip") }
+    static var import_err_zip_damaged: String { localized("import_err_zip_damaged") }
+    static var import_err_zip_too_large: String { localized("import_err_zip_too_large") }
+    static var import_err_zip_compression: String { localized("import_err_zip_compression") }
+    static var import_err_xml: String { localized("import_err_xml") }
+    static var import_err_kdbx_not: String { localized("import_err_kdbx_not") }
+    static var import_err_kdbx_version: String { localized("import_err_kdbx_version") }
+    static var import_err_kdbx_credentials: String { localized("import_err_kdbx_credentials") }
+    static var import_err_kdbx_twofish: String { localized("import_err_kdbx_twofish") }
+    static var import_err_kdbx_cipher: String { localized("import_err_kdbx_cipher") }
+    static var import_err_kdbx_kdf: String { localized("import_err_kdbx_kdf") }
+    static var import_err_kdbx_protection: String { localized("import_err_kdbx_protection") }
+    static var import_err_kdbx_too_costly: String { localized("import_err_kdbx_too_costly") }
+    static var import_err_kdbx_key_file: String { localized("import_err_kdbx_key_file") }
+    static var import_err_kdbx_too_large: String { localized("import_err_kdbx_too_large") }
+    static var import_err_kdbx_damaged: String { localized("import_err_kdbx_damaged") }
+    static var import_err_pkb_not: String { localized("import_err_pkb_not") }
+    static func import_err_pkb_version(_ p0: Int) -> String { localizedFormat("import_err_pkb_version", p0) }
+    static var import_err_pkb_damaged: String { localized("import_err_pkb_damaged") }
 }

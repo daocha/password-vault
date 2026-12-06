@@ -27,7 +27,7 @@ object VaultCSV {
     }
     fun importRecords(text: String): List<VaultRecord> {
         val rows = parse(text); val header = rows.firstOrNull() ?: error("CSV is empty.")
-        require(header.toSet().size == header.size && header.containsAll(listOf("name", "username", "password"))) { "Expected Password Keeper CSV columns: name, username, password." }
+        requireImport(header.toSet().size == header.size && header.containsAll(listOf("name", "username", "password")), ImportError.KEEPER_CSV)
         return Records.validate(rows.drop(1).filter { it != listOf("") }.map { row ->
             require(row.size == header.size) { "CSV row has the wrong number of columns." }
             val cells = header.zip(row).toMap()

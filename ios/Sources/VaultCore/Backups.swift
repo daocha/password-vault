@@ -21,8 +21,11 @@ public enum BackupReminder {
         guard let lastBackup else { return true }
         return now.timeIntervalSince(lastBackup) >= Double(intervalDays) * 86400 && changedSince(records, lastBackup: snapshotAt ?? lastBackup) > 0
     }
-    /// Whole days since `date`, for "today", "yesterday" or "N days ago"; never negative, so a clock set back reads as today.
-    public static func daysSince(_ date: Date, now: Date = Date()) -> Int { max(0, Int((now.timeIntervalSince(date) / 86400).rounded(.down))) }
+    /// Calendar days from `date` to `now` in `calendar`'s time zone, for "today", "yesterday" or "N days ago": shown beside the backup's
+    /// date, so a backup at 23:55 is "yesterday" five minutes after midnight. Never negative, so a clock set back reads as today.
+    public static func daysSince(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> Int {
+        max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0)
+    }
 }
 
 /// Nonsecret history belongs to a particular vault instance, independently of which vault is currently open.

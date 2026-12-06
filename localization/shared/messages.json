@@ -3816,5 +3816,167 @@
       "PassVault/InfoPlist"
     ],
     "infoPlistKey": "NSCameraUsageDescription"
+  },
+  "import_err_empty": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_duplicate": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_columns": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_keeper_csv": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_json": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_bitwarden_encrypted": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip_damaged": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip_too_large": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip_compression": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_xml": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_not": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_version": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_credentials": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_twofish": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_cipher": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_kdf": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_protection": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_too_costly": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_memory": {
+    "androidFile": "strings_import.xml"
+  },
+  "import_err_kdbx_key_file": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_too_large": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_damaged": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_pkb_not": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_pkb_version": {
+    "androidFile": "strings_import.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_pkb_damaged": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
   }
 }

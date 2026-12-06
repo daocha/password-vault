@@ -15,9 +15,13 @@ the build and are not kept in git:
 Both apps look text up by message ID. Android code uses `R.string.main_cancel`. iOS code uses `L.main_cancel`, or
 `L.seed_gen_length(12)` for a message with arguments: each target's `L10n.swift` names the messages of its own table,
 typed by their arguments, so a wrong ID, a message the target's table lacks or a wrong argument does not compile. Swift
-never passes English to a lookup. VaultCore returns values, such as `PasswordProblem.tooShort` or `VaultTab.seed`, and
-the app gives their text in `PassVault/CoreText.swift` and `PassVault/ErrorText.swift`. Field labels that the apps store
-(`Username`, `Card number`) stay English in the vault on both platforms and are translated only when shown.
+never passes English to a lookup. VaultCore returns values, such as `PasswordProblem.tooShort`,
+`ImportProblem.bitwardenEncrypted` or `VaultTab.seed`, and the app gives their text in `PassVault/CoreText.swift` and
+`PassVault/ErrorText.swift`. Field labels that the apps store (`Username`, `Card number`) stay English in the vault on
+both platforms and are translated only when shown. Import failures are typed on both platforms (`ImportProblem`; on
+Android `ImportError`, whose English the unit tests compare with the catalog), so the app shows them in its language.
+Android's AutoFill service and clipboard notification read the app's language themselves (`withAppLanguage`): a service
+gets the system's locale.
 
 `locales.json` lists the supported language tags and their native names. Keep those tags stable because the apps store
 them as preferences. Android keeps Chinese regional qualifiers used by dependency resources. Both platforms bundle the

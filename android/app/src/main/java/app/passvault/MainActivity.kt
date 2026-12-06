@@ -350,10 +350,11 @@ class MainActivity : FragmentActivity() {
             catch (e: Exception) { if (epoch == generation && unlocked) { messageError = true; message = errorText(e, R.string.main_import_failed) } }
         }
     }
-    /** Text for a failure: "update the app" for data from a newer version, otherwise the error's own message. */
+    /** Text for a failure: "update the app" for data from a newer version, an import problem in the app's language, otherwise the error's own message. */
     private fun errorText(e: Exception, fallback: Int): String = when (e) {
         is NewerVersionException -> getString(if (e.backup) R.string.main_newer_backup else R.string.main_newer_vault)
         is DeviceLockedException -> getString(R.string.main_device_locked)
+        is ImportProblem -> getString(e.error.text, *e.args)
         else -> e.message ?: getString(fallback)
     }
     private fun readImport(parse: () -> List<VaultRecord>, parsed: () -> Unit = {}) {

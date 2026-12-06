@@ -117,9 +117,11 @@ func backupChecks() throws {
     var undated = VaultRecord(); undated.updatedAt = "not a date"
     let mixed = [record(now - 6 * day), record(now - day), undated]
     try check(BackupReminder.changedSince(mixed, lastBackup: now - 5 * day) == 2 && BackupReminder.changedSince(mixed, lastBackup: nil) == 3, "entries changed since the backup")
-    let hour = 3600.0
-    try check(BackupReminder.daysSince(now - 23 * hour, now: now) == 0 && BackupReminder.daysSince(now - 24 * hour, now: now) == 1
-              && BackupReminder.daysSince(now - 47 * hour, now: now) == 1 && BackupReminder.daysSince(now - 12 * day, now: now) == 12, "backup age in whole days, as Android")
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = TimeZone(identifier: "UTC")!
+    let midnight = utc.startOfDay(for: now)
+    try check(BackupReminder.daysSince(midnight - 300, now: midnight + 300, calendar: utc) == 1 && BackupReminder.daysSince(midnight + 60, now: midnight + 300, calendar: utc) == 0
+              && BackupReminder.daysSince(midnight - 12 * day, now: midnight + 300, calendar: utc) == 12, "backup age in calendar days, as Android")
     try check(BackupReminder.daysSince(now + 2 * day, now: now) == 0, "a clock set back reads as today")
 }
 
@@ -172,7 +174,7 @@ func importChecks() throws {
     // Key settings too slow for a phone are refused before any work: AES-KDF rounds (KDBX 3.1 header field 6) and Argon2 passes ("I").
     func refusedAsTooCostly(_ data: Data, _ label: String) throws {
         do { _ = try Kdbx.importRecords(data, password: "demo", keyFile: file("demo.key")); throw VaultError.invalid("\(label) was accepted") }
-        catch VaultError.invalid(let message) where message.contains("key settings") { checks += 1 }
+        catch ImportProblem.kdbxTooCostly { checks += 1 }
     }
     func le64(_ v: UInt64) -> [UInt8] { (0..<8).map { UInt8(truncatingIfNeeded: v >> (8 * UInt64($0))) } }
     var demo = Array(try file("demo.kdbx")), pos = 12

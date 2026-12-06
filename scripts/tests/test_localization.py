@@ -305,6 +305,16 @@ class CommandTest(unittest.TestCase):
             self.assertIn("ios/AutoFill/ja.lproj/Localizable.strings: not ignored by .gitignore", output)
             self.assertIn("nihongo", swift.read_text(), "check leaves files alone")
 
+    def test_swift_string_scanner_reads_raw_multi_line_and_nested_strings(self):
+        texts = lambda source: [text for _, _, text, _ in GENERATOR["swift_literals"](source)]
+        self.assertEqual(texts('let pattern = #"[^"]+"#\nText("x")'), ['[^"]+', "x"])
+        self.assertEqual(texts('let r = ##"a "# b"##; let s = "a\\"b"'), ['a "# b', 'a"b'])
+        self.assertEqual(texts('let r = #"a \\#(f("in")) "q""#'), ['a \0 "q"', "in"])
+        self.assertEqual(texts('let m = """\nhi "there"\n"""\n#if DEBUG\nText("y")\n#endif'), ['\nhi "there"\n', "y"])
+        self.assertEqual(texts('Text("\\(a ? "A" : "B") (\\(n))")'), ["\0 (\0)", "A", "B"])
+        with self.assertRaisesRegex(ValueError, "unterminated string literal"):
+            texts('let broken = #"never closed"')
+
     def test_check_rejects_swift_that_would_show_english(self):
         with project() as root:
             self.assertEqual(run("ios")[0], 0)
@@ -318,6 +328,7 @@ class CommandTest(unittest.TestCase):
                 'let rule = "Meets the password rules."',
                 'let length = "Length: \\(count)"',
                 'let title = "File encryption"',
+                'let pattern = #"[^"]+"#; Text(#"Cancel"#)',
             ]), encoding="utf-8")
             status, output = run("check")
             self.assertEqual(status, 1)
@@ -326,7 +337,8 @@ class CommandTest(unittest.TestCase):
                                   (4, "LocalizedStringKey looks text up"), (5, "localized looks text up"),
                                   (6, "show localizedError(error)"), (7, "English text of main_password_meets; use L.main_password_meets"),
                                   (8, "English text of seed_gen_length"),
-                                  (9, "English text of files_title; use L.files_title (add PassVault to its apple tables)")):
+                                  (9, "English text of files_title; use L.files_title (add PassVault to its apple tables)"),
+                                  (10, 'Text("Cancel" is looked up as English')):
                 self.assertTrue(any(f"Views.swift:{line}: " in found and problem in found for found in problems), (line, problem, problems))
             self.assertFalse(any(f"Views.swift:{line}: " in found for line in (1, 2) for found in problems), problems)
 

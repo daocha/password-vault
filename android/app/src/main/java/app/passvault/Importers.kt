@@ -64,7 +64,7 @@ object Importers {
         val start = text.trimStart()
         return when {
             start.startsWith("{") -> BitwardenJson.import(text)
-            start.startsWith("<") -> { require("<KeePassFile" in start.take(4096)) { "Unrecognised XML file. PassVault reads KeePass XML exports." }; KeePassXml.records(MiniXml.parse(text), null) }
+            start.startsWith("<") -> { requireImport("<KeePassFile" in start.take(4096), ImportError.XML); KeePassXml.records(MiniXml.parse(text), null) }
             else -> GenericCsv.import(text)
         }
     }
@@ -89,18 +89,17 @@ internal object GenericCsv {
         "changed" to listOf("timepasswordchanged", "passwordchanged", "passwordsetdate"),
     )
     fun import(text: String): List<VaultRecord> {
-        val rows = VaultCSV.parse(text); val header = rows.firstOrNull() ?: throw IllegalArgumentException("The file is empty.")
+        val rows = VaultCSV.parse(text); val header = rows.firstOrNull() ?: throw ImportProblem(ImportError.EMPTY)
         val keys = header.map(::key)
         // Password Keeper and LastPass exports: the existing importer reads their custom fields losslessly.
         if (header.containsAll(listOf("name", "username", "password")) && (header.contains("extra") || header.contains("grouping") || header.contains("vaultFields"))) return VaultCSV.importRecords(text)
-        require(header.toSet().size == header.size) { "The CSV has duplicate column names." }
+        requireImport(header.toSet().size == header.size, ImportError.CSV_DUPLICATE)
         val index = columns.mapValues { (_, names) -> names.firstNotNullOfOrNull { n -> keys.indexOf(n).takeIf { it >= 0 } } }
-        require((index["password"] != null || index["username"] != null || index["notes"] != null) && (index["name"] != null || index["url"] != null)) {
-            "Unrecognised CSV. PassVault reads exports with name or URL columns and username, password or notes columns."
-        }
+        requireImport((index["password"] != null || index["username"] != null || index["notes"] != null) && (index["name"] != null || index["url"] != null),
+            ImportError.CSV)
         val used = index.values.filterNotNull().toSet()
         val data = rows.drop(1).filter { it != listOf("") }
-        data.forEach { require(it.size == header.size) { "A CSV row has the wrong number of columns." } }
+        data.forEach { requireImport(it.size == header.size, ImportError.CSV_COLUMNS) }
         // KeePassXC writes every group path from the database's root group ("Root/Email"); only its exports lose that first segment.
         val groupColumn = index["group"]
         val groups = data.map { row -> groupColumn?.let { row[it].trim() }.orEmpty() }
@@ -132,9 +131,9 @@ internal object BitwardenJson {
     private fun JSONObject.str(name: String) = if (isNull(name)) "" else optString(name, "")
     private fun time(value: String) = runCatching { Instant.parse(value) }.getOrNull()
     fun import(text: String): List<VaultRecord> {
-        val root = runCatching { JSONObject(text) }.getOrElse { throw IllegalArgumentException("Unrecognised JSON file. PassVault reads Bitwarden JSON exports.") }
-        require(!root.optBoolean("encrypted", false)) { "This Bitwarden export is encrypted. Export again choosing \"JSON\" (not \"JSON (Encrypted)\")." }
-        val items = root.optJSONArray("items") ?: throw IllegalArgumentException("Unrecognised JSON file. PassVault reads Bitwarden JSON exports.")
+        val root = runCatching { JSONObject(text) }.getOrElse { throw ImportProblem(ImportError.JSON) }
+        requireImport(!root.optBoolean("encrypted", false), ImportError.BITWARDEN_ENCRYPTED)
+        val items = root.optJSONArray("items") ?: throw ImportProblem(ImportError.JSON)
         val folders = root.optJSONArray("folders")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.associate { it.str("id") to it.str("name") } }.orEmpty()
         val out = mutableListOf<VaultRecord>()
         for (i in 0 until items.length()) {
@@ -172,7 +171,7 @@ internal object BitwardenJson {
 /** 1Password's `.1pux` export: a zip whose `export.data` is JSON. Archived items are imported too; trashed ones are not. */
 internal object OnePux {
     fun import(zip: ByteArray): List<VaultRecord> {
-        val data = ZipReader.entry(zip, "export.data") ?: throw IllegalArgumentException("Unrecognised zip file. PassVault reads 1Password .1pux exports.")
+        val data = ZipReader.entry(zip, "export.data") ?: throw ImportProblem(ImportError.ZIP)
         val root = JSONObject(data.toString(Charsets.UTF_8))
         val out = mutableListOf<VaultRecord>()
         val accounts = root.optJSONArray("accounts") ?: JSONArray()

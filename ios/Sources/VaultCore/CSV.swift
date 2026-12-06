@@ -33,7 +33,7 @@ public enum VaultCSV {
     public static func importRecords(_ text: String) throws -> [VaultRecord] {
         let rows = try parse(text)
         guard let header = rows.first, Set(header).count == header.count,
-              ["name", "username", "password"].allSatisfy(header.contains) else { throw VaultError.invalid("Expected BlackBerry Password Keeper CSV columns: name, username, password.") }
+              ["name", "username", "password"].allSatisfy(header.contains) else { throw ImportProblem.keeperCSV }
         return try Records.validate(rows.dropFirst().filter { $0 != [""] }.map { row in
             guard row.count == header.count else { throw VaultError.invalid("CSV row has the wrong number of columns.") }
             let cells = Dictionary(uniqueKeysWithValues: zip(header, row))

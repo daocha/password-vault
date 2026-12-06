@@ -15,14 +15,13 @@ public enum Kdbx {
     /// Key settings that would keep a phone busy for more than about a minute are refused: the import cannot be cancelled. KeePass and
     /// KeePassXC defaults (tens of thousands to a few million AES rounds, or Argon2 at 64 MiB and a few dozen passes) stay well below these.
     static let maxAesRounds: UInt64 = 100_000_000, maxArgon2WorkBytes: UInt64 = 8 * 1024 * 1024 * 1024 // Argon2: memory times iterations
-    static var tooCostly: VaultError { .invalid("This database's key settings need more memory or time than a phone can provide. Lower them in KeePass (Database settings, Security) and export again.") }
     static func hex(_ s: String) -> [UInt8] { stride(from: 0, to: s.count, by: 2).map { UInt8(s.dropFirst($0).prefix(2), radix: 16)! } }
     static func u32(_ d: [UInt8], _ o: Int) -> UInt32 { UInt32(d[o]) | UInt32(d[o + 1]) << 8 | UInt32(d[o + 2]) << 16 | UInt32(d[o + 3]) << 24 }
     static func u64(_ d: [UInt8], _ o: Int) -> UInt64 { UInt64(u32(d, o)) | UInt64(u32(d, o + 4)) << 32 }
     static func le64(_ v: UInt64) -> [UInt8] { (0..<8).map { UInt8(truncatingIfNeeded: v >> (8 * UInt64($0))) } }
     static func sha256(_ parts: [UInt8]...) -> [UInt8] { var h = SHA256(); parts.forEach { h.update(data: $0) }; return Array(h.finalize()) }
     static func sha512(_ parts: [UInt8]...) -> [UInt8] { var h = SHA512(); parts.forEach { h.update(data: $0) }; return Array(h.finalize()) }
-    static var damaged: VaultError { .invalid("The KeePass file is damaged or not supported.") }
+    static var damaged: ImportProblem { .kdbxDamaged }
 
     public static func isKdbx(_ data: Data) -> Bool { data.count >= 12 && u32(Array(data.prefix(8)), 0) == 0x9AA2D903 && u32(Array(data.prefix(8)), 4) == 0xB54BFB67 }
     /// Imports a database. `password` nil means "no password" (key file only), which differs from an empty password.
@@ -36,7 +35,7 @@ public enum Kdbx {
         do { return try importRecords(data, password: nil, keyFile: keyFile) } catch VaultError.authentication { return try importRecords(data, password: "", keyFile: keyFile) }
     }
     public static func compositeKey(password: String?, keyFile: Data?) throws -> [UInt8] {
-        guard password != nil || keyFile != nil else { throw VaultError.invalid("Enter the database password or choose its key file.") }
+        guard password != nil || keyFile != nil else { throw ImportProblem.kdbxCredentials }
         var parts = [UInt8]()
         if let password { parts += sha256(Array(password.utf8)) }
         if let keyFile { parts += try KeyFile.key(Array(keyFile)) }
@@ -45,9 +44,9 @@ public enum Kdbx {
 
     struct Header { let major: Int; let fields: [Int: [UInt8]]; let end: Int }
     static func header(_ d: [UInt8]) throws -> Header {
-        guard d.count >= 12, u32(d, 0) == 0x9AA2D903, u32(d, 4) == 0xB54BFB67 else { throw VaultError.invalid("Not a KeePass database.") }
+        guard d.count >= 12, u32(d, 0) == 0x9AA2D903, u32(d, 4) == 0xB54BFB67 else { throw ImportProblem.kdbxNot }
         let major = Int(u32(d, 8) >> 16)
-        guard major == 3 || major == 4 else { throw VaultError.invalid("This KeePass database version is not supported. Save it with KeePass 2 or KeePassXC (KDBX 3.1 or 4) first.") }
+        guard major == 3 || major == 4 else { throw ImportProblem.kdbxVersion }
         var fields = [Int: [UInt8]](), pos = 12
         while true {
             guard pos + (major >= 4 ? 5 : 3) <= d.count else { throw damaged }
@@ -94,17 +93,17 @@ public enum Kdbx {
             guard let seed = params["S"] as? [UInt8], let rounds = params["R"] as? UInt64 else { throw damaged }
             return try aesKdf(composite, seed: seed, rounds: rounds)
         }
-        guard kdf == argon2d || kdf == argon2id else { throw VaultError.invalid("This database uses a key derivation PassVault does not support.") }
+        guard kdf == argon2d || kdf == argon2id else { throw ImportProblem.kdbxKDF }
         guard let memory = params["M"] as? UInt64, let iterations = params["I"] as? UInt64, let lanes = params["P"] as? UInt64, let salt = params["S"] as? [UInt8] else { throw damaged }
         let version = params["V"] as? UInt64 ?? 0x13
         guard version == 0x10 || version == 0x13 else { throw damaged }
-        guard (8 * 1024...maxArgon2Bytes).contains(memory), (1...maxArgon2WorkBytes / memory).contains(iterations), (1...256).contains(lanes) else { throw tooCostly }
+        guard (8 * 1024...maxArgon2Bytes).contains(memory), (1...maxArgon2WorkBytes / memory).contains(iterations), (1...256).contains(lanes) else { throw ImportProblem.kdbxTooCostly }
         return try Argon2.hash(password: composite, salt: salt, secret: params["K"] as? [UInt8] ?? [], associated: params["A"] as? [UInt8] ?? [], iterations: Int(iterations),
                                memoryKiB: Int(memory / 1024), lanes: Int(lanes), variant: kdf == argon2d ? .d : .id, version: UInt32(version))
     }
     static func aesKdf(_ composite: [UInt8], seed: [UInt8], rounds: UInt64) throws -> [UInt8] {
         guard seed.count == 32 else { throw damaged }
-        guard rounds <= maxAesRounds else { throw tooCostly }
+        guard rounds <= maxAesRounds else { throw ImportProblem.kdbxTooCostly }
         var cryptor: CCCryptorRef?
         guard CCCryptorCreate(CCOperation(kCCEncrypt), CCAlgorithm(kCCAlgorithmAES), CCOptions(kCCOptionECBMode), seed, seed.count, nil, &cryptor) == kCCSuccess, let cryptor else { throw damaged }
         defer { CCCryptorRelease(cryptor) }
@@ -117,8 +116,8 @@ public enum Kdbx {
     static func decrypt(_ d: [UInt8], composite: [UInt8]) throws -> (Data, InnerStream?) {
         let h = try header(d)
         guard let cipherId = h.fields[2] else { throw damaged }
-        if cipherId == twofish { throw VaultError.invalid("This database is encrypted with Twofish. In KeePass, change the encryption to AES or ChaCha20 (Database settings, Security), save, and import again.") }
-        guard cipherId == aes || cipherId == chacha else { throw VaultError.invalid("This database uses an encryption PassVault does not support.") }
+        if cipherId == twofish { throw ImportProblem.kdbxTwofish }
+        guard cipherId == aes || cipherId == chacha else { throw ImportProblem.kdbxCipher }
         guard let masterSeed = h.fields[4], let iv = h.fields[7] else { throw damaged }
         let transformed = try transform(h, composite), key = sha256(masterSeed, transformed)
         let compressed = (h.fields[3].map { $0.count >= 4 ? u32($0, 0) : 0 } ?? 0) == 1
@@ -144,7 +143,7 @@ public enum Kdbx {
             guard mac(blockKey(index), le64(index), sizeBytes, block) == Array(d[pos..<pos + 32]) else { throw damaged }
             pos += 36 + size; index += 1
             if size == 0 { break }
-            encrypted += block; guard encrypted.count <= Records.maxBytes * 2 else { throw VaultError.invalid("The database is too large.") }
+            encrypted += block; guard encrypted.count <= Records.maxBytes * 2 else { throw ImportProblem.kdbxTooLarge }
         }
         guard let plain = try cipher(cipherId, key: key, iv: iv, encrypted) else { throw damaged }
         let payload = compressed ? try Inflate.gunzip(plain) : plain
@@ -184,7 +183,7 @@ public enum Kdbx {
             if size == 0 { break }
             let block = Array(d[pos..<pos + size]); pos += size
             guard sha256(block) == hash else { throw damaged }
-            out += block; guard out.count <= Records.maxBytes * 2 else { throw VaultError.invalid("The database is too large.") }
+            out += block; guard out.count <= Records.maxBytes * 2 else { throw ImportProblem.kdbxTooLarge }
         }
         return out
     }
@@ -199,7 +198,7 @@ final class InnerStream {
         case 0: return nil
         case 2: return InnerStream(id: 2, key: Kdbx.sha256(key), nonce: [0xE8, 0x30, 0x09, 0x4B, 0x97, 0x20, 0x5D, 0x2A])
         case 3: let h = Kdbx.sha512(key); return InnerStream(id: 3, key: Array(h[0..<32]), nonce: Array(h[32..<44]))
-        default: throw VaultError.invalid("This database protects its fields with a method PassVault does not support.")
+        default: throw ImportProblem.kdbxProtection
         }
     }
     /// The first `count` key-stream bytes.
@@ -218,7 +217,7 @@ public enum KeyFile {
         let isHex = { (s: String) in s.allSatisfy { $0.isHexDigit && $0.isASCII } }
         if file.count == 64, let text, isHex(text) { return Kdbx.hex(text.lowercased()) }
         if let text, text.drop(while: { $0 == "\u{FEFF}" || $0.isWhitespace }).hasPrefix("<"), let root = try? MiniXml.parse(Data(file)), root.name == "KeyFile" {
-            let damaged = VaultError.invalid("The key file is damaged.")
+            let damaged = ImportProblem.kdbxKeyFile
             guard let data = root.child("Key")?.child("Data") else { throw damaged }
             if (root.child("Meta")?.child("Version")?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").hasPrefix("2") {
                 let hex = data.text.filter { !$0.isWhitespace }
@@ -251,7 +250,7 @@ enum Inflate {
                 out += buffer.prefix(buffer.count - stream.pointee.dst_size)
                 guard out.count <= limit else { throw VaultError.fileTooLarge }
                 if status == COMPRESSION_STATUS_END { return out }
-                guard status == COMPRESSION_STATUS_OK else { throw VaultError.invalid("The file is damaged.") }
+                guard status == COMPRESSION_STATUS_OK else { throw ImportProblem.kdbxDamaged }
             }
         }
     }
@@ -284,7 +283,7 @@ enum KeePassXml {
         return Date(timeIntervalSince1970: TimeInterval(Int64(bitPattern: Kdbx.u64(Array(b), 0))) - 62_135_596_800)
     }
     static func records(_ root: XmlElement, stream: InnerStream?) throws -> [VaultRecord] {
-        guard root.name == "KeePassFile" else { throw VaultError.invalid("Unrecognised XML file. PassVault reads KeePass XML exports.") }
+        guard root.name == "KeePassFile" else { throw ImportProblem.xml }
         // Protected values are XORed with one key stream, consumed in document order across the whole file.
         var protected = [(XmlElement, [UInt8])]()
         try root.walk { e in

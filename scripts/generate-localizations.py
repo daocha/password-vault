@@ -378,6 +378,43 @@ LETTER = re.compile(r"[^\W\d_]")
 LOOKUP_FILES = {"ErrorText.swift", "CoreText.swift"}
 
 
+SWIFT_STRING_START = re.compile(r'(#*)("""|")')
+
+
+def swift_literal(source, start, found):
+    """The end of the string literal at `start`: plain, multi-line (three quotes) or raw (#"…"#, interpolated with \\#(…)). Appends it,
+    and the literals inside its interpolations, to `found` as (start, end, text, interpolations); the text has \\0 per interpolation."""
+    opening = SWIFT_STRING_START.match(source, start)
+    hashes, quotes = opening[1], opening[2]
+    close, escape = quotes + hashes, "\\" + hashes
+    j, text, holes, inner = opening.end(), [], [], []
+    while not source.startswith(close, j):
+        if j >= len(source):
+            raise ValueError(f"unterminated string literal at offset {start}")
+        if source.startswith(escape + "(", j):
+            depth, k = 1, j + len(escape) + 1
+            while depth:
+                if SWIFT_STRING_START.match(source, k) and source[k] in '#"':
+                    k = swift_literal(source, k, inner)
+                    continue
+                depth += {"(": 1, ")": -1}.get(source[k], 0)
+                k += 1
+            holes.append((j + len(escape) + 1, k - 1))
+            text.append("\0")
+            j = k
+        elif source.startswith(escape, j):
+            j += len(escape)
+            text.append({"n": "\n", "t": "\t"}.get(source[j], source[j]))
+            j += 1
+        else:
+            text.append(source[j])
+            j += 1
+    end = j + len(close)
+    found.append((start, end, "".join(text), holes))
+    found.extend(inner)
+    return end
+
+
 def swift_literals(source):
     """(start, end, text, interpolations) of each string literal, including literals inside interpolations. The text has \0 for each
     interpolation, and interpolations lists their code's (start, end)."""
@@ -388,31 +425,8 @@ def swift_literals(source):
             i = len(source) if end < 0 else end
         elif source.startswith("/*", i):
             i = source.index("*/", i) + 2
-        elif source.startswith('"""', i):
-            i = source.index('"""', i + 3) + 3
-        elif source[i] == '"':
-            j, text, holes = i + 1, [], []
-            while source[j] != '"':
-                if source.startswith("\\(", j):
-                    depth, k = 1, j + 2
-                    while depth:
-                        depth += {"(": 1, ")": -1}.get(source[k], 0)
-                        if source[k] == '"':
-                            k = source.index('"', k + 1)
-                        k += 1
-                    found += [(j + 2 + start, j + 2 + end, inner, [(j + 2 + a, j + 2 + b) for a, b in nested])
-                              for start, end, inner, nested in swift_literals(source[j + 2:k - 1])]
-                    holes.append((j + 2, k - 1))
-                    text.append("\0")
-                    j = k
-                elif source[j] == "\\":
-                    text.append({"n": "\n", "t": "\t"}.get(source[j + 1], source[j + 1]))
-                    j += 2
-                else:
-                    text.append(source[j])
-                    j += 1
-            found.append((i, j + 1, "".join(text), holes))
-            i = j + 1
+        elif source[i] in '#"' and SWIFT_STRING_START.match(source, i):
+            i = swift_literal(source, i, found)
         else:
             i += 1
     return found

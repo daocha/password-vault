@@ -38,7 +38,7 @@ class PassVaultAutofillService : AutofillService() {
         val structure = request.fillContexts.lastOrNull()?.structure ?: return null
         val form = withContext(Dispatchers.Default) { AutofillForm.parse(structure) { AutofillBrowsers.verify(this@PassVaultAutofillService, it) } }
         if (form == null || form.target.packageName == packageName || !withContext(Dispatchers.IO) { ProtectedStorage.mayHaveVault(this@PassVaultAutofillService) }) return null
-        val unlock = presentation(this, getString(R.string.autofill_unlock), form.target.description(appLabel(this, form.target.packageName)))
+        val unlock = presentation(this, unlockLabel(this), form.target.description(appLabel(this, form.target.packageName)))
         // Mutable: the system adds the form's structure to the intent when the user taps the suggestion.
         val sender = PendingIntent.getActivity(this, REQUEST, Intent(this, AutofillActivity::class.java),
             PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_MUTABLE).intentSender
@@ -59,6 +59,11 @@ class PassVaultAutofillService : AutofillService() {
             setTextViewText(R.id.autofill_subtitle, subtitle.orEmpty())
             setViewVisibility(R.id.autofill_subtitle, if (subtitle.isNullOrEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
         }
+        /**
+         * The suggestion's title, in PassVault's language like the AutoFill help that quotes it. A service gets the system's locale, and this
+         * one can outlive a language change, so it looks the language up on every request.
+         */
+        fun unlockLabel(context: Context): String = withAppLanguage(context).getString(R.string.autofill_unlock)
         fun appLabel(context: Context, packageName: String): String = runCatching {
             val pm = context.packageManager; pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
         }.getOrDefault(packageName)

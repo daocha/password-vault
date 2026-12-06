@@ -40,9 +40,9 @@ public enum Pkb2 {
 
     public static func importRecords(_ file: Data, password: String) throws -> [VaultRecord] {
         let d = [UInt8](file)
-        guard isPkb2(file), d.count >= 8 + 48 + 4 else { throw VaultError.invalid("Not a Password Keeper backup.") }
+        guard isPkb2(file), d.count >= 8 + 48 + 4 else { throw ImportProblem.pkbNot }
         let version = int(d, 4)
-        guard version == 1 || version == 2 else { throw VaultError.invalid("Unsupported Password Keeper backup version \(version).") }
+        guard version == 1 || version == 2 else { throw ImportProblem.pkbVersion(Int(version)) }
         let salt = Array(d[8..<40]), iv = Array(d[40..<56])
         let n1 = int(d, 56)
         guard n1 >= 16, n1 <= d.count, 60 + n1 + 32 + 4 <= d.count else { throw damaged() }
@@ -55,7 +55,7 @@ public enum Pkb2 {
         guard hmacMatches(key: derived[32..<64], data: keys, tag: mac1) else { throw VaultError.authentication }
         guard var inner = cbcDecrypt(key: derived[0..<32], iv: iv, data: keys), inner.count >= 80 else { throw VaultError.authentication }
         defer { sodium_memzero(&inner, inner.count) }
-        guard hmacMatches(key: inner[32..<64], data: records, tag: mac2) else { throw VaultError.invalid("The backup is damaged (integrity check failed).") }
+        guard hmacMatches(key: inner[32..<64], data: records, tag: mac2) else { throw ImportProblem.pkbDamaged }
         guard var plain = cbcDecrypt(key: inner[0..<32], iv: Array(inner[64..<80]), data: records) else { throw damaged() }
         defer { sodium_memzero(&plain, plain.count) }
         return try parse(String(decoding: plain, as: UTF8.self))

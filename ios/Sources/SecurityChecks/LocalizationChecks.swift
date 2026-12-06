@@ -25,6 +25,19 @@ func localizationChecks() throws {
         let translated = try table("PassVault/\(language).lproj/Localizable.strings")
         try check(translated["backup_days_ago"]?.contains("%lld") == true && translated["backup_today"] != english["backup_today"], "backup age is translated (\(language))")
     }
+    // Import failures are shown in the app's language: each has its catalog message, whose English is the error's description, and the
+    // app shows that message (CoreText.swift).
+    let coreText = try String(contentsOf: ios.appendingPathComponent("PassVault/CoreText.swift"), encoding: .utf8)
+    for problem in ImportProblem.allCases {
+        let id = problem.messageID
+        let template = english[id] ?? ""
+        let shown = if case .pkbVersion(let version) = problem { String(format: template, version) } else { template }
+        try check(shown == problem.errorDescription, "\(id): the English matches the catalog")
+        try check(coreText.contains(" L.\(id)"), "\(id): the app shows it by message ID")
+        for language in languages {
+            try check(try table("PassVault/\(language).lproj/Localizable.strings")[id].map { $0 != template } == true, "\(id) is translated (\(language))")
+        }
+    }
     // Dates follow the app's language, not the system locale.
     let date = Date(timeIntervalSince1970: 1_796_549_400), utc = TimeZone(identifier: "UTC")!
     try check(AppLanguage.german.format(date, date: .abbreviated, time: .omitted, timeZone: utc).contains("Dez")

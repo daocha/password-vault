@@ -25,8 +25,12 @@ object BackupReminder {
         if (lastBackup == null) return true
         return Duration.between(lastBackup, now) >= Duration.ofDays(days) && changedSince(records, snapshotAt) > 0
     }
-    /** Whole days since [at], for "today", "yesterday" or "N days ago"; never negative, so a clock set back reads as today. */
-    fun daysSince(at: Instant, now: Instant = Instant.now()): Long = Duration.between(at, now).toDays().coerceAtLeast(0)
+    /**
+     * Calendar days from [at] to [now] in [zone], for "today", "yesterday" or "N days ago": shown beside the backup's date, so a backup at
+     * 23:55 is "yesterday" five minutes after midnight. Never negative, so a clock set back reads as today.
+     */
+    fun daysSince(at: Instant, now: Instant = Instant.now(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long =
+        java.time.temporal.ChronoUnit.DAYS.between(at.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate()).coerceAtLeast(0)
 }
 
 /**
