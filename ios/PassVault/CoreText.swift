@@ -38,6 +38,9 @@ extension ImportProblem: LocalizedMessage {
         case .csv: L.import_err_csv
         case .csvDuplicate: L.import_err_csv_duplicate
         case .csvColumns: L.import_err_csv_columns
+        case .csvQuotes: L.import_err_csv_quotes
+        case .csvTooLarge: L.import_err_csv_too_large
+        case .csvTooMany: L.import_err_csv_too_many
         case .keeperCSV: L.import_err_keeper_csv
         case .json: L.import_err_json
         case .bitwardenEncrypted: L.import_err_bitwarden_encrypted

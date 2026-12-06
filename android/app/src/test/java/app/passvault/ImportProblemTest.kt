@@ -38,6 +38,17 @@ class ImportProblemTest {
         assertEquals(ImportError.XML, problem("<notKeePass/>").error)
     }
 
+    /** The parser every CSV import uses, and the PassVault / Password Keeper importer, report typed problems too. */
+    @Test fun csvParserAndPasswordKeeperImporterProblemsAreTyped() {
+        fun error(block: () -> Unit) = assertThrows(ImportProblem::class.java) { block() }.error
+        assertEquals(ImportError.CSV_QUOTES, error { VaultCSV.parse("name,\"unclosed\n") })
+        assertEquals(ImportError.CSV_QUOTES, error { VaultCSV.parse("na\"me,x\n") })
+        assertEquals(ImportError.CSV_TOO_MANY, error { VaultCSV.parse((0..256).joinToString(",")) })
+        assertEquals(ImportError.CSV_COLUMNS, error { VaultCSV.importRecords("name,username,password\nmail,me\n") })
+        assertEquals(ImportError.EMPTY, error { VaultCSV.importRecords("") })
+        assertEquals(ImportError.CSV_QUOTES, problem("name,password\n\"Mail,secret\n").error)
+    }
+
     @Test fun argumentsAreFormattedIntoTheEnglishMessage() {
         val version = ImportProblem(ImportError.PKB_VERSION, 7)
         assertEquals("Unsupported Password Keeper backup version 7.", version.message)

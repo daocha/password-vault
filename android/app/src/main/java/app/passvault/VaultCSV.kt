@@ -5,7 +5,7 @@ import org.json.JSONArray
 object VaultCSV {
     private val contentColumns = setOf("url", "username", "password", "extra", "name", "grouping", "fav", "customFields", "vaultFields")
     fun parse(text: String): List<List<String>> {
-        require(text.toByteArray().size <= Records.MAX_BYTES) { "CSV exceeds 16 MiB." }
+        requireImport(text.toByteArray().size <= Records.MAX_BYTES, ImportError.CSV_TOO_LARGE)
         val input = text.removePrefix("\uFEFF"); val rows = mutableListOf<List<String>>(); var row = mutableListOf<String>(); val value = StringBuilder()
         var quoted = false; var closed = false; var i = 0
         while (i < input.length) {
@@ -17,19 +17,21 @@ object VaultCSV {
                 c == ',' -> { row.add(value.toString()); value.clear(); closed = false }
                 c == '\r' || c == '\n' -> { row.add(value.toString()); rows.add(row); row = mutableListOf(); value.clear(); closed = false; if (c == '\r' && i + 1 < input.length && input[i + 1] == '\n') i++ }
                 c == '"' && value.isEmpty() && !closed -> quoted = true
-                else -> { require(!closed && c != '"') { "Malformed CSV quoting." }; value.append(c) }
+                else -> { requireImport(!closed && c != '"', ImportError.CSV_QUOTES); value.append(c) }
             }
-            require(rows.size <= 10001 && row.size <= 256) { "CSV is too large." }; i++
+            requireImport(rows.size <= 10001 && row.size <= 256, ImportError.CSV_TOO_MANY); i++
         }
-        require(!quoted) { "Unterminated CSV field." }
+        requireImport(!quoted, ImportError.CSV_QUOTES)
         if (value.isNotEmpty() || row.isNotEmpty() || closed) { row.add(value.toString()); rows.add(row) }
+        // The last row, without a line break after it, gets the same limits.
+        requireImport(rows.size <= 10001 && (rows.lastOrNull()?.size ?: 0) <= 256, ImportError.CSV_TOO_MANY)
         return rows
     }
     fun importRecords(text: String): List<VaultRecord> {
-        val rows = parse(text); val header = rows.firstOrNull() ?: error("CSV is empty.")
+        val rows = parse(text); val header = rows.firstOrNull() ?: throw ImportProblem(ImportError.EMPTY)
         requireImport(header.toSet().size == header.size && header.containsAll(listOf("name", "username", "password")), ImportError.KEEPER_CSV)
         return Records.validate(rows.drop(1).filter { it != listOf("") }.map { row ->
-            require(row.size == header.size) { "CSV row has the wrong number of columns." }
+            requireImport(row.size == header.size, ImportError.CSV_COLUMNS)
             val cells = header.zip(row).toMap()
             fun cell(name: String) = cells[name].orEmpty()
             fun label(name: String, fallback: String) = cell(name).ifEmpty { fallback }

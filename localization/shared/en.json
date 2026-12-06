@@ -712,7 +712,10 @@
     "import_err_kdbx_damaged": "The KeePass file is damaged or not supported.",
     "import_err_pkb_not": "Not a Password Keeper backup.",
     "import_err_pkb_version": "Unsupported Password Keeper backup version {0}.",
-    "import_err_pkb_damaged": "The backup is damaged (integrity check failed)."
+    "import_err_pkb_damaged": "The backup is damaged (integrity check failed).",
+    "import_err_csv_quotes": "The CSV is damaged: a quoted field is not closed, or a quote is out of place.",
+    "import_err_csv_too_large": "The CSV exceeds 16 MiB.",
+    "import_err_csv_too_many": "The CSV has more than 10,000 rows or 256 columns."
   },
   "overrides": {
     "PassVault": {

@@ -712,7 +712,10 @@
     "import_err_kdbx_damaged": "KeePass ファイルが破損しているか、対応していない形式です。",
     "import_err_pkb_not": "Password Keeper のバックアップではありません。",
     "import_err_pkb_version": "Password Keeper バックアップのバージョン {0} には対応していません。",
-    "import_err_pkb_damaged": "バックアップが破損しています (整合性チェックに失敗しました)。"
+    "import_err_pkb_damaged": "バックアップが破損しています (整合性チェックに失敗しました)。",
+    "import_err_csv_quotes": "CSV が破損しています。引用符で囲まれたフィールドが閉じられていないか、引用符の位置が正しくありません。",
+    "import_err_csv_too_large": "CSV が 16 MiB を超えています。",
+    "import_err_csv_too_many": "CSV の行数が 10,000 を超えているか、列数が 256 を超えています。"
   },
   "overrides": {
     "PassVault": {

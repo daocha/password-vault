@@ -4,11 +4,11 @@ import Foundation
 /// the app shows it in its language (CoreText.swift). `errorDescription` is the English, for logs and tests; the security checks
 /// compare it with the catalog.
 public enum ImportProblem: Error, LocalizedError, Equatable, Sendable {
-    case empty, csv, csvDuplicate, csvColumns, keeperCSV, json, bitwardenEncrypted, zip, zipDamaged, zipTooLarge, zipCompression, xml
+    case empty, csv, csvDuplicate, csvColumns, csvQuotes, csvTooLarge, csvTooMany, keeperCSV, json, bitwardenEncrypted, zip, zipDamaged, zipTooLarge, zipCompression, xml
     case kdbxNot, kdbxVersion, kdbxCredentials, kdbxTwofish, kdbxCipher, kdbxKDF, kdbxProtection, kdbxTooCostly, kdbxKeyFile, kdbxTooLarge, kdbxDamaged
     case pkbNot, pkbVersion(Int), pkbDamaged
 
-    public static let allCases: [ImportProblem] = [.empty, .csv, .csvDuplicate, .csvColumns, .keeperCSV, .json, .bitwardenEncrypted, .zip, .zipDamaged,
+    public static let allCases: [ImportProblem] = [.empty, .csv, .csvDuplicate, .csvColumns, .csvQuotes, .csvTooLarge, .csvTooMany, .keeperCSV, .json, .bitwardenEncrypted, .zip, .zipDamaged,
         .zipTooLarge, .zipCompression, .xml, .kdbxNot, .kdbxVersion, .kdbxCredentials, .kdbxTwofish, .kdbxCipher, .kdbxKDF, .kdbxProtection,
         .kdbxTooCostly, .kdbxKeyFile, .kdbxTooLarge, .kdbxDamaged, .pkbNot, .pkbVersion(3), .pkbDamaged]
 
@@ -18,6 +18,9 @@ public enum ImportProblem: Error, LocalizedError, Equatable, Sendable {
         case .csv: "import_err_csv"
         case .csvDuplicate: "import_err_csv_duplicate"
         case .csvColumns: "import_err_csv_columns"
+        case .csvQuotes: "import_err_csv_quotes"
+        case .csvTooLarge: "import_err_csv_too_large"
+        case .csvTooMany: "import_err_csv_too_many"
         case .keeperCSV: "import_err_keeper_csv"
         case .json: "import_err_json"
         case .bitwardenEncrypted: "import_err_bitwarden_encrypted"
@@ -49,6 +52,9 @@ public enum ImportProblem: Error, LocalizedError, Equatable, Sendable {
         case .csv: "Unrecognised CSV. PassVault reads exports with name or URL columns and username, password or notes columns."
         case .csvDuplicate: "The CSV has duplicate column names."
         case .csvColumns: "A CSV row has the wrong number of columns."
+        case .csvQuotes: "The CSV is damaged: a quoted field is not closed, or a quote is out of place."
+        case .csvTooLarge: "The CSV exceeds 16 MiB."
+        case .csvTooMany: "The CSV has more than 10,000 rows or 256 columns."
         case .keeperCSV: "Expected Password Keeper CSV columns: name, username, password."
         case .json: "Unrecognised JSON file. PassVault reads Bitwarden JSON exports."
         case .bitwardenEncrypted: "This Bitwarden export is encrypted. Export again choosing \"JSON\" (not \"JSON (Encrypted)\")."

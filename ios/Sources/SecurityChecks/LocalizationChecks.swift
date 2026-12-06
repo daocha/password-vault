@@ -38,6 +38,15 @@ func localizationChecks() throws {
             try check(try table("PassVault/\(language).lproj/Localizable.strings")[id].map { $0 != template } == true, "\(id) is translated (\(language))")
         }
     }
+    // The parser every CSV import uses, and the PassVault / Password Keeper importer, report typed problems too (as Android's ImportProblemTest).
+    func problem(_ action: () throws -> Void) -> ImportProblem? {
+        do { try action(); return nil } catch { return error as? ImportProblem }
+    }
+    try check(problem { _ = try VaultCSV.parse("name,\"unclosed\n") } == .csvQuotes && problem { _ = try VaultCSV.parse("na\"me,x\n") } == .csvQuotes
+              && problem { _ = try VaultCSV.parse((0...256).map(String.init).joined(separator: ",")) } == .csvTooMany
+              && problem { _ = try VaultCSV.importRecords("name,username,password\nmail,me\n") } == .csvColumns
+              && problem { _ = try VaultCSV.importRecords("") } == .empty
+              && problem { _ = try Importers.importPlain(Data("name,password\n\"Mail,secret\n".utf8)) } == .csvQuotes, "CSV problems are typed for the app to translate")
     // Dates follow the app's language, not the system locale.
     let date = Date(timeIntervalSince1970: 1_796_549_400), utc = TimeZone(identifier: "UTC")!
     try check(AppLanguage.german.format(date, date: .abbreviated, time: .omitted, timeZone: utc).contains("Dez")

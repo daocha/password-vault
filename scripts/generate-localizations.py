@@ -379,6 +379,20 @@ LOOKUP_FILES = {"ErrorText.swift", "CoreText.swift"}
 
 
 SWIFT_STRING_START = re.compile(r'(#*)("""|")')
+# An extended regex literal (#/…/#, possibly over several lines): its quotes are not strings. Swift 5 mode, which the app uses, has no
+# bare /…/ literals.
+SWIFT_REGEX_START = re.compile(r"(#+)/")
+
+
+def swift_regex_end(source, start):
+    """The end of the extended regex literal at `start`, or None when `start` begins none."""
+    opening = SWIFT_REGEX_START.match(source, start)
+    if not opening:
+        return None
+    end = source.find("/" + opening[1], opening.end())
+    if end < 0:
+        raise ValueError(f"unterminated regex literal at offset {start}")
+    return end + 1 + len(opening[1])
 
 
 def swift_literal(source, start, found):
@@ -394,6 +408,9 @@ def swift_literal(source, start, found):
         if source.startswith(escape + "(", j):
             depth, k = 1, j + len(escape) + 1
             while depth:
+                if swift_regex_end(source, k):
+                    k = swift_regex_end(source, k)
+                    continue
                 if SWIFT_STRING_START.match(source, k) and source[k] in '#"':
                     k = swift_literal(source, k, inner)
                     continue
@@ -425,6 +442,8 @@ def swift_literals(source):
             i = len(source) if end < 0 else end
         elif source.startswith("/*", i):
             i = source.index("*/", i) + 2
+        elif swift_regex_end(source, i):
+            i = swift_regex_end(source, i)
         elif source[i] in '#"' and SWIFT_STRING_START.match(source, i):
             i = swift_literal(source, i, found)
         else:

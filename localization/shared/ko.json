@@ -712,7 +712,10 @@
     "import_err_kdbx_damaged": "KeePass 파일이 손상되었거나 지원되지 않습니다.",
     "import_err_pkb_not": "Password Keeper 백업이 아닙니다.",
     "import_err_pkb_version": "Password Keeper 백업 버전 {0}은(는) 지원되지 않습니다.",
-    "import_err_pkb_damaged": "백업이 손상되었습니다(무결성 검사 실패)."
+    "import_err_pkb_damaged": "백업이 손상되었습니다(무결성 검사 실패).",
+    "import_err_csv_quotes": "CSV가 손상되었습니다. 따옴표로 묶인 필드가 닫히지 않았거나 따옴표가 잘못된 위치에 있습니다.",
+    "import_err_csv_too_large": "CSV 크기가 16 MiB를 초과합니다.",
+    "import_err_csv_too_many": "CSV의 행이 10,000개를 넘거나 열이 256개를 넘습니다."
   },
   "overrides": {
     "PassVault": {

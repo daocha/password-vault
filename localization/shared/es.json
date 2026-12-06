@@ -712,7 +712,10 @@
     "import_err_kdbx_damaged": "El archivo de KeePass está dañado o no es compatible.",
     "import_err_pkb_not": "No es una copia de seguridad de Password Keeper.",
     "import_err_pkb_version": "La versión {0} de la copia de seguridad de Password Keeper no es compatible.",
-    "import_err_pkb_damaged": "La copia de seguridad está dañada (falló la comprobación de integridad)."
+    "import_err_pkb_damaged": "La copia de seguridad está dañada (falló la comprobación de integridad).",
+    "import_err_csv_quotes": "El CSV está dañado: un campo entre comillas no está cerrado o hay unas comillas fuera de lugar.",
+    "import_err_csv_too_large": "El CSV supera los 16 MiB.",
+    "import_err_csv_too_many": "El CSV tiene más de 10 000 filas o 256 columnas."
   },
   "overrides": {
     "PassVault": {

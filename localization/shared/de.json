@@ -712,7 +712,10 @@
     "import_err_kdbx_damaged": "Die KeePass-Datei ist beschädigt oder wird nicht unterstützt.",
     "import_err_pkb_not": "Keine Sicherung von Password Keeper.",
     "import_err_pkb_version": "Version {0} der Password-Keeper-Sicherung wird nicht unterstützt.",
-    "import_err_pkb_damaged": "Die Sicherung ist beschädigt (Integritätsprüfung fehlgeschlagen)."
+    "import_err_pkb_damaged": "Die Sicherung ist beschädigt (Integritätsprüfung fehlgeschlagen).",
+    "import_err_csv_quotes": "Die CSV-Datei ist beschädigt: Ein Feld in Anführungszeichen ist nicht geschlossen, oder ein Anführungszeichen steht an der falschen Stelle.",
+    "import_err_csv_too_large": "Die CSV-Datei ist größer als 16 MiB.",
+    "import_err_csv_too_many": "Die CSV-Datei hat mehr als 10.000 Zeilen oder 256 Spalten."
   },
   "overrides": {
     "PassVault": {

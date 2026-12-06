@@ -514,4 +514,7 @@ enum L {
     static var import_err_pkb_not: String { localized("import_err_pkb_not") }
     static func import_err_pkb_version(_ p0: Int) -> String { localizedFormat("import_err_pkb_version", p0) }
     static var import_err_pkb_damaged: String { localized("import_err_pkb_damaged") }
+    static var import_err_csv_quotes: String { localized("import_err_csv_quotes") }
+    static var import_err_csv_too_large: String { localized("import_err_csv_too_large") }
+    static var import_err_csv_too_many: String { localized("import_err_csv_too_many") }
 }

@@ -3,7 +3,7 @@ import Foundation
 public enum VaultCSV {
     private static let contentColumns: Set<String> = ["url", "username", "password", "extra", "name", "grouping", "fav", "customFields", "vaultFields"]
     public static func parse(_ text: String) throws -> [[String]] {
-        guard text.utf8.count <= Records.maxBytes else { throw VaultError.invalid("CSV exceeds 16 MiB.") }
+        guard text.utf8.count <= Records.maxBytes else { throw ImportProblem.csvTooLarge }
         // By scalar, not grapheme cluster, so a quote or comma followed by a combining mark still splits like it does on Android.
         let chars = (text.hasPrefix("\u{FEFF}") ? Array(text.unicodeScalars.dropFirst()) : Array(text.unicodeScalars)).map(Character.init)
         var rows = [[String]](), row = [String](), value = "", quoted = false, closed = false, i = 0
@@ -20,22 +20,24 @@ public enum VaultCSV {
                 if c == "\r" && i + 1 < chars.count && chars[i + 1] == "\n" { i += 1 }
             } else if c == "\"" && value.isEmpty && !closed { quoted = true }
             else {
-                guard !closed && c != "\"" else { throw VaultError.invalid("Malformed CSV quoting.") }
+                guard !closed && c != "\"" else { throw ImportProblem.csvQuotes }
                 value.append(c)
             }
-            guard rows.count <= 10001, row.count <= 256 else { throw VaultError.invalid("CSV is too large.") }
+            guard rows.count <= 10001, row.count <= 256 else { throw ImportProblem.csvTooMany }
             i += 1
         }
-        guard !quoted else { throw VaultError.invalid("Unterminated CSV field.") }
+        guard !quoted else { throw ImportProblem.csvQuotes }
         if !value.isEmpty || !row.isEmpty || closed { row.append(value); rows.append(row) }
+        // The last row, without a line break after it, gets the same limits.
+        guard rows.count <= 10001, rows.last.map({ $0.count <= 256 }) ?? true else { throw ImportProblem.csvTooMany }
         return rows
     }
     public static func importRecords(_ text: String) throws -> [VaultRecord] {
         let rows = try parse(text)
-        guard let header = rows.first, Set(header).count == header.count,
-              ["name", "username", "password"].allSatisfy(header.contains) else { throw ImportProblem.keeperCSV }
+        guard let header = rows.first else { throw ImportProblem.empty }
+        guard Set(header).count == header.count, ["name", "username", "password"].allSatisfy(header.contains) else { throw ImportProblem.keeperCSV }
         return try Records.validate(rows.dropFirst().filter { $0 != [""] }.map { row in
-            guard row.count == header.count else { throw VaultError.invalid("CSV row has the wrong number of columns.") }
+            guard row.count == header.count else { throw ImportProblem.csvColumns }
             let cells = Dictionary(uniqueKeysWithValues: zip(header, row))
             if let native = cells["vaultFields"], !native.isEmpty {
                 var record = VaultRecord()

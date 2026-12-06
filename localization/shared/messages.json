@@ -3978,5 +3978,23 @@
     "apple": [
       "PassVault"
     ]
+  },
+  "import_err_csv_quotes": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_too_large": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_too_many": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
   }
 }

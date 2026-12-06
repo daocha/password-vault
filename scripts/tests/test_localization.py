@@ -314,6 +314,9 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(texts('Text("\\(a ? "A" : "B") (\\(n))")'), ["\0 (\0)", "A", "B"])
         with self.assertRaisesRegex(ValueError, "unterminated string literal"):
             texts('let broken = #"never closed"')
+        # Quotes inside an extended regex literal are not strings.
+        self.assertEqual(texts('let pattern = #/[^"]+/#\nText("x")'), ["x"])
+        self.assertEqual(texts('let p = ##/a/#"b/##; let q = #/\n  "[^"]+" # quoted\n/#; Text("\\(x.firstMatch(of: #/"/#))")'), ["\0"])
 
     def test_check_rejects_swift_that_would_show_english(self):
         with project() as root:

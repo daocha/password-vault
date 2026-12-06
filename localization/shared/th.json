@@ -712,7 +712,10 @@
     "import_err_kdbx_damaged": "ไฟล์ KeePass เสียหายหรือไม่รองรับ",
     "import_err_pkb_not": "ไม่ใช่ข้อมูลสำรองของ Password Keeper",
     "import_err_pkb_version": "ไม่รองรับข้อมูลสำรองของ Password Keeper เวอร์ชัน {0}",
-    "import_err_pkb_damaged": "ข้อมูลสำรองเสียหาย (การตรวจสอบความสมบูรณ์ล้มเหลว)"
+    "import_err_pkb_damaged": "ข้อมูลสำรองเสียหาย (การตรวจสอบความสมบูรณ์ล้มเหลว)",
+    "import_err_csv_quotes": "CSV เสียหาย: มีช่องที่เปิดเครื่องหมายคำพูดแล้วไม่ได้ปิด หรือมีเครื่องหมายคำพูดอยู่ผิดตำแหน่ง",
+    "import_err_csv_too_large": "CSV มีขนาดเกิน 16 MiB",
+    "import_err_csv_too_many": "CSV มีมากกว่า 10,000 แถวหรือ 256 คอลัมน์"
   },
   "overrides": {
     "PassVault": {

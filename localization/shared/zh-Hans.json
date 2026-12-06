@@ -712,7 +712,10 @@
     "import_err_kdbx_damaged": "KeePass 文件已损坏或不受支持。",
     "import_err_pkb_not": "不是 Password Keeper 备份。",
     "import_err_pkb_version": "不支持 Password Keeper 备份版本 {0}。",
-    "import_err_pkb_damaged": "备份已损坏（完整性校验失败）。"
+    "import_err_pkb_damaged": "备份已损坏（完整性校验失败）。",
+    "import_err_csv_quotes": "CSV 已损坏：有带引号的字段没有闭合，或引号位置不正确。",
+    "import_err_csv_too_large": "CSV 超过 16 MiB。",
+    "import_err_csv_too_many": "CSV 超过 10,000 行或 256 列。"
   },
   "overrides": {
     "PassVault": {
