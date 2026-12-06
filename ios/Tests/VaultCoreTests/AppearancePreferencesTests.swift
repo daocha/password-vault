@@ -51,7 +51,7 @@ final class AppearancePreferencesTests: XCTestCase {
             return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String])
         }
         let english = try table(.english, in: "PassVault")
-        for key in ["Settings", "Theme", "Language", seedPhraseLabel, privateKeyLabel, seedPassphraseLabel] {
+        for key in ["Settings", "Theme", "Language", seedPhraseLabel, privateKeyLabel, seedPassphraseLabel, "today", "yesterday", "%lld days ago", "%1$@ (%2$@)"] {
             XCTAssertNotNil(english[key], "Missing interface key: \(key)")
         }
         let placeholders = try NSRegularExpression(pattern: "%([0-9]+\\$)?(lld|ld|d|@|s)")

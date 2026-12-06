@@ -15,6 +15,20 @@ import VaultCore
     String(format: localized(key), locale: AppSettings.shared.language.locale, arguments: arguments)
 }
 
+/// A date in the app's language; `Date.formatted` alone uses the system's locale.
+@MainActor func localizedDate(_ date: Date, date dateStyle: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle) -> String {
+    AppSettings.shared.language.format(date, date: dateStyle, time: time)
+}
+
+/// "today", "yesterday" or "12 days ago" in the app's language, worded as Android's backup reminder words it.
+@MainActor func backupAge(_ date: Date, now: Date = Date()) -> String {
+    switch BackupReminder.daysSince(date, now: now) {
+    case 0: localized("today")
+    case 1: localized("yesterday")
+    case let days: localizedFormat("%lld days ago", days)
+    }
+}
+
 /// How soon the vault locks after the app leaves the screen; the same choices as Android.
 enum AutoLock: String, CaseIterable, Identifiable {
     case immediately, oneMinute, fiveMinutes, deviceLock

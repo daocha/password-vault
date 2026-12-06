@@ -267,19 +267,31 @@
     "arguments": [
       "text",
       "text"
-    ]
+    ],
+    "appleKeys": {
+      "PassVault": "%1$@ (%2$@)"
+    }
   },
   "backup_today": {
-    "androidFile": "strings_features.xml"
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "today"
+    }
   },
   "backup_yesterday": {
-    "androidFile": "strings_features.xml"
+    "androidFile": "strings_features.xml",
+    "appleKeys": {
+      "PassVault": "yesterday"
+    }
   },
   "backup_days_ago": {
     "androidFile": "strings_features.xml",
     "arguments": [
       "integer"
-    ]
+    ],
+    "appleKeys": {
+      "PassVault": "%lld days ago"
+    }
   },
   "backup_reminder_off": {
     "androidFile": "strings_features.xml"

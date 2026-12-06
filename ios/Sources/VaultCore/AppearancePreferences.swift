@@ -19,6 +19,11 @@ extension AppLanguage {
               let localized = Bundle(path: path) else { return bundle }
         return localized
     }
+    /// `date` in this language. `Date.formatted(date:time:)` alone uses the system's locale, which can differ from the app's language and
+    /// from the text around the date.
+    public func format(_ date: Date, date dateStyle: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle, timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        date.formatted(Date.FormatStyle(date: dateStyle, time: time, locale: locale, timeZone: timeZone))
+    }
 }
 
 /// Nonsecret preferences, with the same keys, choices and defaults as Android.

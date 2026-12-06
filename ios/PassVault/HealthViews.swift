@@ -206,5 +206,5 @@ struct HealthView: View {
     }
 
     static func label(_ score: Int) -> String { score >= 90 ? "Excellent" : score >= 70 ? "Good" : score >= 50 ? "Fair" : "Needs attention" }
-    static func format(_ date: DateComponents) -> String { Expiry.localDate(date)?.formatted(date: .abbreviated, time: .omitted) ?? "" }
+    @MainActor static func format(_ date: DateComponents) -> String { Expiry.localDate(date).map { localizedDate($0, date: .abbreviated, time: .omitted) } ?? "" }
 }

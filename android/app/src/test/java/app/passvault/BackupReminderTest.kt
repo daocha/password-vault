@@ -22,6 +22,14 @@ class BackupReminderTest {
         assertFalse("interval not reached", BackupReminder.due(records, now.minus(Duration.ofDays(10)), BackupInterval.month, null, now))
         assertTrue("weekly", BackupReminder.due(records, now.minus(Duration.ofDays(8)), BackupInterval.week, null, now))
     }
+    @Test fun daysSinceCountsWholeDays() {
+        assertEquals("just now", 0L, BackupReminder.daysSince(now.minusSeconds(60), now))
+        assertEquals("23 hours", 0L, BackupReminder.daysSince(now.minus(Duration.ofHours(23)), now))
+        assertEquals("one day", 1L, BackupReminder.daysSince(now.minus(Duration.ofHours(24)), now))
+        assertEquals("47 hours", 1L, BackupReminder.daysSince(now.minus(Duration.ofHours(47)), now))
+        assertEquals("12 days", 12L, BackupReminder.daysSince(now.minus(Duration.ofDays(12)), now))
+        assertEquals("clock set back", 0L, BackupReminder.daysSince(now.plus(Duration.ofDays(2)), now))
+    }
     @Test fun changedSinceCountsEditsAfterTheBackup() {
         val backup = now.minus(Duration.ofDays(5))
         val records = listOf(record(now.minus(Duration.ofDays(6))), record(now.minus(Duration.ofDays(1))), VaultRecord(updatedAt = "not a date"))

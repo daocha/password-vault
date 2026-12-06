@@ -117,6 +117,10 @@ func backupChecks() throws {
     var undated = VaultRecord(); undated.updatedAt = "not a date"
     let mixed = [record(now - 6 * day), record(now - day), undated]
     try check(BackupReminder.changedSince(mixed, lastBackup: now - 5 * day) == 2 && BackupReminder.changedSince(mixed, lastBackup: nil) == 3, "entries changed since the backup")
+    let hour = 3600.0
+    try check(BackupReminder.daysSince(now - 23 * hour, now: now) == 0 && BackupReminder.daysSince(now - 24 * hour, now: now) == 1
+              && BackupReminder.daysSince(now - 47 * hour, now: now) == 1 && BackupReminder.daysSince(now - 12 * day, now: now) == 12, "backup age in whole days, as Android")
+    try check(BackupReminder.daysSince(now + 2 * day, now: now) == 0, "a clock set back reads as today")
 }
 
 /// Argon2 against the RFC 9106 test vectors (§5) and libsodium's own Argon2id.

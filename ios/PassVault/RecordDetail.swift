@@ -134,7 +134,7 @@ struct RecordDetail: View {
             if !VaultListFilter.folderName(record).isEmpty { GroupTag(name: VaultListFilter.folderName(record), large: true).padding(.top, 8) }
             if let date = record.expiryDate.flatMap(Expiry.localDate) {
                 let state = record.expiryState()
-                Text(localizedFormat(state == .expired ? "Expired %@" : "Expires %@", date.formatted(date: .abbreviated, time: .omitted)))
+                Text(localizedFormat(state == .expired ? "Expired %@" : "Expires %@", localizedDate(date, date: .abbreviated, time: .omitted)))
                     .font(.subheadline).foregroundStyle(state == .expired || state == .soon ? Color.red : Color.secondary).padding(.top, 8)
             }
         }.frame(maxWidth: .infinity).padding(.top, 8)
@@ -193,7 +193,7 @@ struct RecordDetail: View {
         guard !iso.isEmpty else { return nil }
         let formatter = ISO8601DateFormatter()
         guard let date = formatter.date(from: iso) ?? { formatter.formatOptions.insert(.withFractionalSeconds); return formatter.date(from: iso) }() else { return nil }
-        return date.formatted(date: .abbreviated, time: .shortened)
+        return localizedDate(date, date: .abbreviated, time: .shortened)
     }
 
     private func toggleFavorite(_ record: VaultRecord) {

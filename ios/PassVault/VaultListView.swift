@@ -300,7 +300,7 @@ struct RecordList: View {
     @ViewBuilder private var notices: some View {
         if model.backupDue {
             VStack(alignment: .leading, spacing: 4) {
-                Label(model.lastBackup.map { localizedFormat("Last backup %@ · %lld entries changed since", $0.formatted(.relative(presentation: .named)), BackupReminder.changedSince(model.records, lastBackup: model.backupSnapshotAt)) }
+                Label(model.lastBackup.map { localizedFormat("Last backup %@ · %lld entries changed since", backupAge($0), BackupReminder.changedSince(model.records, lastBackup: model.backupSnapshotAt)) }
                       ?? localized("No backup yet. If this phone is lost or reset, these entries are gone."), systemImage: "externaldrive.badge.exclamationmark").font(.footnote)
                 HStack { Button("Back up", action: openSettings); Spacer(); Button("Later") { model.snoozeBackup() }.foregroundStyle(Color.aOnSurfaceVariant) }.buttonStyle(.borderless).font(.footnote)
             }

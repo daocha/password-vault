@@ -25,6 +25,8 @@ object BackupReminder {
         if (lastBackup == null) return true
         return Duration.between(lastBackup, now) >= Duration.ofDays(days) && changedSince(records, snapshotAt) > 0
     }
+    /** Whole days since [at], for "today", "yesterday" or "N days ago"; never negative, so a clock set back reads as today. */
+    fun daysSince(at: Instant, now: Instant = Instant.now()): Long = Duration.between(at, now).toDays().coerceAtLeast(0)
 }
 
 /**

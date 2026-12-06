@@ -134,7 +134,7 @@ import AVFoundation
                 self.scheduleAutoBackup(settings)
                 if announce {
                     // Asked for: confirm in an alert, saved or not.
-                    let at = settings.lastAutomatic?.formatted(date: .abbreviated, time: .standard) ?? ""
+                    let at = settings.lastAutomatic.map { localizedDate($0, date: .abbreviated, time: .standard) } ?? ""
                     self.autoBackupNotice = AutoBackupNotice(saved: saved, text: saved ? localizedFormat("Saved to %@ at %@.", settings.name, at) : self.autoBackupProblem(settings))
                 } else if !saved {
                     // On its own (locking, leaving): only a failure is mentioned.
@@ -573,7 +573,7 @@ struct PasswordHistoryView: View {
             List(Array(field.historyNewestFirst.enumerated()), id: \.offset) { index, change in
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(change.changedAt > 0 ? Date(timeIntervalSince1970: TimeInterval(change.changedAt)).formatted(date: .abbreviated, time: .shortened) : "Unknown date").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                        Text(change.changedAt > 0 ? localizedDate(Date(timeIntervalSince1970: TimeInterval(change.changedAt)), date: .abbreviated, time: .shortened) : "Unknown date").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                         Text(shown.contains(index) ? change.value : "••••••••••").font(.body.monospaced())
                     }
                     Spacer()
@@ -709,7 +709,7 @@ struct TransferView: View {
                     }
                 }
                 Section {
-                    settingsRow("Last encrypted backup", icon: "clock.arrow.circlepath", summary: model.lastBackup.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Never") {
+                    settingsRow("Last encrypted backup", icon: "clock.arrow.circlepath", summary: model.lastBackup.map { localizedFormat("%1$@ (%2$@)", localizedDate($0, date: .abbreviated, time: .shortened), backupAge($0)) } ?? "Never") {
                         // With automatic backup on, the newest backups in its folder; otherwise straight to exporting one.
                         if model.autoBackups.enabled { model.showRecentBackups() } else { open(.exportEncrypted) }
                     }.accessibilityIdentifier("settings.lastBackup")
@@ -851,7 +851,7 @@ struct TransferView: View {
                     let auto = model.autoBackups
                     Section {
                         Text(localizedFormat("Saving to the folder %@. Each backup is a new file; older ones stay until you delete them.", auto.name)).font(.footnote)
-                        Text(auto.lastAutomatic.map { localizedFormat("Last automatic backup: %@", $0.formatted(date: .abbreviated, time: .shortened)) } ?? localized("No automatic backup saved yet.")).font(.footnote)
+                        Text(auto.lastAutomatic.map { localizedFormat("Last automatic backup: %@", localizedDate($0, date: .abbreviated, time: .shortened)) } ?? localized("No automatic backup saved yet.")).font(.footnote)
                         Picker("Frequency", selection: Binding(get: { auto.frequency }, set: { model.setAutoBackupFrequency($0) })) {
                             Text("Instant").tag(AutoBackupFrequency.instant)
                             Text("Daily").tag(AutoBackupFrequency.daily)

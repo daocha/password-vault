@@ -72,7 +72,7 @@ struct ExpiryField: View {
             Image(systemName: "calendar").foregroundStyle(Color.aOnSurfaceVariant)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Expiry reminder").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
-                Text(date.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? localized("None")).font(.body)
+                Text(date.map { localizedDate($0, date: .abbreviated, time: .omitted) } ?? localized("None")).font(.body)
             }
             Spacer()
             if date != nil {
