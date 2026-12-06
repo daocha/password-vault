@@ -181,13 +181,23 @@ class CatalogTest(unittest.TestCase):
 
     def test_machine_translation_debris_is_rejected(self):
         check = GENERATOR["check_text"]
-        for debris in ("リマインダーを削除@info:whatsthis", "เตือนความจำ@ info: whatsthis", "aujourd &apos; hui"):
+        for debris in ("リマインダーを削除@info:whatsthis", "เตือนความจำ@ info: whatsthis", "aujourd &apos; hui",
+                       "キーボードの上にログインを表示する(L)", "키보드 위에 로그인을 보이기( S)"):
             with self.assertRaisesRegex(ValueError, "debris"):
                 check(debris, "Remove reminder")
         override = json.loads(json.dumps(TRANSLATIONS))
         override["ja"]["overrides"] = {"PassVault": {"main_password_meets": "要件を満たしています &amp; OK"}}
         with project(translations=override), self.assertRaisesRegex(ValueError, "ja/main_password_meets: machine-translation debris"):
             GENERATOR["message_outputs"](LANGUAGES)
+
+    def test_stray_marks_at_the_end_are_rejected(self):
+        check = GENERATOR["check_text"]
+        check("Choisissez « Déverrouiller PassVault »", "Choose “Unlock PassVault”")
+        check("Required *", "Required *")
+        for translated, error in (("Passwort generieren »", "stray '»'"), ("Sicherheitscode *", "stray '\\*'"),
+                                  ("Contraseña actual *", "stray '\\*'")):
+            with self.assertRaisesRegex(ValueError, error):
+                check(translated, "Generate password")
 
     def test_glossary_terms_must_be_used(self):
         check = GENERATOR["check_text"]

@@ -39,8 +39,8 @@ APPLE_FORMAT = re.compile(r"%(?:(\d+)\$)?(lld|ld|d|@|%)")
 # Names that stay as they are in every language: a translation that drops one has dropped or translated it (age, the file
 # format, has been rendered as a person's age). ASCII lookarounds, because a Korean particle follows a name without a space.
 KEPT_NAMES = {name: re.compile(rf"(?<![A-Za-z]){name}(?![A-Za-z])") for name in ("PassVault", "age")}
-# Leftovers of machine translation: translator comments and HTML entities.
-TRANSLATION_DEBRIS = re.compile(r"@\s*info\s*:|whatsthis|&(?:apos|amp|quot|lt|gt|nbsp|#\d+);")
+# Leftovers of machine translation: translator comments, HTML entities and Windows menu access keys ("(L)").
+TRANSLATION_DEBRIS = re.compile(r"@\s*info\s*:|whatsthis|&(?:apos|amp|quot|lt|gt|nbsp|#\d+);|\(\s?[A-Z]\)\s*$")
 ARGUMENTS = {
     "Android": {"integer": "d", "text": "s"},
     "Apple": {"integer": "lld", "text": "@"},
@@ -222,6 +222,11 @@ def check_text(text, english, glossary=None):
             raise ValueError(f"{word!r} mistranslates a term (glossary.json)")
     if TRANSLATION_DEBRIS.search(text):
         raise ValueError(f"machine-translation debris: {TRANSLATION_DEBRIS.search(text)[0]!r}")
+    # A required-field star or a closing quote with no opening one, left over from a web form or a cut quotation.
+    if text.rstrip().endswith("*") and not english.rstrip().endswith("*"):
+        raise ValueError("stray '*' at the end")
+    if text.rstrip().endswith("»") and "«" not in text:
+        raise ValueError("stray '»' at the end")
     for name, pattern in KEPT_NAMES.items():
         if len(pattern.findall(text)) < len(pattern.findall(english)):
             raise ValueError(f"{name!r} must stay as it is in every language")
