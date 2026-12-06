@@ -36,6 +36,11 @@ ANDROID_FILE = re.compile(r"strings_[a-z0-9_]+\.xml")
 LANGUAGE_NAMES_FILE = "strings_language_names.xml"
 PLACEHOLDER = re.compile(r"\{(\d+)\}")
 APPLE_FORMAT = re.compile(r"%(?:(\d+)\$)?(lld|ld|d|@|%)")
+# Names that stay as they are in every language: a translation that drops one has dropped or translated it (age, the file
+# format, has been rendered as a person's age). ASCII lookarounds, because a Korean particle follows a name without a space.
+KEPT_NAMES = {name: re.compile(rf"(?<![A-Za-z]){name}(?![A-Za-z])") for name in ("PassVault", "age")}
+# Leftovers of machine translation: translator comments and HTML entities.
+TRANSLATION_DEBRIS = re.compile(r"@\s*info\s*:|whatsthis|&(?:apos|amp|quot|lt|gt|nbsp|#\d+);")
 ARGUMENTS = {
     "Android": {"integer": "d", "text": "s"},
     "Apple": {"integer": "lld", "text": "@"},
@@ -196,6 +201,15 @@ def check_definitions(definitions, language_names):
                 seen[(table, apple_key)] = key
 
 
+def check_text(text, english):
+    """Problems in one translated text, against the English text of the same message and table."""
+    if TRANSLATION_DEBRIS.search(text):
+        raise ValueError(f"machine-translation debris: {TRANSLATION_DEBRIS.search(text)[0]!r}")
+    for name, pattern in KEPT_NAMES.items():
+        if len(pattern.findall(text)) < len(pattern.findall(english)):
+            raise ValueError(f"{name!r} must stay as it is in every language")
+
+
 def message_outputs(languages):
     """The string tables: Android paths relative to the generated res/ folder, iOS paths relative to the repository."""
     definitions = json_file(CATALOG / "shared/messages.json")
@@ -203,6 +217,7 @@ def message_outputs(languages):
     check_definitions(definitions, set(language_names))
     project = (ROOT / "ios/project.yml").read_text(encoding="utf-8")
     android_outputs, ios_outputs = {}, {}
+    english = json_file(CATALOG / f"shared/{DEVELOPMENT_LANGUAGE}.json")
     for language in languages:
         tag = language["tag"]
         catalog = json_file(CATALOG / f"shared/{tag}.json")
@@ -221,6 +236,10 @@ def message_outputs(languages):
         for key, definition in definitions.items():
             arguments = definition.get("arguments", [])
             try:
+                check_text(translations[key], english["translations"][key])
+                for table, messages in overrides.items():
+                    if key in messages:
+                        check_text(messages[key], english.get("overrides", {}).get(table, {}).get(key, english["translations"][key]))
                 if "androidFile" in definition:
                     value = native_message(translations[key], arguments, "Android")
                     android.setdefault(definition["androidFile"], []).append(

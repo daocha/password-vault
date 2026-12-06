@@ -163,6 +163,31 @@ class CatalogTest(unittest.TestCase):
         with project(translations=stray), self.assertRaisesRegex(ValueError, "override has no matching PassVault key"):
             GENERATOR["message_outputs"](LANGUAGES)
 
+    def test_names_that_stay_as_they_are_cannot_be_translated_or_dropped(self):
+        check = GENERATOR["check_text"]
+        check("PassVault または age で開けます。", "PassVault or age can open it.")
+        check("age 비밀 키가 아닙니다. PassVault를 여세요.", "Not an age secret key. Open PassVault.")
+        for translated in ("Dies ist kein Altersgeheimnis.", "이것은 나이 비밀 키가 아닙니다.", "Open Age-Format"):
+            with self.assertRaisesRegex(ValueError, "'age' must stay"):
+                check(translated, "This is not an age secret key.")
+        with self.assertRaisesRegex(ValueError, "'PassVault' must stay"):
+            check("Öffnen Sie die App.", "Open PassVault.")
+        catalog = json.loads(json.dumps(TRANSLATIONS))
+        catalog["en"]["translations"]["files_title"] = "age file encryption"
+        catalog["ja"]["translations"]["files_title"] = "年齢ファイル暗号化"
+        with project(translations=catalog), self.assertRaisesRegex(ValueError, "ja/files_title: 'age' must stay"):
+            GENERATOR["message_outputs"](LANGUAGES)
+
+    def test_machine_translation_debris_is_rejected(self):
+        check = GENERATOR["check_text"]
+        for debris in ("リマインダーを削除@info:whatsthis", "เตือนความจำ@ info: whatsthis", "aujourd &apos; hui"):
+            with self.assertRaisesRegex(ValueError, "debris"):
+                check(debris, "Remove reminder")
+        override = json.loads(json.dumps(TRANSLATIONS))
+        override["ja"]["overrides"] = {"PassVault": {"main_password_meets": "要件を満たしています &amp; OK"}}
+        with project(translations=override), self.assertRaisesRegex(ValueError, "ja/main_password_meets: machine-translation debris"):
+            GENERATOR["message_outputs"](LANGUAGES)
+
     def test_ids_are_android_names_or_say_they_are_ios_only(self):
         check = GENERATOR["check_definitions"]
         check(MESSAGES, {"English"})
