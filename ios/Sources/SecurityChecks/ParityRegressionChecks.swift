@@ -31,7 +31,7 @@ func parityRegressionChecks() throws {
 
     for (language, expected) in [("zh-Hans", ["共 10 个条目，显示 2 个", "共 10 条助记词，显示 2 条"]), ("zh-Hant", ["共 10 個項目，顯示 2 個", "共 10 組助記詞，顯示 2 組"])] {
         let table = try PropertyListSerialization.propertyList(from: Data(contentsOf: root.appendingPathComponent("ios/PassVault/\(language).lproj/Localizable.strings")), format: nil) as! [String: String]
-        for (index, key) in ["%lld of %lld entries", "%lld of %lld seed phrases"].enumerated() {
+        for (index, key) in ["main_count_of_entries", "main_count_of_seeds"].enumerated() {
             try check(String(format: table[key]!, Int64(2), Int64(10)) == expected[index], "\(language) formats visible/total counts in the correct order")
         }
     }

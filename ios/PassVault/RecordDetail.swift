@@ -1,15 +1,6 @@
 import SwiftUI
 import VaultCore
 
-let fileKeyUnsupportedMessage = "File encryption is not supported on iOS. This key is kept for encrypted backups and transfers to Android. Use PassVault on Android to encrypt or decrypt files."
-let fileKeyDeletionMessage = "This includes a file encryption key. Files encrypted with it can never be opened again, unless you still have a backup that contains it."
-
-/// Stored labels the app and importers create; shown translated, never rewritten in the data. A label the user typed is shown as is.
-private let builtInFieldLabels: Set<String> = [
-    "Username", "Password", "Notes", "Security question", "age secret key", cardHolderLabel, cardNumberLabel, cardExpiryLabel, cardCodeLabel, cardPinLabel,
-]
-@MainActor func displayFieldLabel(_ label: String) -> String { builtInFieldLabels.contains(label) ? localized(label) : label }
-
 func fieldSymbol(_ field: VaultField) -> String {
     switch field.label {
     case cardNumberLabel: return "creditcard"
@@ -80,12 +71,12 @@ struct RecordDetail: View {
                     VStack(spacing: 16) {
                         header(record)
                         if record.isFileKey {
-                            Label(localized(fileKeyUnsupportedMessage), systemImage: "exclamationmark.triangle")
+                            Label(L.ios_file_encryption_unsupported, systemImage: "exclamationmark.triangle")
                                 .font(.subheadline).foregroundStyle(Color.aOnSurfaceVariant)
                         }
                         fieldsCard(record)
                         if let updated = formatUpdated(record.updatedAt) {
-                            Text(localizedFormat("Updated %@", updated)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant).frame(maxWidth: .infinity)
+                            Text(L.main_updated_at(updated)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant).frame(maxWidth: .infinity)
                         }
                     }.padding(.horizontal, 16).padding(.bottom, 32)
                 }
@@ -93,15 +84,15 @@ struct RecordDetail: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button { close() } label: { Image(systemName: hooks?.inPane == true ? "xmark" : "chevron.left") }.accessibilityLabel(Text(LocalizedStringKey(hooks?.inPane == true ? "Close" : "Back")))
+                        Button { close() } label: { Image(systemName: hooks?.inPane == true ? "xmark" : "chevron.left") }.accessibilityLabel(Text(hooks?.inPane == true ? L.main_close : L.main_back))
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button { toggleFavorite(record) } label: { Image(systemName: record.favorite ? "star.fill" : "star").foregroundStyle(record.favorite ? Color.favoriteStar : Color.primary) }
-                            .accessibilityLabel(record.favorite ? "Remove from favorites" : "Add to favorites")
-                        if !record.isFileKey { Button { revealed = []; if let hooks { hooks.edit(record) } else { editing = record } } label: { Image(systemName: "pencil") }.accessibilityLabel("Edit") }
+                            .accessibilityLabel(record.favorite ? L.main_remove_favorite : L.main_add_favorite)
+                        if !record.isFileKey { Button { revealed = []; if let hooks { hooks.edit(record) } else { editing = record } } label: { Image(systemName: "pencil") }.accessibilityLabel(L.main_edit) }
                         Menu {
-                            Button(role: .destructive) { deleting = true } label: { Label("Delete entry", systemImage: "trash") }
-                        } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More")
+                            Button(role: .destructive) { deleting = true } label: { Label(L.main_delete_entry, systemImage: "trash") }
+                        } label: { Image(systemName: "ellipsis") }.accessibilityLabel(L.main_more)
                     }
                 }
                 .sheet(item: $editing) { RecordEditor(record: $0) }
@@ -114,13 +105,13 @@ struct RecordDetail: View {
                     canPresentEditor = true
                 }
                 .sheet(item: $historyField) { PasswordHistoryView(field: $0) }
-                .alert("Delete this entry?", isPresented: $deleting) {
-                    Button("Delete", role: .destructive) {
+                .alert(L.main_delete_this_entry, isPresented: $deleting) {
+                    Button(L.main_delete, role: .destructive) {
                         let updated = model.records.filter { $0.id != recordID }
                         model.run({ try $0.save(updated); return updated }, done: { close() })
                     }
-                    Button("Cancel", role: .cancel) {}
-                } message: { Text(record.isFileKey ? localized(fileKeyDeletionMessage) : localizedFormat("“%@” will be permanently removed from this vault.", record.name)) }
+                    Button(L.main_cancel, role: .cancel) {}
+                } message: { Text(record.isFileKey ? L.files_delete_body_keys : L.main_delete_this_entry_body(record.name)) }
             }
         }
     }
@@ -134,7 +125,8 @@ struct RecordDetail: View {
             if !VaultListFilter.folderName(record).isEmpty { GroupTag(name: VaultListFilter.folderName(record), large: true).padding(.top, 8) }
             if let date = record.expiryDate.flatMap(Expiry.localDate) {
                 let state = record.expiryState()
-                Text(localizedFormat(state == .expired ? "Expired %@" : "Expires %@", date.formatted(date: .abbreviated, time: .omitted)))
+                let shown = localizedDate(date, date: .abbreviated, time: .omitted)
+                Text(state == .expired ? L.rec_expired_on(shown) : L.rec_expires_on(shown))
                     .font(.subheadline).foregroundStyle(state == .expired || state == .soon ? Color.red : Color.secondary).padding(.top, 8)
             }
         }.frame(maxWidth: .infinity).padding(.top, 8)
@@ -143,7 +135,7 @@ struct RecordDetail: View {
     private func fieldsCard(_ record: VaultRecord) -> some View {
         VStack(spacing: 0) {
             if record.fields.isEmpty {
-                Text("No fields. Tap edit to add a username or password.").foregroundStyle(Color.aOnSurfaceVariant).padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                Text(L.main_no_fields).foregroundStyle(Color.aOnSurfaceVariant).padding(20).frame(maxWidth: .infinity, alignment: .leading)
             }
             ForEach(Array(record.fields.enumerated()), id: \.element.id) { index, field in
                 if index > 0 { Divider().padding(.leading, 72) }
@@ -166,15 +158,15 @@ struct RecordDetail: View {
                 else { Text(verbatim: "••••••••••") }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
             if field.secret && !field.value.isEmpty {
-                iconButton(revealed.contains(field.id) ? "eye.slash" : "eye", label: revealed.contains(field.id) ? "Hide" : "Reveal") {
+                iconButton(revealed.contains(field.id) ? "eye.slash" : "eye", label: revealed.contains(field.id) ? L.main_hide : L.main_reveal) {
                     if !revealed.insert(field.id).inserted { revealed.remove(field.id) }
                 }
             }
             if !field.historyNewestFirst.isEmpty {
-                iconButton("clock.arrow.circlepath", label: localizedFormat("Password history %@", name)) { historyField = field }
+                iconButton("clock.arrow.circlepath", label: L.main_password_history_for(name)) { historyField = field }
             }
             if settings.allowCopy && !field.value.isEmpty {
-                iconButton("doc.on.doc", label: localizedFormat("Copy %@", name)) { SecretClipboard.copy(field.label == cardExpiryLabel ? Cards.formattedExpiry(field.value) : field.value) }
+                iconButton("doc.on.doc", label: L.main_copy_field(name)) { SecretClipboard.copy(field.label == cardExpiryLabel ? Cards.formattedExpiry(field.value) : field.value) }
             }
         }
         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 12)
@@ -193,7 +185,7 @@ struct RecordDetail: View {
         guard !iso.isEmpty else { return nil }
         let formatter = ISO8601DateFormatter()
         guard let date = formatter.date(from: iso) ?? { formatter.formatOptions.insert(.withFractionalSeconds); return formatter.date(from: iso) }() else { return nil }
-        return date.formatted(date: .abbreviated, time: .shortened)
+        return localizedDate(date, date: .abbreviated, time: .shortened)
     }
 
     private func toggleFavorite(_ record: VaultRecord) {

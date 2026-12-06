@@ -36,8 +36,8 @@ struct SettingsPasswordField: UIViewControllerRepresentable {
 
         override func loadView() {
             field.textContentType = .password
-            field.placeholder = localized("Current app password")
-            field.accessibilityLabel = localized("Current app password")
+            field.placeholder = L.main_current_password
+            field.accessibilityLabel = L.main_current_password
             field.text = text.wrappedValue
             field.addTarget(self, action: #selector(edited), for: .editingChanged)
             view = box

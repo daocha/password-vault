@@ -118,19 +118,19 @@ public enum VaultCrypto {
         guard crypto_box_seal_open(&output, Array(box), UInt64(box.count), Array(publicKey), Array(secretKey)) == 0 else { throw VaultError.authentication }
         return Data(output.prefix(box.count - 48))
     }
-    public static let passwordRule = "At least 12 characters with uppercase and lowercase letters, a number and a symbol."
-    public static func passwordProblem(_ typed: String) -> String? {
+    /// The first rule of the password policy `typed` breaks; the app shows its text (app_pw_rule lists them all).
+    public static func passwordProblem(_ typed: String) -> PasswordProblem? {
         let password = PasswordText.normalize(typed)
-        if password.unicodeScalars.count < 12 { return "Use at least 12 characters." }
-        if password.utf8.count > PasswordText.maxBytes { return "Use at most 4096 UTF-8 bytes." }
-        if !password.contains(where: \.isUppercase) { return "Add an uppercase letter." }
-        if !password.contains(where: \.isLowercase) { return "Add a lowercase letter." }
-        if !password.contains(where: \.isDecimalDigit) { return "Add a number." }
-        if !password.contains(where: { !$0.isLetter && !$0.isDecimalDigit && !$0.isWhitespace }) { return "Add a symbol." }
+        if password.unicodeScalars.count < 12 { return .tooShort }
+        if password.utf8.count > PasswordText.maxBytes { return .tooLong }
+        if !password.contains(where: \.isUppercase) { return .noUppercase }
+        if !password.contains(where: \.isLowercase) { return .noLowercase }
+        if !password.contains(where: \.isDecimalDigit) { return .noDigit }
+        if !password.contains(where: { !$0.isLetter && !$0.isDecimalDigit && !$0.isWhitespace }) { return .noSymbol }
         return nil
     }
     public static func requireStrongPassword(_ password: String) throws {
-        if let problem = passwordProblem(password) { throw VaultError.invalid(problem) }
+        if let problem = passwordProblem(password) { throw problem }
     }
     /// `password` is the verified app password, which met the policy in force when it was set, so it is not re-checked here.
     public static func exportBackup(_ records: [VaultRecord], password: String) throws -> Data {

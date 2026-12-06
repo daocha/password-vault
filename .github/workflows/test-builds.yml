@@ -32,6 +32,9 @@ jobs:
       - name: Tools
         run: scripts/install-xcodegen.sh
 
+      - name: Generate localizations
+        run: python3 scripts/generate-localizations.py ios
+
       - name: Core security checks
         run: swift run --package-path ios vault-security-checks
 

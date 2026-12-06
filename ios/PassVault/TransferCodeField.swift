@@ -11,7 +11,7 @@ struct TransferCodeField: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextField {
         let field = UITextField()
-        field.placeholder = localized("Transfer code")
+        field.placeholder = L.transfer_code_label
         field.accessibilityIdentifier = "transfer.code"
         field.font = .monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .body).pointSize, weight: .regular)
         field.adjustsFontForContentSizeCategory = true

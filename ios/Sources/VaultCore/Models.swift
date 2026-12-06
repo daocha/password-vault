@@ -2,10 +2,13 @@ import Foundation
 
 public enum VaultError: Error, LocalizedError {
     /// `cancelled`: the user cancelled Face ID or Touch ID. Nothing to report, as on Android, which stays quiet when its prompt is cancelled.
-    case invalid(String), authentication, locked, erased, newerBackup, newerVault, cancelled
+    /// The app shows each case but `invalid` in its language, by message ID; `invalid` carries text already in the app's language,
+    /// or a technical message in English. `errorDescription` is English, for logs and tests.
+    case invalid(String), authentication, locked, erased, newerBackup, newerVault, cancelled, fileTooLarge
     public var errorDescription: String? {
         switch self {
         case .invalid(let message): return message
+        case .fileTooLarge: return "The file is too large."
         case .authentication: return "Incorrect password or damaged encrypted data."
         case .locked: return "Your vault is locked."
         case .erased: return "The local vault was erased after 10 failed attempts. Restore an encrypted backup to a new vault."
@@ -16,6 +19,25 @@ public enum VaultError: Error, LocalizedError {
     }
 }
 public enum FieldKind: String, Codable, CaseIterable, Sendable { case username, password, note, question }
+/// Labels the app and importers store in English, the same on both platforms; the app shows them translated.
+public let usernameLabel = "Username", passwordLabel = "Password", notesLabel = "Notes", questionLabel = "Security question"
+public let titleLabel = "Title", websiteLabel = "Website", customLabel = "Custom", listLabel = "List", listItemLabel = "List item"
+public let importedCustomLabel = "Imported custom fields (original)"
+
+/// A password the policy rejects: the first rule it breaks. `errorDescription` is English, for logs and tests.
+public enum PasswordProblem: String, Error, LocalizedError, CaseIterable, Sendable {
+    case tooShort, tooLong, noUppercase, noLowercase, noDigit, noSymbol
+    public var errorDescription: String? {
+        switch self {
+        case .tooShort: "Use at least 12 characters."
+        case .tooLong: "Use at most 4096 UTF-8 bytes."
+        case .noUppercase: "Add an uppercase letter."
+        case .noLowercase: "Add a lowercase letter."
+        case .noDigit: "Add a number."
+        case .noSymbol: "Add a symbol."
+        }
+    }
+}
 /// An earlier value of a password or security answer, with the time it was replaced. Created when a saved value changes and by Password Keeper (.pkb2) imports; separate from any field the user names "Previous password".
 public struct PasswordChange: Codable, Equatable, Sendable {
     public var value: String

@@ -53,7 +53,7 @@ import AVFoundation
             initialized = engine; autofillReady = storage?.shared ?? false
             exists = try engine.exists(); attempts = try engine.remainingAttempts()
             biometricEnabled = (try? engine.biometricsEnabled()) ?? false
-        } catch { show(error.localizedDescription) }
+        } catch { show(localizedError(error)) }
         engine = initialized
         erased = (try? initialized?.isErased()) ?? false
         // With "Show logins above the keyboard" off, iOS keeps no PassVault logins (also clears any left from when it was on).
@@ -98,15 +98,15 @@ import AVFoundation
             }.value
             guard generation == current, unlocked else { return }
             if let names { recentBackups = RecentBackups(folder: name, names: names) }
-            else { show(localizedFormat("PassVault cannot open the folder %@. Choose it again in Automatic backup.", name)) }
+            else { show(L.auto_backup_recent_no_access(name)) }
             done?()
         }
     }
     func autoBackupProblem(_ settings: AutoBackupSettings) -> String {
         switch settings.problem {
-        case .keyGone?: localized("Paused: your app password changed. Choose the folder again to resume.")
-        case .noAccess?: localizedFormat("Paused: PassVault can no longer open %@. Choose the folder again.", settings.name)
-        default: localized("The last automatic backup could not be saved. PassVault tries again next time.")
+        case .keyGone?: L.auto_backup_problem_key
+        case .noAccess?: L.auto_backup_problem_access(settings.name)
+        default: L.auto_backup_problem_write
         }
     }
     /// Saves an automatic backup of the open vault if it changed since the last one (`force`: even if not). Encrypts here (milliseconds:
@@ -134,8 +134,8 @@ import AVFoundation
                 self.scheduleAutoBackup(settings)
                 if announce {
                     // Asked for: confirm in an alert, saved or not.
-                    let at = settings.lastAutomatic?.formatted(date: .abbreviated, time: .standard) ?? ""
-                    self.autoBackupNotice = AutoBackupNotice(saved: saved, text: saved ? localizedFormat("Saved to %@ at %@.", settings.name, at) : self.autoBackupProblem(settings))
+                    let at = settings.lastAutomatic.map { localizedDate($0, date: .abbreviated, time: .standard) } ?? ""
+                    self.autoBackupNotice = AutoBackupNotice(saved: saved, text: saved ? L.auto_backup_saved(settings.name, at) : self.autoBackupProblem(settings))
                 } else if !saved {
                     // On its own (locking, leaving): only a failure is mentioned.
                     self.show(self.autoBackupProblem(settings))
@@ -230,7 +230,7 @@ import AVFoundation
     }
     /// The message for a failed action, in the app's language. A wrong app password says how many attempts are left, as on Android.
     static func failureMessage(_ error: Error, attempts: Int, erased: Bool) -> String {
-        if case VaultError.authentication? = error as? VaultError, !erased { return localizedFormat("Incorrect password. %lld attempts left before this vault is erased.", attempts) }
+        if case VaultError.authentication? = error as? VaultError, !erased { return L.main_incorrect_password(attempts) }
         return localizedError(error)
     }
     /// The app left the screen: lock now, or note the time so a later return can lock once the chosen delay has passed.
@@ -258,11 +258,11 @@ import AVFoundation
     }
     /// Whether VoiceOver or Switch Control is on: messages then stay until OK. Tests replace it.
     var assistiveTechnology: () -> Bool = { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
-    /// Shows `text` (a localization key or an error's own text) until OK or `messageSeconds` pass. VoiceOver reads it out.
+    /// Shows `text`, already in the app's language, until OK or `messageSeconds` pass. VoiceOver reads it out.
     func show(_ text: String, error: Bool = true) {
         let serial = status.show(text, error: error)
         guard !text.isEmpty else { return }
-        UIAccessibility.post(notification: .announcement, argument: localized(text))
+        UIAccessibility.post(notification: .announcement, argument: text)
         guard StatusMessage.displayTime(assistiveTechnology: assistiveTechnology()) != nil else { return }
         let seconds = messageSeconds
         Task { [weak self] in
@@ -310,9 +310,9 @@ import AVFoundation
             AutofillIdentitySync.clear()
             BackupStatus(defaults: backupPreferences).clear(); AutoBackupSettings(defaults: backupPreferences).clear(); forgetDecoyBackups(); loadBackupStatus()
             BackupShare.sweep(in: FileManager.default.temporaryDirectory)
-            biometricEnabled = false; erased = false; exists = false; attempts = 10; show("Create a new vault, then import your backup.", error: false)
+            biometricEnabled = false; erased = false; exists = false; attempts = 10; show(L.main_create_then_import, error: false)
         }
-        catch { show(error.localizedDescription) }
+        catch { show(localizedError(error)) }
     }
 }
 
@@ -334,7 +334,7 @@ enum BackgroundHold {
     }
     /// What Face ID or Touch ID shows when it unlocks the vault, in the language chosen in PassVault (read off the main thread).
     static func unlockReason() -> String {
-        AppearancePreferences().language.bundle().localizedString(forKey: "Unlock your password vault", value: nil, table: nil)
+        L.main_unlock_passvault
     }
 }
 
@@ -398,13 +398,10 @@ enum BackgroundHold {
     }
 }
 
-/// Changing language recreates presented screens as Android's activity recreation does.
-/// The model remains outside this identity so the open vault and its records are retained.
 struct LocalizedVaultRoot: View {
     @ObservedObject private var settings = AppSettings.shared
     var body: some View {
-        VaultRoot()
-            .id(settings.language)
+        VaultRoot(language: settings.language)
             .environment(\.locale, settings.language.locale)
             .preferredColorScheme(settings.colorScheme)
             .onAppear { settings.applyInterfaceStyle() }
@@ -413,12 +410,28 @@ struct LocalizedVaultRoot: View {
 
 struct VaultRoot: View {
     @EnvironmentObject var model: VaultModel
+    @State private var showingSettings = false
+    let language: AppLanguage
+
     var body: some View {
-        Group { if model.unlocked { RecordList() } else { UnlockView() } }
+        // Rebuild the translated content while retaining the Settings presentation and the open vault.
+        ZStack {
+            Group {
+                if model.unlocked {
+                    RecordList(openSettings: { showingSettings = true })
+                } else {
+                    UnlockView()
+                }
+            }.id(language)
+        }
+            .sheet(isPresented: $showingSettings) { TransferView().id(language) }
+            .onChange(of: model.unlocked) { _, unlocked in
+                if !unlocked { showingSettings = false }
+            }
             .safeAreaInset(edge: .bottom) {
                 if model.status.isShowing { StatusBanner(status: model.status) { model.dismissMessage() } }
             }
-            .overlay { if model.busy { ZStack { Color.black.opacity(0.15).ignoresSafeArea(); ProgressView("Securing your vault…").padding(28).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20)) } } }
+            .overlay { if model.busy { ZStack { Color.black.opacity(0.15).ignoresSafeArea(); ProgressView(L.main_securing).padding(28).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20)) } } }
             .disabled(model.busy)
     }
 }
@@ -438,8 +451,8 @@ struct StatusBanner: View {
     var body: some View {
         HStack(spacing: 12) {
             if status.isError { Image(systemName: "exclamationmark.triangle.fill").accessibilityHidden(true) }
-            Text(LocalizedStringKey(status.text)).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
-            Button("OK", action: dismiss).font(.footnote.weight(.semibold)).accessibilityIdentifier("status-dismiss")
+            Text(status.text).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+            Button(L.main_ok, action: dismiss).font(.footnote.weight(.semibold)).accessibilityIdentifier("status-dismiss")
         }
         .foregroundStyle(status.isError ? Color.red : Color.primary)
         .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity).background(.regularMaterial)
@@ -462,36 +475,36 @@ struct UnlockView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: 112, height: 112)
-                            .accessibilityLabel("PassVault lock")
+                            .accessibilityLabel(L.main_logo_description)
                         WordMark().font(.largeTitle.bold())
-                        Text("Your passwords. Only on your device.").foregroundStyle(Color.aOnSurfaceVariant)
+                        Text(L.main_tagline).foregroundStyle(Color.aOnSurfaceVariant)
                     }.frame(maxWidth: .infinity).padding(.vertical, 24)
                 }.listRowBackground(Color.clear)
-                Section(LocalizedStringKey(model.exists ? "Welcome back" : "Create your private vault")) {
+                Section(model.exists ? L.ios_welcome_back : L.ios_create_private_vault) {
                     if model.erased {
-                        Text("The local vault has been erased. You can create a new one and restore an exported backup.")
-                        Button("Start a new vault") { resetConfirmation = true }
+                        Text(L.main_vault_erased)
+                        Button(L.main_start_new_vault) { resetConfirmation = true }
                     }
-                    PasswordInput(label: "Master passphrase", text: $password, contentType: .password)
+                    PasswordInput(label: L.ios_master_passphrase, text: $password, contentType: .password)
                     if !model.exists {
-                        PasswordInput(label: "Repeat passphrase", text: $confirmation)
+                        PasswordInput(label: L.main_repeat_password, text: $confirmation)
                         PasswordMismatch(password: password, repeated: confirmation)
-                        Text(localized(VaultCrypto.passwordProblem(password) ?? VaultCrypto.passwordRule) + " " + localized("There is no password reset or cloud recovery.")).font(.footnote)
-                        Toggle("I understand: 10 failed password attempts erase the local vault", isOn: $acknowledge)
+                        Text((VaultCrypto.passwordProblem(password)?.text ?? L.app_pw_rule) + " " + L.main_no_password_reset).font(.footnote)
+                        Toggle(L.main_consent_erase, isOn: $acknowledge)
                     }
-                    Button(LocalizedStringKey(model.exists ? "Unlock vault" : "Create vault")) {
+                    Button(model.exists ? L.main_unlock_vault : L.main_create_vault) {
                         let value = password; password = ""; confirmation = ""
                         let exists = model.exists
                         let started = DispatchTime.now().uptimeNanoseconds
                         model.run({ engine in try exists ? engine.unlock(password: value) : engine.create(password: value) }, done: { if exists { model.recordUnlockTiming(since: started) } })
                     }.disabled(password.isEmpty || (!model.exists && (!samePassword(password, confirmation) || !acknowledge)))
                     if model.exists {
-                        if model.biometricEnabled { Button("Unlock with Face ID / Touch ID", systemImage: "faceid") { let started = DispatchTime.now().uptimeNanoseconds; model.run({ try $0.unlockBiometric() }, done: { model.recordUnlockTiming(since: started) }) } }
-                        Text("\(model.attempts) password attempts remaining").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                        if model.biometricEnabled { Button(L.main_unlock_with_biometrics, systemImage: "faceid") { let started = DispatchTime.now().uptimeNanoseconds; model.run({ try $0.unlockBiometric() }, done: { model.recordUnlockTiming(since: started) }) } }
+                        Text(L.main_attempts_remaining(model.attempts)).font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                     }
                 }
             }
-            .confirmationDialog("Start a new empty vault? Your erased records cannot be recovered without a backup.", isPresented: $resetConfirmation) { Button("Create new vault") { model.resetErased() } }
+            .confirmationDialog(L.ios_new_empty_vault, isPresented: $resetConfirmation) { Button(L.main_create_new_vault) { model.resetErased() } }
         }
     }
 }
@@ -504,7 +517,7 @@ struct PasswordMismatch: View {
     let password: String
     let repeated: String
     var body: some View {
-        if !repeated.isEmpty && !samePassword(password, repeated) { Text("Passwords don't match.").font(.footnote).foregroundStyle(.red) }
+        if !repeated.isEmpty && !samePassword(password, repeated) { Text(L.main_passwords_dont_match).font(.footnote).foregroundStyle(.red) }
     }
 }
 
@@ -516,7 +529,7 @@ struct ExpiryBadge: View {
         if state == .expired || state == .soon {
             HStack(spacing: 3) {
                 Image(systemName: "calendar").font(.system(size: 11))
-                Text(LocalizedStringKey(state == .expired ? "Expired" : "Expires soon")).font(.caption2.weight(.medium))
+                Text(state == .expired ? L.rec_expired : L.rec_expires_soon).font(.caption2.weight(.medium))
             }
             .foregroundStyle(.red).padding(.horizontal, 6).padding(.vertical, 2)
             .background(Color.red.opacity(0.15), in: RoundedRectangle(cornerRadius: 6))
@@ -545,7 +558,7 @@ struct GroupTag: View {
 struct WordMark: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        Text("Pass") + Text("Vault").foregroundColor(scheme == .dark ? Color(red: 0.30, green: 0.70, blue: 1.0) : Color(red: 0.12, green: 0.47, blue: 0.80))
+        Text(verbatim: "Pass") + Text(verbatim: "Vault").foregroundColor(scheme == .dark ? Color(red: 0.30, green: 0.70, blue: 1.0) : Color(red: 0.12, green: 0.47, blue: 0.80))
     }
 }
 
@@ -560,14 +573,14 @@ struct PasswordHistoryView: View {
             List(Array(field.historyNewestFirst.enumerated()), id: \.offset) { index, change in
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(change.changedAt > 0 ? Date(timeIntervalSince1970: TimeInterval(change.changedAt)).formatted(date: .abbreviated, time: .shortened) : "Unknown date").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                        Text(change.changedAt > 0 ? localizedDate(Date(timeIntervalSince1970: TimeInterval(change.changedAt)), date: .abbreviated, time: .shortened) : L.main_unknown_date).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                         Text(shown.contains(index) ? change.value : "••••••••••").font(.body.monospaced())
                     }
                     Spacer()
-                    Button { if !shown.insert(index).inserted { shown.remove(index) } } label: { Image(systemName: shown.contains(index) ? "eye.slash" : "eye") }.buttonStyle(.borderless).accessibilityLabel(Text(LocalizedStringKey(shown.contains(index) ? "Hide" : "Reveal")))
-                    if settings.allowCopy { Button { SecretClipboard.copy(change.value) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.borderless).accessibilityLabel("Copy earlier password") }
+                    Button { if !shown.insert(index).inserted { shown.remove(index) } } label: { Image(systemName: shown.contains(index) ? "eye.slash" : "eye") }.buttonStyle(.borderless).accessibilityLabel(Text(shown.contains(index) ? L.main_hide : L.main_reveal))
+                    if settings.allowCopy { Button { SecretClipboard.copy(change.value) } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.borderless).accessibilityLabel(L.main_copy_earlier_password) }
                 }
-            }.navigationTitle("Password history \(field.label)").navigationBarTitleDisplayMode(.inline).toolbar { Button("Done") { dismiss() } }
+            }.navigationTitle(L.main_password_history_for(field.label)).navigationBarTitleDisplayMode(.inline).toolbar { Button(L.main_done) { dismiss() } }
         }
     }
 }
@@ -592,19 +605,19 @@ private enum VaultSettingsPanel: String, Identifiable {
     }
     var title: String {
         switch self {
-        case .language: "Language"
-        case .autoLock: "Auto-lock"
-        case .biometrics: "Biometric unlock"
-        case .decoy: "Decoy vault"
-        case .changePassword: "Change app password"
-        case .generator: "Password generator"
-        case .clipboard: "Clear copied text"
-        case .backupReminder: "Backup reminder"
-        case .send: "Send to another phone"
-        case .exportEncrypted: "Export encrypted backup"
-        case .exportCSV: "Export plaintext CSV"
-        case .autoBackupSetup, .autoBackup: "Automatic backup"
-        case .autofill: "AutoFill"
+        case .language: L.main_language
+        case .autoLock: L.main_auto_lock
+        case .biometrics: L.main_biometric_unlock
+        case .decoy: L.decoy_title
+        case .changePassword: L.main_change_app_password
+        case .generator: L.main_password_generator
+        case .clipboard: L.main_clear_copied_text
+        case .backupReminder: L.backup_reminder_title
+        case .send: L.transfer_send
+        case .exportEncrypted: L.main_export_encrypted
+        case .exportCSV: L.main_export_csv
+        case .autoBackupSetup, .autoBackup: L.auto_backup_title
+        case .autofill: L.autofill_setting
         }
     }
 }
@@ -645,19 +658,19 @@ struct TransferView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(header: Text("Appearance").font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
+                Section(header: Text(L.main_appearance).font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Theme")
-                        Picker("Theme", selection: $settings.theme) {
-                            ForEach(AppTheme.allCases) { Text(LocalizedStringKey($0.label)).tag($0) }
+                        Text(L.main_theme)
+                        Picker(L.main_theme, selection: $settings.theme) {
+                            ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
                         }.pickerStyle(.segmented)
                     }
-                    settingsRow("Language", icon: "globe", summary: settings.language.label) { open(.language) }
+                    settingsRow(L.main_language, icon: "globe", summary: settings.language.title) { open(.language) }
                         .accessibilityIdentifier("settings.language")
                 }
-                Section(header: Text("Security").font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
-                    settingsRow("Vault health", icon: "checkmark.shield") { health = true }
-                    settingsRow("Auto-lock", icon: "timer", summary: settings.autoLock.label) { open(.autoLock) }
+                Section(header: Text(L.main_security).font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
+                    settingsRow(L.health_title, icon: "checkmark.shield") { health = true }
+                    settingsRow(L.main_auto_lock, icon: "timer", summary: settings.autoLock.label) { open(.autoLock) }
                     #if DEBUG
                     // Debug builds only, not translated: where the last unlock's time went, to compare devices.
                     if !model.unlockSummary.isEmpty { settingsRow("Last unlock (debug)", icon: "timer", summary: model.unlockSummary) { model.show(model.unlockSummary, error: false) } }
@@ -671,72 +684,72 @@ struct TransferView: View {
                             HStack(spacing: 14) {
                                 IconBadge(symbol: "faceid", size: 36, tint: .aOnSecondaryContainer, container: .aSecondaryContainer)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Biometric unlock").font(.callout)
-                                    Text(LocalizedStringKey(model.biometricEnabled ? "On" : biometrics.offSummary)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                                    Text(L.main_biometric_unlock).font(.callout)
+                                    Text(model.biometricEnabled ? L.main_on : biometrics.offSummary).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                                 }
                             }
                         }.disabled(model.busy || !biometrics.canToggle(enabled: model.biometricEnabled)).accessibilityIdentifier("settings.biometrics")
                         .onChange(of: phase) { _, now in if now == .active { biometrics = .current() } }
                     }
-                    settingsRow("AutoFill", icon: "rectangle.and.pencil.and.ellipsis", summary: autofillOn ? "On" : "Off") { open(.autofill) }
+                    settingsRow(L.autofill_setting, icon: "rectangle.and.pencil.and.ellipsis", summary: autofillOn ? L.main_on : L.main_off) { open(.autofill) }
                         .accessibilityIdentifier("settings.autofill")
-                    settingsRow("Change app password", icon: "key") { open(.changePassword) }
+                    settingsRow(L.main_change_app_password, icon: "key") { open(.changePassword) }
                     if !model.decoy {
-                        settingsRow("Decoy vault", icon: "theatermasks", summary: model.hasDecoy ? "On" : "Off") { open(.decoy) }
+                        settingsRow(L.decoy_title, icon: "theatermasks", summary: model.hasDecoy ? L.main_on : L.main_off) { open(.decoy) }
                     }
                 }
-                Section(header: Text("Random password").font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
-                    settingsRow("Password generator", icon: "sparkles", summary: localizedFormat("%lld characters", settings.generator.length)) { open(.generator) }
+                Section(header: Text(L.main_random_password).font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
+                    settingsRow(L.main_password_generator, icon: "sparkles", summary: L.ios_generator_length(settings.generator.length)) { open(.generator) }
                 }
-                Section(header: Text("Clipboard").font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
-                    Toggle(isOn: $settings.allowCopy) { Label("Allow copying", systemImage: "doc.on.doc") }
+                Section(header: Text(L.main_clipboard).font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)) {
+                    Toggle(isOn: $settings.allowCopy) { Label(L.main_allow_copying, systemImage: "doc.on.doc") }
                     if settings.allowCopy {
-                        settingsRow("Clear copied text", icon: "timer", summary: settings.clipboardClear.label) { open(.clipboard) }
-                        Toggle(isOn: $settings.clearClipboardOnLock) { Label("Clear copied text when the vault locks", systemImage: "lock") }
+                        settingsRow(L.main_clear_copied_text, icon: "timer", summary: settings.clipboardClear.label) { open(.clipboard) }
+                        Toggle(isOn: $settings.clearClipboardOnLock) { Label(L.main_clear_on_lock, systemImage: "lock") }
                     }
                 }
                 Section {
-                    settingsRow("Last encrypted backup", icon: "clock.arrow.circlepath", summary: model.lastBackup.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Never") {
+                    settingsRow(L.backup_last_title, icon: "clock.arrow.circlepath", summary: model.lastBackup.map { L.backup_last_value(localizedDate($0, date: .abbreviated, time: .shortened), backupAge($0)) } ?? L.main_never) {
                         // With automatic backup on, the newest backups in its folder; otherwise straight to exporting one.
                         if model.autoBackups.enabled { model.showRecentBackups() } else { open(.exportEncrypted) }
                     }.accessibilityIdentifier("settings.lastBackup")
                     let auto = model.autoBackups
-                    settingsRow("Automatic backup", icon: "arrow.triangle.2.circlepath.icloud", summary: !auto.enabled ? "Off" : auto.problem != nil ? model.autoBackupProblem(auto) : localizedFormat("On · %@", auto.name)) {
+                    settingsRow(L.auto_backup_title, icon: "arrow.triangle.2.circlepath.icloud", summary: !auto.enabled ? L.main_off : auto.problem != nil ? model.autoBackupProblem(auto) : L.auto_backup_on(auto.name)) {
                         open(auto.enabled ? .autoBackup : .autoBackupSetup)
                     }.id(model.autoBackupRevision)
-                    settingsRow("Backup reminder", icon: "bell.badge", summary: backupIntervalLabel(model.backupIntervalDays)) { open(.backupReminder) }
-                    settingsRow("Import file", icon: "folder", summary: "Backups and exports from other password managers") { importing = true }
-                    settingsRow("Send to another phone", icon: "iphone.and.arrow.forward") { open(.send) }
-                    settingsRow("Receive from another phone", icon: "qrcode.viewfinder") { receive() }
-                    settingsRow("Export encrypted backup", icon: "lock.doc") { open(.exportEncrypted) }
-                    settingsRow("Export plaintext CSV", icon: "doc.text") { open(.exportCSV) }
-                } header: { Text("Backup & migration") } footer: {
-                    Text("PassVault keeps no cloud copy. Only your own encrypted backups can restore your vault if this phone is lost or reset. CSV leaves out 2FA keys, cards and notes.")
+                    settingsRow(L.backup_reminder_title, icon: "bell.badge", summary: backupIntervalLabel(model.backupIntervalDays)) { open(.backupReminder) }
+                    settingsRow(L.ios_import_file, icon: "folder", summary: L.main_import_row_summary) { importing = true }
+                    settingsRow(L.transfer_send, icon: "iphone.and.arrow.forward") { open(.send) }
+                    settingsRow(L.transfer_receive, icon: "qrcode.viewfinder") { receive() }
+                    settingsRow(L.main_export_encrypted, icon: "lock.doc") { open(.exportEncrypted) }
+                    settingsRow(L.main_export_csv, icon: "doc.text") { open(.exportCSV) }
+                } header: { Text(L.main_backup_migration) } footer: {
+                    Text(L.ios_backup_no_cloud_copy)
                 }
                 Section {
-                    Text("Local vault erasure follows 10 failed app-password attempts. Copied encrypted backups cannot enforce an attempt limit. Unlocking with the app password or biometrics clears failed attempts.").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                    Text(L.main_attempts_note).font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                 }
                 if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
                     Section {
-                        Text("App version \(version)")
+                        Text(L.ios_app_version(version))
                             .font(.footnote)
                             .foregroundStyle(Color.aOnSurfaceVariant)
                             .accessibilityIdentifier("settings.appVersion")
                     }
                 }
-            }.scrollContentBackground(.hidden).background(Color.aBackground).navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            }.scrollContentBackground(.hidden).background(Color.aBackground).navigationTitle(L.main_settings).navigationBarTitleDisplayMode(.inline)
                 .task { await refreshAutofill() }
                 .onChange(of: phase) { _, now in if now == .active { Task { await refreshAutofill() } } }
-                .toolbar { Button("Done") { dismiss() } }
+                .toolbar { Button(L.main_done) { dismiss() } }
                 .statusBar(model)
                 .sheet(item: $panel, onDismiss: clearPasswords) { panel in
                     settingsDialog(panel)
                 }
-                .alert("Recent automatic backups", isPresented: Binding(get: { model.recentBackups != nil }, set: { if !$0 { model.recentBackups = nil } }), presenting: model.recentBackups) { _ in
-                    Button("OK") { model.recentBackups = nil }
+                .alert(L.auto_backup_recent_title, isPresented: Binding(get: { model.recentBackups != nil }, set: { if !$0 { model.recentBackups = nil } }), presenting: model.recentBackups) { _ in
+                    Button(L.main_ok) { model.recentBackups = nil }
                 } message: { recent in
-                    Text(recent.names.isEmpty ? localizedFormat("No automatic backups in %@ yet.", recent.folder)
-                         : ([localizedFormat("Newest first, in %@:", recent.folder)] + recent.names).joined(separator: "\n"))
+                    Text(recent.names.isEmpty ? L.auto_backup_recent_none(recent.folder)
+                         : ([L.auto_backup_recent_body(recent.folder)] + recent.names).joined(separator: "\n"))
                 }
                 .sheet(isPresented: $health, onDismiss: { healthPane.state.close(); healthPane.fromHealth = nil; healthFlipped = [] }) { HealthView(focus: nil, pane: healthPane, close: { health = false }, flipped: $healthFlipped) }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
@@ -746,20 +759,20 @@ struct TransferView: View {
                         Task {
                             do {
                                 let imported = try await Task.detached { try Importers.importPlain(data) }.value
-                                if model.unlocked { if imported.isEmpty { model.show("The file contains no records.") } else { pendingImport = imported } }
-                            } catch { model.show(error.localizedDescription) }
+                                if model.unlocked { if imported.isEmpty { model.show(L.main_file_no_records) } else { pendingImport = imported } }
+                            } catch { model.show(localizedError(error)) }
                         }
-                    } catch { model.show(error.localizedDescription) }
+                    } catch { model.show(localizedError(error)) }
                 }
                 .fullScreenCover(isPresented: $receiving) { TransferReceiveView { data in
                     // Present the code prompt once the scanner has finished closing; SwiftUI drops a sheet shown mid-dismissal.
                     receiving = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { encryptedImport = EncryptedImport(data: data) }
                 } }
                 .sheet(item: $encryptedImport) { file in DecryptImportView(file: file) { records in encryptedImport = nil; if model.unlocked { pendingImport = records } } }
-                .confirmationDialog("Import \(pendingImport?.count ?? 0) records?", isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } }), titleVisibility: .visible) {
-                    Button("Import") { if let records = pendingImport { model.run { try $0.merge(records) } }; pendingImport = nil }
-                    Button("Full replacement", role: .destructive) { if let records = pendingImport { model.run { try $0.replaceAll(records) } }; pendingImport = nil }
-                    Button("Cancel", role: .cancel) { pendingImport = nil }
+                .confirmationDialog(L.main_import_title(pendingImport?.count ?? 0), isPresented: Binding(get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } }), titleVisibility: .visible) {
+                    Button(L.main_import_action) { if let records = pendingImport { model.run { try $0.merge(records) } }; pendingImport = nil }
+                    Button(L.main_import_replace_all, role: .destructive) { if let records = pendingImport { model.run { try $0.replaceAll(records) } }; pendingImport = nil }
+                    Button(L.main_cancel, role: .cancel) { pendingImport = nil }
                 } message: {
                     Text(importMessage)
                 }
@@ -767,8 +780,8 @@ struct TransferView: View {
         }
     }
     private var importMessage: String {
-        let explanation = localized("Import: adds new entries and replaces existing entries with the same ID. Entries missing from the file are kept.\n\nFull replacement: the file is the golden source. Entries it does not contain are deleted.")
-        return (pendingImport?.contains(where: \.isFileKey) == true ? localized(fileKeyUnsupportedMessage) + "\n\n" : "") + explanation
+        let explanation = L.main_import_body
+        return (pendingImport?.contains(where: \.isFileKey) == true ? L.ios_file_encryption_unsupported + "\n\n" : "") + explanation
     }
     private func clearPasswords() {
         password = ""; newPassword = ""; confirmNew = ""; decoyPassword = ""; confirmDecoy = ""; csvConsent = false
@@ -782,7 +795,7 @@ struct TransferView: View {
     }
 
     private func backupIntervalLabel(_ days: Int) -> String {
-        days == 0 ? "Off" : days == 7 ? "Every week" : days == 14 ? "Every 2 weeks" : "Every month"
+        days == 0 ? L.main_off : days == 7 ? L.backup_reminder_week : days == 14 ? L.backup_reminder_two_weeks : L.backup_reminder_month
     }
 
     /// A settings row as on Android: the icon in a tinted circle, the title in the normal text colour, the current value under it in the secondary colour.
@@ -793,8 +806,8 @@ struct TransferView: View {
                 Image(systemName: icon).font(.system(size: 16)).foregroundStyle(Color.aOnSecondaryContainer)
                     .frame(width: 36, height: 36).background(Color.aSecondaryContainer, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LocalizedStringKey(title)).font(.callout).foregroundStyle(Color.aOnSurface)
-                    if let summary { Text(LocalizedStringKey(summary)).font(.caption).foregroundStyle(Color.aOnSurfaceVariant) }
+                    Text(title).font(.callout).foregroundStyle(Color.aOnSurface)
+                    if let summary { Text(summary).font(.caption).foregroundStyle(Color.aOnSurfaceVariant) }
                 }
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
@@ -806,13 +819,13 @@ struct TransferView: View {
         NavigationStack {
             Form {
                 if panel.requiresPassword && !choosingDestination {
-                    Section("App password") { SettingsPasswordField(text: $password) }
+                    Section(L.main_app_password) { SettingsPasswordField(text: $password) }
                 }
                 switch panel {
                 case .language:
                     Section {
                         ForEach(AppLanguage.allCases) { language in
-                            choice(language.label, selected: settings.language == language) { settings.language = language; self.panel = nil }
+                            choice(language.title, selected: settings.language == language) { settings.language = language; self.panel = nil }
                                 .accessibilityIdentifier("language.\(language.rawValue)")
                         }
                     }
@@ -821,160 +834,160 @@ struct TransferView: View {
                         ForEach(AutoLock.allCases) { option in
                             choice(option.label, selected: settings.autoLock == option) { settings.autoLock = option; self.panel = nil }
                         }
-                    } footer: { Text("PassVault locks after leaving the app for the selected time, or when the device locks.") }
+                    } footer: { Text(L.main_autolock_body) }
                 case .clipboard:
                     Section {
                         ForEach(ClipboardClear.allCases) { option in
                             choice(option.label, selected: settings.clipboardClear == option) { settings.clipboardClear = option; self.panel = nil }
                         }
-                    } footer: { Text("Copied values stay on this device only and are never shared through Universal Clipboard.") }
+                    } footer: { Text(L.ios_no_universal_clipboard) }
                 case .autoBackupSetup:
                     Section {
-                        Button("Choose a folder") { setUpAutoBackup() }.disabled(password.isEmpty)
-                    } header: { Text("Automatic backup") } footer: {
-                        Text("PassVault saves an encrypted backup after every change by default, to a folder you choose once. You can also choose daily, weekly or monthly backups. Each backup is a new file and opens with your app password. Choose a folder that another app copies off this phone, such as a folder in a trusted cloud drive (iCloud Drive, Google Drive or OneDrive) or on your NAS. PassVault itself never goes online.")
+                        Button(L.auto_backup_choose_folder) { setUpAutoBackup() }.disabled(password.isEmpty)
+                    } header: { Text(L.auto_backup_title) } footer: {
+                        Text(L.auto_backup_body)
                     }
                 case .autoBackup:
                     let auto = model.autoBackups
                     Section {
-                        Text(localizedFormat("Saving to the folder %@. Each backup is a new file; older ones stay until you delete them.", auto.name)).font(.footnote)
-                        Text(auto.lastAutomatic.map { localizedFormat("Last automatic backup: %@", $0.formatted(date: .abbreviated, time: .shortened)) } ?? localized("No automatic backup saved yet.")).font(.footnote)
-                        Picker("Frequency", selection: Binding(get: { auto.frequency }, set: { model.setAutoBackupFrequency($0) })) {
-                            Text("Instant").tag(AutoBackupFrequency.instant)
-                            Text("Daily").tag(AutoBackupFrequency.daily)
-                            Text("Weekly").tag(AutoBackupFrequency.weekly)
-                            Text("Monthly").tag(AutoBackupFrequency.monthly)
+                        Text(L.auto_backup_status_folder(auto.name)).font(.footnote)
+                        Text(auto.lastAutomatic.map { L.auto_backup_last(localizedDate($0, date: .abbreviated, time: .shortened)) } ?? L.auto_backup_never).font(.footnote)
+                        Picker(L.auto_backup_frequency, selection: Binding(get: { auto.frequency }, set: { model.setAutoBackupFrequency($0) })) {
+                            Text(L.auto_backup_instant).tag(AutoBackupFrequency.instant)
+                            Text(L.auto_backup_daily).tag(AutoBackupFrequency.daily)
+                            Text(L.auto_backup_weekly).tag(AutoBackupFrequency.weekly)
+                            Text(L.auto_backup_monthly).tag(AutoBackupFrequency.monthly)
                         }
-                        Text("Instant saves after every change. Daily, weekly and monthly wait 1, 7 or 30 days after the last successful automatic backup. Only changed contents are saved. Backups run while the vault is unlocked; overdue changes are backed up on your next unlock.").font(.footnote)
+                        Text(L.auto_backup_frequency_help).font(.footnote)
                         if auto.problem != nil { Text(model.autoBackupProblem(auto)).font(.footnote).foregroundStyle(.red) }
-                        if auto.problem != .keyGone { Button("Back up now") { model.autoBackup(force: true, announce: true) } }
-                        Button("Choose another folder") { self.panel = .autoBackupSetup }
-                        Button("Turn off", role: .destructive) { model.turnOffAutoBackup(); model.show("Automatic backup turned off. Backups already saved are kept.", error: false); self.panel = nil }
+                        if auto.problem != .keyGone { Button(L.auto_backup_now) { model.autoBackup(force: true, announce: true) } }
+                        Button(L.auto_backup_change) { self.panel = .autoBackupSetup }
+                        Button(L.auto_backup_turn_off, role: .destructive) { model.turnOffAutoBackup(); model.show(L.auto_backup_turned_off, error: false); self.panel = nil }
                     }.id(model.autoBackupRevision)
                 case .autofill:
                     Section {
-                        Button("Open AutoFill settings") { Task { try? await ASSettingsHelper.openCredentialProviderAppSettings() } }
-                        if !model.autofillReady { Text("AutoFill cannot open your vault yet. Close PassVault and open it again.").font(.footnote).foregroundStyle(.red) }
-                        Toggle("Show logins above the keyboard", isOn: $settings.autofillShowLogins)
+                        Button(L.ios_autofill_open_settings) { Task { try? await ASSettingsHelper.openCredentialProviderAppSettings() } }
+                        if !model.autofillReady { Text(L.ios_autofill_cannot_open).font(.footnote).foregroundStyle(.red) }
+                        Toggle(L.ios_autofill_show_logins, isOn: $settings.autofillShowLogins)
                             .onChange(of: settings.autofillShowLogins) { _, on in if on && model.unlocked { AutofillIdentitySync.update(model.records) } }
                             .accessibilityIdentifier("settings.autofillShowLogins")
-                        Text("Needed for iOS to offer PassVault in login forms. iOS then keeps each login's website and username outside the encrypted vault. Passwords stay in the vault.").font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                        Text(L.ios_autofill_identity_note).font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                         if settings.autofillShowLogins && model.unlocked {
                             // iOS offers PassVault only on sites it holds a login for: say which logins it does not get, and why.
-                            Text(localizedFormat("%lld logins shown above the keyboard.", AutofillIdentities.entries(model.records).count)).font(.footnote)
+                            Text(L.ios_autofill_logins_shown(AutofillIdentities.entries(model.records).count)).font(.footnote)
                             ForEach(AutofillIdentities.skipped(model.records), id: \.reason) { skipped in
-                                Text(localizedFormat(skipped.reason.rawValue, skipped.names.joined(separator: ", "))).font(.footnote).foregroundStyle(.orange)
+                                Text(skipped.reason.text(skipped.names.joined(separator: L.main_list_separator))).font(.footnote).foregroundStyle(.orange)
                             }
                         }
-                    } header: { Text(LocalizedStringKey(autofillOn ? "On" : "Off")) } footer: {
-                        Text("PassVault asks for your app password or Face ID / Touch ID before every fill.")
+                    } header: { Text(autofillOn ? L.main_on : L.main_off) } footer: {
+                        Text(L.ios_autofill_confirm_note)
                     }
                 case .backupReminder:
                     Section {
                         ForEach(BackupReminder.intervals, id: \.self) { days in
                             choice(backupIntervalLabel(days), selected: model.backupIntervalDays == days) { model.setBackupInterval(days); self.panel = nil }
                         }
-                    } footer: { Text("A reminder appears in the app when a backup is due and something has changed. CSV exports do not count.") }
+                    } footer: { Text(L.ios_backup_reminder_note) }
                 case .generator:
-                    Section { GeneratorOptionsEditor(options: $settings.generator) } footer: { Text("Defaults for newly generated passwords.") }
+                    Section { GeneratorOptionsEditor(options: $settings.generator) } footer: { Text(L.main_generator_defaults) }
                 case .biometrics:
-                    Section("Biometric unlock") {
-                        Button("Enable Face ID / Touch ID") { let value = password; password = ""; model.run({ try $0.enableBiometrics(password: value); return nil }, done: { self.panel = nil }) }.disabled(password.isEmpty)
+                    Section(L.main_biometric_unlock) {
+                        Button(L.main_enable_biometric_unlock) { let value = password; password = ""; model.run({ try $0.enableBiometrics(password: value); return nil }, done: { self.panel = nil }) }.disabled(password.isEmpty)
                     }
                 case .decoy:
                     Section {
                         if model.hasDecoy {
                             // A new password for the decoy, for when it is forgotten; what is in the decoy is kept.
                             if model.canResetDecoy {
-                                PasswordInput(label: "New decoy password", text: $decoyPassword)
-                                PasswordInput(label: "Repeat decoy password", text: $confirmDecoy)
+                                PasswordInput(label: L.decoy_new_password, text: $decoyPassword)
+                                PasswordInput(label: L.decoy_repeat, text: $confirmDecoy)
                                 PasswordMismatch(password: decoyPassword, repeated: confirmDecoy)
-                                if !decoyPassword.isEmpty { Text(LocalizedStringKey(VaultCrypto.passwordProblem(decoyPassword) ?? "Meets the password rules.")).font(.footnote) }
-                                Button("Change decoy password") {
+                                if !decoyPassword.isEmpty { Text(VaultCrypto.passwordProblem(decoyPassword)?.text ?? L.main_password_meets).font(.footnote) }
+                                Button(L.decoy_change_password) {
                                     let current = password, next = decoyPassword; password = ""; decoyPassword = ""; confirmDecoy = ""
                                     model.run({ try $0.resetDecoyPassword(password: current, decoyPassword: next); return nil }, done: {
                                         // The decoy keeps its data key, so its automatic backups would still use the old decoy password: set them up again.
                                         let decoyBackups = AutoBackupSettings(defaults: model.backupPreferences, decoy: true)
                                         if decoyBackups.enabled { decoyBackups.failed(.keyGone) }
-                                        model.show("Decoy password changed.", error: false)
+                                        model.show(L.decoy_password_changed, error: false)
                                     })
                                 }.disabled(password.isEmpty || VaultCrypto.passwordProblem(decoyPassword) != nil || !samePassword(decoyPassword, confirmDecoy))
                             } else {
-                                Text("This decoy vault was set up by an earlier test version, so its password cannot be changed here. Remove it and set it up again.").font(.footnote)
+                                Text(L.decoy_change_unavailable).font(.footnote)
                             }
-                            Button("Remove decoy vault", role: .destructive) { removingDecoy = true }.disabled(password.isEmpty)
+                            Button(L.decoy_remove, role: .destructive) { removingDecoy = true }.disabled(password.isEmpty)
                         } else {
-                            PasswordInput(label: "Decoy password", text: $decoyPassword)
-                            PasswordInput(label: "Repeat decoy password", text: $confirmDecoy)
+                            PasswordInput(label: L.decoy_password, text: $decoyPassword)
+                            PasswordInput(label: L.decoy_repeat, text: $confirmDecoy)
                             PasswordMismatch(password: decoyPassword, repeated: confirmDecoy)
-                            if !decoyPassword.isEmpty { Text(LocalizedStringKey(VaultCrypto.passwordProblem(decoyPassword) ?? "Meets the password rules.")).font(.footnote) }
-                            Button("Set up decoy vault") {
+                            if !decoyPassword.isEmpty { Text(VaultCrypto.passwordProblem(decoyPassword)?.text ?? L.main_password_meets).font(.footnote) }
+                            Button(L.decoy_create) {
                                 let current = password, next = decoyPassword; password = ""; decoyPassword = ""; confirmDecoy = ""
-                                model.run({ try $0.createDecoy(password: current, decoyPassword: next); return nil }, done: { model.hasDecoy = true; model.canResetDecoy = true; model.show("Decoy vault set up. Lock PassVault and unlock with the decoy password to fill it.", error: false) })
+                                model.run({ try $0.createDecoy(password: current, decoyPassword: next); return nil }, done: { model.hasDecoy = true; model.canResetDecoy = true; model.show(L.decoy_created, error: false) })
                             }.disabled(password.isEmpty || VaultCrypto.passwordProblem(decoyPassword) != nil || !samePassword(decoyPassword, confirmDecoy))
                         }
-                    } header: { Text("Decoy vault") } footer: {
-                        Text("A second app password that opens a separate, harmless vault. If someone forces you to unlock PassVault, enter the decoy password: they see only what you put in the decoy vault, and your real entries stay hidden. To fill it, lock PassVault and unlock with the decoy password. This section is not shown inside the decoy vault. Face ID / Touch ID always opens your real vault, so turn it off if you might be made to use it. Someone who knows PassVault well and examines the phone could still tell that a second vault exists.")
+                    } header: { Text(L.decoy_title) } footer: {
+                        Text(L.decoy_body)
                     }
                 case .changePassword:
-                    Section("Change app password") {
-                        PasswordInput(label: "New app password", text: $newPassword)
-                        PasswordInput(label: "Repeat new app password", text: $confirmNew)
+                    Section(L.main_change_app_password) {
+                        PasswordInput(label: L.main_new_app_password, text: $newPassword)
+                        PasswordInput(label: L.main_repeat_new_password, text: $confirmNew)
                         PasswordMismatch(password: newPassword, repeated: confirmNew)
-                        Button("Change password") {
+                        Button(L.main_change) {
                             let current = password, next = newPassword; password = ""; newPassword = ""; confirmNew = ""
                             model.run({ try $0.changePassword(current: current, new: next); return nil }, done: { if model.autoBackups.enabled { model.autoBackups.failed(.keyGone); model.autoBackupRevision += 1 } })
                         }.disabled(password.isEmpty || VaultCrypto.passwordProblem(newPassword) != nil || !samePassword(newPassword, confirmNew))
-                        Text(LocalizedStringKey(model.decoy ? "Existing exported backups keep their original password." : "Existing exported backups keep their original password. Changing it turns off Face ID / Touch ID; enable it again in Settings.")).font(.footnote)
+                        Text(model.decoy ? L.main_existing_backups_keep : L.ios_change_password_note).font(.footnote)
                     }
                 case .send:
                     Section {
-                        Button("Continue") { send() }.disabled(password.isEmpty)
-                    } footer: { Text("No network needed. The old phone shows a moving QR code encrypted with a one-time transfer code. A transfer file works too.") }
+                        Button(L.main_continue_action) { send() }.disabled(password.isEmpty)
+                    } footer: { Text(L.ios_transfer_receive_summary) }
                 case .exportEncrypted, .exportCSV:
                     if choosingDestination {
                         // Buttons in the panel itself: a confirmation dialog over this sheet showed its title without any buttons.
                         Section {
-                            Button("Save to Files", systemImage: "folder") { choosingDestination = false; exporting = true }
-                            Button("Send to a nearby device", systemImage: "square.and.arrow.up") { choosingDestination = false; sendBackup() }
-                        } header: { Text("Save or send this backup?") } footer: {
-                            Text("Send it only to a device you own or trust, with AirDrop. Anyone who gets this file can keep trying to guess your app password.")
+                            Button(L.export_save_file, systemImage: "folder") { choosingDestination = false; exporting = true }
+                            Button(L.ios_send_nearby, systemImage: "square.and.arrow.up") { choosingDestination = false; sendBackup() }
+                        } header: { Text(L.export_choice_title) } footer: {
+                            Text(L.export_send_warning)
                         }
                     } else {
-                    Section("Export") {
+                    Section(L.main_export_action) {
                         if csv {
-                            Text("CSV files expose every password. Keep them out of spreadsheets: cells may contain formulas. Delete your migration copy after checking the import.").font(.footnote).foregroundStyle(.orange)
-                            Toggle("I understand the plaintext export risk", isOn: $csvConsent)
+                            Text(L.ios_csv_import_warning).font(.footnote).foregroundStyle(.orange)
+                            Toggle(L.main_understand_risk, isOn: $csvConsent)
                         } else {
-                            Text("Encrypted exports use your app password. Keep it safe; there is no recovery service.").font(.footnote)
+                            Text(L.ios_export_password_note).font(.footnote)
                         }
-                        Button("Export") { export() }.disabled(password.isEmpty || (csv && !csvConsent))
+                        Button(L.main_export_action) { export() }.disabled(password.isEmpty || (csv && !csvConsent))
                     }
                     }
                 }
             }
             .disabled(model.busy)
-            .overlay { if model.busy { ProgressView("Securing your vault…").padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) } }
-            .navigationTitle(LocalizedStringKey(panel.title)).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { self.panel = nil }.disabled(model.busy).accessibilityIdentifier("settings.panel.done") } }
-                .confirmationDialog("Remove the decoy vault and everything in it? Your real vault is not affected.", isPresented: $removingDecoy, titleVisibility: .visible) {
-                    Button("Remove decoy vault", role: .destructive) { let current = password; password = ""; model.run({ try $0.removeDecoy(password: current); return nil }, done: { model.hasDecoy = false; model.canResetDecoy = false; model.forgetDecoyBackups(); model.show("Decoy vault removed.", error: false) }) }
+            .overlay { if model.busy { ProgressView(L.main_securing).padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) } }
+            .navigationTitle(panel.title).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L.main_done) { self.panel = nil }.disabled(model.busy).accessibilityIdentifier("settings.panel.done") } }
+                .confirmationDialog(L.decoy_remove_body, isPresented: $removingDecoy, titleVisibility: .visible) {
+                    Button(L.decoy_remove, role: .destructive) { let current = password; password = ""; model.run({ try $0.removeDecoy(password: current); return nil }, done: { model.hasDecoy = false; model.canResetDecoy = false; model.forgetDecoyBackups(); model.show(L.decoy_removed, error: false) }) }
                 }
                 .fileExporter(isPresented: $exporting, document: document, contentType: csv ? .commaSeparatedText : .data, defaultFilename: exportFileName(csv ? "csv" : "pvault")) { [exported = document?.exported] result in
                     document = nil
                     switch result {
                     case .failure(let error): model.show(localizedError(error))
                     case .success:
-                        if let exported { model.recordBackup(exported); self.panel = nil; model.show(exported.csv ? "Plaintext CSV exported. Protect or delete this file after migration." : "Encrypted backup exported.", error: false) }
+                        if let exported { model.recordBackup(exported); self.panel = nil; model.show(exported.csv ? L.main_export_csv_done : L.main_export_encrypted_done, error: false) }
                     }
                 }
         }
         .statusBar(model)
         // On the navigation stack, not on the form that carries the export's file exporter: one view with both can present only one.
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in finishAutoSetup(result) }
-        .alert(model.autoBackupNotice?.saved == false ? "Backup not saved" : "Backup saved",
+        .alert(model.autoBackupNotice?.saved == false ? L.auto_backup_failed_title : L.auto_backup_done_title,
                isPresented: Binding(get: { model.autoBackupNotice != nil }, set: { if !$0 { model.autoBackupNotice = nil } }), presenting: model.autoBackupNotice) { _ in
-            Button("OK") { model.autoBackupNotice = nil }
+            Button(L.main_ok) { model.autoBackupNotice = nil }
         } message: { notice in Text(notice.text) }
         .interactiveDismissDisabled(model.busy)
         .presentationDetents(panel.requiresPassword ? [.large] : [.medium, .large])
@@ -986,7 +999,7 @@ struct TransferView: View {
     private func choice(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(LocalizedStringKey(title)).foregroundStyle(Color.aOnSurface)
+                Text(title).foregroundStyle(Color.aOnSurface)
                 Spacer()
                 if selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
             }
@@ -1008,8 +1021,8 @@ struct TransferView: View {
     private func receive() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: receiving = true
-        case .notDetermined: AVCaptureDevice.requestAccess(for: .video) { granted in Task { @MainActor in if granted { receiving = true } else { model.show("Camera access is needed to scan. Allow it in Settings, or use a transfer file.") } } }
-        default: model.show("Camera access is needed to scan. Allow it in Settings, or use a transfer file.")
+        case .notDetermined: AVCaptureDevice.requestAccess(for: .video) { granted in Task { @MainActor in if granted { receiving = true } else { model.show(L.ios_transfer_camera_denied) } } }
+        default: model.show(L.ios_transfer_camera_denied)
         }
     }
     /// Hands a copy of the prepared backup to the trimmed share sheet. It counts as a backup when iOS reports the share completed.
@@ -1022,10 +1035,10 @@ struct TransferView: View {
             DispatchQueue.main.async {
                 BackupShareSheet.present(file) { completed in
                     BackupShare.sweep(in: temporary)
-                    if completed { model.recordBackup(exported); self.panel = nil; model.show("Encrypted backup sent.", error: false) }
+                    if completed { model.recordBackup(exported); self.panel = nil; model.show(L.export_sent_done, error: false) }
                 }
             }
-        } catch { model.show(error.localizedDescription) }
+        } catch { model.show(localizedError(error)) }
     }
     /// Checks the app password (a counted attempt), derives the backup key once, then lets the user pick the folder.
     private func setUpAutoBackup() {
@@ -1057,10 +1070,10 @@ struct TransferView: View {
     private func finishAutoSetup(_ result: Result<URL, Error>) {
         guard let key = pendingAutoKey else { return }
         pendingAutoKey = nil
-        guard model.unlocked, case .success(let folder) = result else { model.show("Automatic backup not set up.", error: false); return }
+        guard model.unlocked, case .success(let folder) = result else { model.show(L.auto_backup_cancelled, error: false); return }
         let access = folder.startAccessingSecurityScopedResource()
         defer { if access { folder.stopAccessingSecurityScopedResource() } }
-        guard let bookmark = try? folder.bookmarkData() else { model.show("This folder cannot be used for automatic backups. Choose another one."); return }
+        guard let bookmark = try? folder.bookmarkData() else { model.show(L.auto_backup_unusable); return }
         model.autoBackups.turnOn(folderBookmark: bookmark, name: folder.lastPathComponent, sealedKey: key)
         model.autoBackupRevision += 1
         // Straight to the automatic backup panel, with Back up now, as on Android.
@@ -1088,7 +1101,7 @@ struct TransferView: View {
 func readPicked(_ url: URL, limit: Int = Records.maxBytes + 64) throws -> Data {
     let access = url.startAccessingSecurityScopedResource()
     defer { if access { url.stopAccessingSecurityScopedResource() } }
-    guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= limit else { throw VaultError.invalid("The file is too large.") }
+    guard (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? Int.max) <= limit else { throw VaultError.invalid(L.main_file_too_large) }
     return try Data(contentsOf: url)
 }
 
@@ -1114,25 +1127,25 @@ struct DecryptImportView: View {
                 Section {
                     // The transfer code is read off another screen, so it is typed in the clear.
                     if transfer { TransferCodeField(code: $password) }
-                    else { PasswordInput(label: keepass ? "Database password" : "File password", text: $password) }
+                    else { PasswordInput(label: keepass ? L.ios_database_password : L.main_backup_password, text: $password) }
                     if keepass {
-                        if keyFile == nil { Button("Choose key file", systemImage: "key") { choosingKey = true } }
-                        else { HStack { Label("Key file chosen", systemImage: "key.fill"); Spacer(); Button("Remove") { keyFile = nil } } }
+                        if keyFile == nil { Button(L.import_keyfile_choose, systemImage: "key") { choosingKey = true } }
+                        else { HStack { Label(L.import_keyfile_chosen, systemImage: "key.fill"); Spacer(); Button(L.import_keyfile_remove) { keyFile = nil } } }
                     }
                 } footer: {
-                    Text(LocalizedStringKey(transfer ? "Enter the transfer code shown on the other phone." : keepass ? "Enter the database password. If it also uses a key file, choose it too. Opening it can take a few seconds."
-                         : keeper ? "Enter the password you chose when exporting this .pkb2 file from Password Keeper." : "Enter the password this backup was exported with."))
+                    Text(transfer ? L.transfer_import_body : keepass ? L.import_kdbx_body
+                         : keeper ? L.main_keeper_backup_body : L.main_encrypted_backup_body)
                 }
-                if !error.isEmpty { Text(LocalizedStringKey(error)).foregroundStyle(.red).font(.footnote) }
-                if working { ProgressView("Decrypting…") }
+                if !error.isEmpty { Text(error).foregroundStyle(.red).font(.footnote) }
+                if working { ProgressView(L.files_decrypting) }
             }
-            .navigationTitle(LocalizedStringKey(transfer ? "Transfer from another phone" : keepass ? "KeePass database" : keeper ? "Password Keeper backup" : "Encrypted backup")).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(transfer ? L.transfer_import_title : keepass ? L.import_kdbx_title : keeper ? L.main_keeper_backup_title : L.main_encrypted_backup_title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Decrypt") { decrypt() }.disabled(working || (password.isEmpty && !keepass)) }
+                ToolbarItem(placement: .cancellationAction) { Button(L.main_cancel) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L.main_decrypt) { decrypt() }.disabled(working || (password.isEmpty && !keepass)) }
             }
             .fileImporter(isPresented: $choosingKey, allowedContentTypes: [.item]) { result in
-                do { keyFile = try readPicked(result.get(), limit: 1024 * 1024) } catch { self.error = error.localizedDescription }
+                do { keyFile = try readPicked(result.get(), limit: 1024 * 1024) } catch { self.error = localizedError(error) }
             }
         }
     }
@@ -1148,11 +1161,11 @@ struct DecryptImportView: View {
                     return try VaultCrypto.importBackup(data, password: pass)
                 }.value
                 working = false
-                if records.isEmpty { error = "The file contains no records." } else { done(records) }
+                if records.isEmpty { error = L.main_file_no_records } else { done(records) }
             } catch {
                 working = false
                 // A wrong password and a damaged file look the same to the decryption, as on Android.
-                if case VaultError.authentication? = error as? VaultError { self.error = localized("Incorrect password or damaged backup file.") } else { self.error = localizedError(error) }
+                if case VaultError.authentication? = error as? VaultError { self.error = L.main_bad_password_or_backup } else { self.error = localizedError(error) }
             }
         }
     }
@@ -1170,10 +1183,10 @@ func exportFileName(_ fileExtension: String) -> String {
 struct GeneratorOptionsEditor: View {
     @Binding var options: GeneratorOptions
     var body: some View {
-        Stepper("Length: \(options.length)", value: $options.length, in: GeneratorOptions.minLength...GeneratorOptions.maxLength)
-        Toggle("Letters", isOn: toggle(\.letters))
-        Toggle("Numbers", isOn: toggle(\.numbers))
-        Toggle("Symbols", isOn: toggle(\.symbols))
+        Stepper(L.seed_gen_length(options.length), value: $options.length, in: GeneratorOptions.minLength...GeneratorOptions.maxLength)
+        Toggle(L.seed_gen_letters, isOn: toggle(\.letters))
+        Toggle(L.seed_gen_numbers, isOn: toggle(\.numbers))
+        Toggle(L.seed_gen_symbols, isOn: toggle(\.symbols))
     }
     private func toggle(_ key: WritableKeyPath<GeneratorOptions, Bool>) -> Binding<Bool> {
         Binding(get: { options[keyPath: key] }, set: { on in

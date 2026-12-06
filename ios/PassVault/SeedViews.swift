@@ -33,7 +33,7 @@ private struct SeedInput: UIViewRepresentable {
         if view.text != text { view.text = text }
         if view.isSecureTextEntry != secure { view.isSecureTextEntry = secure }
         view.textColor = .label
-        view.accessibilityLabel = localized(title)
+        view.accessibilityLabel = title
     }
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: SeedTextView, context: Context) -> CGSize? {
         // Take the whole width offered, not just the text's: an empty field would otherwise be zero wide and impossible to tap.
@@ -76,8 +76,8 @@ struct SeedWarning: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
             VStack(alignment: .leading, spacing: 2) {
-                Text("High risk").font(.subheadline.weight(.bold))
-                Text("Anyone with these words controls the wallet and all of its funds. A phone is not a hardware wallet. Don't store seed phrases here for wallets holding significant funds; keep those offline.").font(.subheadline)
+                Text(L.seed_high_risk_title).font(.subheadline.weight(.bold))
+                Text(L.seed_high_risk_body).font(.subheadline)
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -103,8 +103,8 @@ struct SeedDetail: View {
         NavigationStack {
             if let record {
                 let problem = Bip39.problem(record.seedWords)
-                let chip = record.privateKey.map { localizedFormat("Private key · %@", localized(WalletPrivateKey.format($0))) }
-                    ?? (problem == nil ? localizedFormat("BIP-39 · %lld words", record.seedWords.count) : localized("Not a valid BIP-39 phrase"))
+                let chip = record.privateKey.map { L.seed_chip_private_key(WalletPrivateKey.format($0).text) }
+                    ?? (problem == nil ? L.seed_chip_bip39(record.seedWords.count) : L.seed_chip_invalid)
                 ScrollView {
                     VStack(spacing: 16) {
                         VStack(spacing: 0) {
@@ -117,17 +117,17 @@ struct SeedDetail: View {
                         SurfaceCard {
                             VStack(alignment: .leading, spacing: 12) {
                                 HStack {
-                                    Text(LocalizedStringKey(record.privateKey == nil ? seedPhraseLabel : privateKeyLabel)).font(.subheadline.weight(.semibold))
+                                    Text(displayFieldLabel(record.privateKey == nil ? seedPhraseLabel : privateKeyLabel)).font(.subheadline.weight(.semibold))
                                     Spacer()
                                     Button { shown.toggle() } label: {
-                                        Label(LocalizedStringKey(shown ? "Hide" : record.privateKey == nil ? "Show words" : "Show key"), systemImage: shown ? "eye.slash" : "eye").font(.subheadline)
+                                        Label(shown ? L.main_hide : record.privateKey == nil ? L.seed_show_words : L.seed_show_key, systemImage: shown ? "eye.slash" : "eye").font(.subheadline)
                                     }.buttonStyle(.bordered).buttonBorderShape(.capsule)
                                 }
                                 if shown {
                                     if let key = record.privateKey { Text(verbatim: key).font(.body.monospaced()).textSelection(.disabled) }
                                     else { SeedWordGrid(words: record.seedWords) }
                                 } else {
-                                    Text(LocalizedStringKey(record.privateKey == nil ? "Hidden. Make sure no one can see your screen before showing the words." : "Hidden. Make sure no one can see your screen before showing the key."))
+                                    Text(record.privateKey == nil ? L.seed_hidden_words : L.seed_hidden_key)
                                         .font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                                 }
                             }
@@ -137,11 +137,11 @@ struct SeedDetail: View {
                                 HStack(spacing: 0) {
                                     IconBadge(symbol: "key.horizontal")
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("BIP-39 passphrase").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                                        Text(L.app_label_passphrase).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
                                         Text(verbatim: passphraseShown ? passphrase : "••••••••••").font(passphraseShown ? .body.monospaced() : .body).textSelection(.disabled)
                                     }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
                                     Button { passphraseShown.toggle() } label: { Image(systemName: passphraseShown ? "eye.slash" : "eye").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                                        .buttonStyle(.plain).accessibilityLabel(passphraseShown ? "Hide" : "Reveal")
+                                        .buttonStyle(.plain).accessibilityLabel(passphraseShown ? L.main_hide : L.main_reveal)
                                 }.padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 12)
                             }
                         }
@@ -149,18 +149,18 @@ struct SeedDetail: View {
                             SurfaceCard {
                                 HStack(alignment: .top, spacing: 16) {
                                     IconBadge(symbol: "note.text")
-                                    VStack(alignment: .leading, spacing: 2) { Text("Notes").font(.caption).foregroundStyle(Color.aOnSurfaceVariant); Text(verbatim: notes) }
+                                    VStack(alignment: .leading, spacing: 2) { Text(L.app_label_notes).font(.caption).foregroundStyle(Color.aOnSurfaceVariant); Text(verbatim: notes) }
                                 }
                             }
                         }
-                        Text("Seed phrases and private keys are never copied to the clipboard and are left out of CSV exports; only encrypted backups include them.")
+                        Text(L.seed_never_copied)
                             .font(.caption).foregroundStyle(Color.aOnSurfaceVariant).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     }.padding(.horizontal, 16).padding(.bottom, 32)
                 }
                 .background(Color.aBackground)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { Button { close() } label: { Image(systemName: hooks?.inPane == true ? "xmark" : "chevron.left") }.accessibilityLabel(Text(LocalizedStringKey(hooks?.inPane == true ? "Close" : "Back"))) }
+                    ToolbarItem(placement: .topBarLeading) { Button { close() } label: { Image(systemName: hooks?.inPane == true ? "xmark" : "chevron.left") }.accessibilityLabel(Text(hooks?.inPane == true ? L.main_close : L.main_back)) }
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         Button {
                             var updated = model.records
@@ -168,11 +168,11 @@ struct SeedDetail: View {
                             let snapshot = updated
                             model.run { try $0.save(snapshot); return snapshot }
                         } label: { Image(systemName: record.favorite ? "star.fill" : "star").foregroundStyle(record.favorite ? Color.favoriteStar : Color.primary) }
-                            .accessibilityLabel(record.favorite ? "Remove from favorites" : "Add to favorites")
-                        Button { shown = false; passphraseShown = false; if let hooks { hooks.edit(record) } else { editing = true } } label: { Image(systemName: "pencil") }.accessibilityLabel("Edit")
+                            .accessibilityLabel(record.favorite ? L.main_remove_favorite : L.main_add_favorite)
+                        Button { shown = false; passphraseShown = false; if let hooks { hooks.edit(record) } else { editing = true } } label: { Image(systemName: "pencil") }.accessibilityLabel(L.main_edit)
                         Menu {
-                            Button(role: .destructive) { deleting = true } label: { Label(LocalizedStringKey(record.privateKey == nil ? "Delete seed phrase" : "Delete private key"), systemImage: "trash") }
-                        } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More")
+                            Button(role: .destructive) { deleting = true } label: { Label(record.privateKey == nil ? L.seed_delete_menu : L.ios_delete_private_key, systemImage: "trash") }
+                        } label: { Image(systemName: "ellipsis") }.accessibilityLabel(L.main_more)
                     }
                 }
                 .sheet(isPresented: $editing) { SeedEditor(initial: record, isNew: false) }
@@ -184,13 +184,13 @@ struct SeedDetail: View {
                     if hooks.editorItem.wrappedValue != nil { try? await Task.sleep(for: .milliseconds(500)) }
                     canPresentEditor = true
                 }
-                .alert(LocalizedStringKey(record.privateKey == nil ? "Delete this seed phrase?" : "Delete this private key?"), isPresented: $deleting) {
-                    Button("Delete", role: .destructive) {
+                .alert(record.privateKey == nil ? L.seed_delete_phrase_title : L.seed_delete_key_title, isPresented: $deleting) {
+                    Button(L.main_delete, role: .destructive) {
                         let updated = model.records.filter { $0.id != recordID }
                         model.run({ try $0.save(updated); return updated }, done: { close() })
                     }
-                    Button("Cancel", role: .cancel) {}
-                } message: { Text("Without another backup, this wallet cannot be recovered.") }
+                    Button(L.main_cancel, role: .cancel) {}
+                } message: { Text(L.ios_wallet_unrecoverable) }
             }
         }
     }
@@ -241,11 +241,11 @@ struct SeedEditorForm: View {
         return candidates == [prefix] ? [] : candidates
     }
     private var problem: String? {
-        if mode == "key" { return WalletPrivateKey.problem(key).map(localized) }
-        if !Bip39.wordCounts.contains(words.count) { return localizedFormat("Enter 12 or 24 words (%lld so far).", words.count) }
+        if mode == "key" { return WalletPrivateKey.problem(key)?.text }
+        if !Bip39.wordCounts.contains(words.count) { return L.seed_err_word_count(words.count) }
         let unknown = Bip39.unknownWords(words)
-        if !unknown.isEmpty { return localizedFormat("Not BIP-39 words: %@", unknown.joined(separator: ", ")) }
-        return Bip39.problem(words).map(localized)
+        if !unknown.isEmpty { return L.seed_err_unknown(unknown.joined(separator: ", ")) }
+        return Bip39.problem(words)?.text
     }
     /// The word being typed: the text after the last space, while the cursor is at the end.
     private var partial: String {
@@ -269,50 +269,50 @@ struct SeedEditorForm: View {
     }
     private func eye(_ on: Bool, toggle: @escaping () -> Void) -> some View {
         Button(action: toggle) { Image(systemName: on ? "eye.slash" : "eye").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 36, height: 36).contentShape(Rectangle()) }
-            .buttonStyle(.plain).accessibilityLabel(on ? "Hide" : "Reveal")
+            .buttonStyle(.plain).accessibilityLabel(on ? L.main_hide : L.main_reveal)
     }
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
                     SeedWarning()
-                    outlined(localized("Wallet name"), icon: "wallet.bifold", filled: !name.isEmpty) { SeedInput(title: "Wallet name", text: $draft.form.name) }
-                    Picker("Mode", selection: $draft.form.mode) {
-                        Text("Generate").tag("generate"); Text("Enter words").tag("enter"); Text("Private key").tag("key")
+                    outlined(L.seed_wallet_name, icon: "wallet.bifold", filled: !name.isEmpty) { SeedInput(title: L.seed_wallet_name, text: $draft.form.name) }
+                    Picker(L.ios_seed_mode, selection: $draft.form.mode) {
+                        Text(L.seed_mode_generate).tag("generate"); Text(L.seed_mode_enter).tag("enter"); Text(L.main_private_key).tag("key")
                     }.pickerStyle(.segmented)
                     if mode == "key" {
                         VStack(alignment: .leading, spacing: 4) {
-                            outlined(localized("Private key"), filled: !key.isEmpty) {
-                                HStack { SeedInput(title: "Private key", text: $draft.form.key, secure: !keyShown).frame(maxWidth: .infinity); eye(keyShown) { keyShown.toggle() } }
+                            outlined(L.main_private_key, filled: !key.isEmpty) {
+                                HStack { SeedInput(title: L.main_private_key, text: $draft.form.key, secure: !keyShown).frame(maxWidth: .infinity); eye(keyShown) { keyShown.toggle() } }
                             }
-                            Text(LocalizedStringKey(key.isEmpty ? "Hex, WIF or another single-string key" : problem ?? WalletPrivateKey.format(key))).font(.caption)
+                            Text(key.isEmpty ? L.seed_key_hint : problem ?? WalletPrivateKey.format(key).text).font(.caption)
                                 .foregroundStyle(!key.isEmpty && problem != nil ? Color.red : Color.secondary).padding(.horizontal, 12)
                         }
                     } else if mode == "generate" {
                         SurfaceCard {
                             VStack(spacing: 12) {
                                 HStack {
-                                    Picker("Word count", selection: $draft.form.count) { ForEach(Bip39.wordCounts, id: \.self) { Text("\($0) words").tag($0) } }.pickerStyle(.segmented)
+                                    Picker(L.ios_word_count, selection: $draft.form.count) { ForEach(Bip39.wordCounts, id: \.self) { Text(L.main_word_count($0)).tag($0) } }.pickerStyle(.segmented)
                                     Button { generate() } label: { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44).contentShape(Rectangle()) }
-                                        .buttonStyle(.plain).accessibilityLabel("Generate another phrase")
+                                        .buttonStyle(.plain).accessibilityLabel(L.seed_generate_another_phrase)
                                 }
                                 SeedWordGrid(words: generated)
                                 Button { acknowledged.toggle() } label: {
                                     HStack(spacing: 10) {
                                         Image(systemName: acknowledged ? "checkmark.square.fill" : "square").foregroundStyle(acknowledged ? Color.accentColor : Color.secondary)
-                                        Text("I wrote these words down offline, in order.").font(.subheadline).foregroundStyle(Color.aOnSurface).multilineTextAlignment(.leading)
+                                        Text(L.seed_confirm_written).font(.subheadline).foregroundStyle(Color.aOnSurface).multilineTextAlignment(.leading)
                                         Spacer(minLength: 0)
                                     }.contentShape(Rectangle())
                                 }.buttonStyle(.plain)
-                                if !generationError.isEmpty { Text(LocalizedStringKey(generationError)).font(.footnote).foregroundStyle(.red) }
+                                if !generationError.isEmpty { Text(generationError).font(.footnote).foregroundStyle(.red) }
                             }
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
-                            outlined(localized("Seed words, separated by spaces"), filled: !typed.isEmpty) {
-                                SeedInput(title: "Seed words, separated by spaces", text: $draft.form.typed, cursorChanged: { cursorAtEnd = $0 }).frame(minHeight: 72)
+                            outlined(L.seed_words_field, filled: !typed.isEmpty) {
+                                SeedInput(title: L.seed_words_field, text: $draft.form.typed, cursorChanged: { cursorAtEnd = $0 }).frame(minHeight: 72)
                             }
-                            Text(words.isEmpty ? localized("12 or 24 words") : problem ?? localizedFormat("Valid BIP-39 phrase · %lld words", words.count)).font(.caption)
+                            Text(words.isEmpty ? L.seed_words_hint : problem ?? L.seed_valid_phrase(words.count)).font(.caption)
                                 .foregroundStyle(words.isEmpty ? Color.secondary : problem == nil ? Color.green : words.count == 12 || words.count == 24 ? Color.red : Color.secondary).padding(.horizontal, 12)
                             if !suggestions.isEmpty, let prefix = Bip39.split(typed).last {
                                 ScrollView(.horizontal, showsIndicators: false) {
@@ -326,34 +326,34 @@ struct SeedEditorForm: View {
                                     }
                                 }
                             } else if !partial.isEmpty && !Bip39.unknownWords([partial]).isEmpty {
-                                Text(localizedFormat("No BIP-39 word starts with “%@”.", partial)).font(.caption).foregroundStyle(.red)
+                                Text(L.seed_no_word(partial)).font(.caption).foregroundStyle(.red)
                             }
                         }
                     }
                     if mode != "key" {
                         VStack(alignment: .leading, spacing: 4) {
-                            outlined(localized("BIP-39 passphrase (optional)"), filled: !passphrase.isEmpty) {
-                                HStack { SeedInput(title: "BIP-39 passphrase (optional)", text: $draft.form.passphrase, secure: !passphraseShown).frame(maxWidth: .infinity); eye(passphraseShown) { passphraseShown.toggle() } }
+                            outlined(L.seed_passphrase_label, filled: !passphrase.isEmpty) {
+                                HStack { SeedInput(title: L.seed_passphrase_label, text: $draft.form.passphrase, secure: !passphraseShown).frame(maxWidth: .infinity); eye(passphraseShown) { passphraseShown.toggle() } }
                             }
                             // A new wallet is a good moment to add one: it protects the funds even if the words leak.
-                            Text(LocalizedStringKey(mode == "generate"
-                                ? "Recommended for a new wallet: a passphrase (the “25th word”) keeps the funds safe even if these words leak. Enter the same passphrase in your wallet app and write it down separately: without it, the funds can't be recovered."
-                                : "The optional “25th word”. Leave empty if your wallet doesn't use one."))
+                            Text(mode == "generate"
+                                ? L.seed_passphrase_recommend
+                                : L.seed_passphrase_hint)
                                 .font(.caption).foregroundStyle(Color.aOnSurfaceVariant).padding(.horizontal, 12)
                         }
                     }
-                    outlined(localized("Notes (optional)"), filled: !notes.isEmpty) { SeedInput(title: "Notes (optional)", text: $draft.form.notes).frame(minHeight: 44) }
+                    outlined(L.seed_notes_optional, filled: !notes.isEmpty) { SeedInput(title: L.seed_notes_optional, text: $draft.form.notes).frame(minHeight: 44) }
                 }.padding(.horizontal, 16).padding(.bottom, 32)
             }
             .background(Color.aBackground)
-            .navigationTitle(LocalizedStringKey(mode == "key" ? (isNew ? "New private key" : "Edit private key") : isNew ? "New seed phrase" : "Edit seed phrase"))
+            .navigationTitle(mode == "key" ? (isNew ? L.seed_title_new_key : L.seed_title_edit_key) : isNew ? L.main_new_seed_phrase : L.seed_title_edit_phrase)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button { close(nil) } label: { Image(systemName: "xmark") }.accessibilityLabel("Discard changes") }
+                ToolbarItem(placement: .cancellationAction) { Button { close(nil) } label: { Image(systemName: "xmark") }.accessibilityLabel(L.main_discard_changes) }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { favorite.toggle() } label: { Image(systemName: favorite ? "star.fill" : "star").foregroundStyle(favorite ? Color.favoriteStar : Color.primary) }
-                        .accessibilityLabel(favorite ? "Remove from favorites" : "Add to favorites")
-                    Button("Save") { save() }.fontWeight(.semibold)
+                        .accessibilityLabel(favorite ? L.main_remove_favorite : L.main_add_favorite)
+                    Button(L.main_save) { save() }.fontWeight(.semibold)
                         .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || problem != nil || !acknowledged || model.busy)
                 }
             }
@@ -370,7 +370,7 @@ struct SeedEditorForm: View {
     private func generate() {
         acknowledged = false
         do { generated = try Bip39.generate(count); generationError = "" }
-        catch { generated = []; generationError = error.localizedDescription }
+        catch { generated = []; generationError = localizedError(error) }
     }
     private func save() {
         do {
@@ -381,7 +381,7 @@ struct SeedEditorForm: View {
             let snapshot = updated
             let saved = record.id
             model.run({ try $0.save(snapshot); return snapshot }, done: { close(saved) })
-        } catch { generationError = error.localizedDescription }
+        } catch { generationError = localizedError(error) }
     }
     private func close(_ saved: String?) { if let done { done(saved) } else { dismiss() } }
 }

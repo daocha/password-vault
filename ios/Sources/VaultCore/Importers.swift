@@ -89,7 +89,7 @@ public enum Importers {
         let start = text.drop(while: \.isWhitespace)
         if start.hasPrefix("{") { return try BitwardenJson.importRecords(text) }
         if start.hasPrefix("<") {
-            guard start.prefix(4096).contains("<KeePassFile") else { throw VaultError.invalid("Unrecognised XML file. PassVault reads KeePass XML exports.") }
+            guard start.prefix(4096).contains("<KeePassFile") else { throw ImportProblem.xml }
             return try KeePassXml.records(MiniXml.parse(data), stream: nil)
         }
         return try GenericCsv.importRecords(text)
@@ -116,18 +116,18 @@ enum GenericCsv {
     ]
     static func importRecords(_ text: String) throws -> [VaultRecord] {
         let rows = try VaultCSV.parse(text)
-        guard let header = rows.first else { throw VaultError.invalid("The file is empty.") }
+        guard let header = rows.first else { throw ImportProblem.empty }
         let keys = header.map(key)
         if ["name", "username", "password"].allSatisfy(header.contains) && (header.contains("extra") || header.contains("grouping") || header.contains("vaultFields")) { return try VaultCSV.importRecords(text) }
-        guard Set(header).count == header.count else { throw VaultError.invalid("The CSV has duplicate column names.") }
+        guard Set(header).count == header.count else { throw ImportProblem.csvDuplicate }
         var index = [String: Int]()
         for (name, synonyms) in columns { if let i = synonyms.lazy.compactMap({ keys.firstIndex(of: $0) }).first { index[name] = i } }
         guard index["password"] != nil || index["username"] != nil || index["notes"] != nil, index["name"] != nil || index["url"] != nil else {
-            throw VaultError.invalid("Unrecognised CSV. PassVault reads exports with name or URL columns and username, password or notes columns.")
+            throw ImportProblem.csv
         }
         let used = Set(index.values)
         let data = rows.dropFirst().filter { $0 != [""] }
-        guard data.allSatisfy({ $0.count == header.count }) else { throw VaultError.invalid("A CSV row has the wrong number of columns.") }
+        guard data.allSatisfy({ $0.count == header.count }) else { throw ImportProblem.csvColumns }
         // KeePassXC writes every group path from the database's root group ("Root/Email"); only its exports lose that first segment.
         let groups = data.map { row in index["group"].map { row[$0].trimmingCharacters(in: .whitespaces) } ?? "" }
         let nonEmpty = groups.filter { !$0.isEmpty }, firsts = Set(nonEmpty.map { String($0.split(separator: "/", omittingEmptySubsequences: false)[0]) })
@@ -167,9 +167,9 @@ enum BitwardenJson {
         switch o[k] { case let s as String: return s; case let n as NSNumber: return n.stringValue; default: return "" }
     }
     static func importRecords(_ text: String) throws -> [VaultRecord] {
-        let unrecognised = VaultError.invalid("Unrecognised JSON file. PassVault reads Bitwarden JSON exports.")
+        let unrecognised = ImportProblem.json
         guard let root = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { throw unrecognised }
-        if root["encrypted"] as? Bool == true { throw VaultError.invalid("This Bitwarden export is encrypted. Export again choosing \"JSON\" (not \"JSON (Encrypted)\").") }
+        if root["encrypted"] as? Bool == true { throw ImportProblem.bitwardenEncrypted }
         guard let items = root["items"] as? [[String: Any]] else { throw unrecognised }
         var folders = [String: String]()
         for f in root["folders"] as? [[String: Any]] ?? [] { folders[str(f, "id")] = str(f, "name") }
@@ -214,7 +214,7 @@ enum BitwardenJson {
 enum OnePux {
     static func importRecords(_ zip: Data) throws -> [VaultRecord] {
         guard let data = try ZipReader.entry(Array(zip), name: "export.data"), let root = (try? JSONSerialization.jsonObject(with: Data(data))) as? [String: Any] else {
-            throw VaultError.invalid("Unrecognised zip file. PassVault reads 1Password .1pux exports.")
+            throw ImportProblem.zip
         }
         let vaults = (root["accounts"] as? [[String: Any]] ?? []).flatMap { $0["vaults"] as? [[String: Any]] ?? [] }
         var out = [VaultRecord]()
@@ -284,19 +284,16 @@ enum OnePux {
 /// directory, a local header (or data descriptor) that agrees with the directory, the size limit, a DEFLATE stream that
 /// fills exactly its compressed size, the decompressed size and the CRC.
 enum ZipReader {
-    static let damagedMessage = "The zip file is damaged."
-    static let tooLargeMessage = "The export is too large."
-    static let unsupportedMessage = "The zip file uses a compression PassVault does not support."
     static func entry(_ z: [UInt8], name: String) throws -> [UInt8]? {
         func u16(_ o: Int) -> Int { Int(z[o]) | Int(z[o + 1]) << 8 }
         func u32(_ o: Int) -> Int { u16(o) | u16(o + 2) << 16 }
-        func valid(_ condition: Bool) throws { guard condition else { throw VaultError.invalid(damagedMessage) } }
+        func valid(_ condition: Bool) throws { guard condition else { throw ImportProblem.zipDamaged } }
         try valid(z.count >= 22)
         // End of central directory, possibly followed by a comment of up to 64 KiB. The comment length must reach the end
         // of the file, so a signature inside the comment cannot be mistaken for the record itself.
         guard let end = stride(from: z.count - 22, through: max(0, z.count - 22 - 65535), by: -1).first(where: {
             u32($0) == 0x06054B50 && $0 + 22 + u16($0 + 20) == z.count
-        }) else { throw VaultError.invalid(damagedMessage) }
+        }) else { throw ImportProblem.zipDamaged }
         try valid(u16(end + 4) == 0 && u16(end + 6) == 0 && u16(end + 8) == u16(end + 10))
         let directory = u32(end + 16), directoryEnd = directory + u32(end + 12)
         try valid(directory <= end && directoryEnd <= end)
@@ -311,8 +308,8 @@ enum ZipReader {
             guard entryName == name else { continue }
             let flags = u16(pos + 8), method = u16(pos + 10), crc = u32(pos + 16), compressed = u32(pos + 20), size = u32(pos + 24), local = u32(pos + 42)
             try valid(u16(pos + 34) == 0 && local + 30 <= directory)
-            guard flags & 1 == 0, method == 0 || method == 8 else { throw VaultError.invalid(unsupportedMessage) }
-            guard size <= Records.maxBytes else { throw VaultError.invalid(tooLargeMessage) }
+            guard flags & 1 == 0, method == 0 || method == 8 else { throw ImportProblem.zipCompression }
+            guard size <= Records.maxBytes else { throw ImportProblem.zipTooLarge }
             try valid(u32(local) == 0x04034B50)
             let localNameLength = u16(local + 26)
             let start = local + 30 + localNameLength + u16(local + 28)
@@ -340,7 +337,7 @@ enum ZipReader {
     /// the stream must fill exactly the entry's compressed size, as Android's Inflater requires. Output is bounded.
     static func inflate(_ input: [UInt8]) throws -> [UInt8] {
         var stream = z_stream()
-        guard inflateInit2_(&stream, -15, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { throw VaultError.invalid(damagedMessage) }
+        guard inflateInit2_(&stream, -15, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { throw ImportProblem.zipDamaged }
         defer { inflateEnd(&stream) }
         var source = input, out = [UInt8](), buffer = [UInt8](repeating: 0, count: 65536)
         return try source.withUnsafeMutableBufferPointer { src in
@@ -351,13 +348,13 @@ enum ZipReader {
                     return zlib.inflate(&stream, Z_NO_FLUSH)
                 }
                 out += buffer.prefix(buffer.count - Int(stream.avail_out))
-                guard out.count <= Records.maxBytes else { throw VaultError.invalid(tooLargeMessage) }
+                guard out.count <= Records.maxBytes else { throw ImportProblem.zipTooLarge }
                 if status == Z_STREAM_END {
-                    guard stream.avail_in == 0 else { throw VaultError.invalid(damagedMessage) }
+                    guard stream.avail_in == 0 else { throw ImportProblem.zipDamaged }
                     return out
                 }
                 // Z_BUF_ERROR: the input ran out before the stream ended.
-                guard status == Z_OK else { throw VaultError.invalid(damagedMessage) }
+                guard status == Z_OK else { throw ImportProblem.zipDamaged }
             }
         }
     }

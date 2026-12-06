@@ -46,7 +46,18 @@ class MainActivityLanguageInstrumentedTest {
                 set(it, "Unlocked", Boolean::class.javaPrimitiveType!!, true)
             }
             val system = app.getString(R.string.main_settings)
-            for ((tag, expected) in listOf("zh-Hans" to "设置", "zh-Hant" to "設定", "" to system)) {
+            val settingsTitles = listOf(
+                "zh-Hans" to "设置",
+                "zh-Hant" to "設定",
+                "ja" to "設定",
+                "ko" to "설정",
+                "th" to "การตั้งค่า",
+                "fr" to "Paramètres",
+                "es" to "Configuración",
+                "de" to "Einstellungen",
+                "" to system,
+            )
+            for ((tag, expected) in settingsTitles) {
                 instrumentation.runOnMainSync {
                     set(activity, "Language", String::class.java, tag)
                     settings.edit().putString("language", tag).commit()
@@ -55,6 +66,12 @@ class MainActivityLanguageInstrumentedTest {
                 instrumentation.waitForIdleSync()
                 assertEquals("'$tag' reaches getString", expected, activity.getString(R.string.main_settings))
                 assertEquals("'$tag' reaches resources", expected, activity.resources.getString(R.string.main_settings))
+                // Code outside composables formats dates with this locale: they must come out in the app's language, not the system's.
+                val locale = activity.resources.configuration.locales[0]
+                val day = java.time.LocalDate.of(2026, 12, 6)
+                val wanted = if (tag.isEmpty()) app.resources.configuration.locales[0] else java.util.Locale.forLanguageTag(tag)
+                assertEquals("'$tag' reaches the date locale", wanted.language, locale.language)
+                assertEquals("'$tag' formats dates", formatDate(day, wanted), formatDate(day, locale))
                 running.onActivity {
                     assertSame("The activity must not be recreated", activity, it)
                     assertEquals("The vault must stay unlocked", true, get(it, "Unlocked"))

@@ -6,12 +6,17 @@ import VaultCore
 enum AutofillSettings {
     static var preferences: AppearancePreferences { AppearancePreferences(defaults: SharedVault.preferences ?? .standard) }
 }
-/// The extension's text in the language chosen in PassVault. `PasswordInput` uses it too.
-@MainActor func localized(_ key: String) -> String {
-    AutofillSettings.preferences.language.bundle().localizedString(forKey: key, value: nil, table: nil)
+/// The text of message `id` in the language chosen in PassVault, from the extension's own table. Call it through `L` (L10n.swift);
+/// the files the extension shares with the app use it too.
+func localized(_ id: String) -> String {
+    AutofillSettings.preferences.language.bundle().localizedString(forKey: id, value: nil, table: nil)
 }
-@MainActor func localizedFormat(_ key: String, _ arguments: CVarArg...) -> String {
-    String(format: localized(key), locale: AutofillSettings.preferences.language.locale, arguments: arguments)
+func localizedFormat(_ id: String, _ arguments: CVarArg...) -> String {
+    String(format: localized(id), locale: AutofillSettings.preferences.language.locale, arguments: arguments)
+}
+
+extension KeychainStorage.NotShared: LocalizedMessage {
+    var text: String { L.ios_autofill_open_app_first }
 }
 
 /// One AutoFill request: open the shared vault, unlock it, list the logins for the site first, fill the one the user confirms.
@@ -31,7 +36,7 @@ enum AutofillSettings {
     /// The sites iOS named for this request, as hosts.
     private(set) var sites = [String]()
     /// The site shown to the user: the first one iOS named.
-    var target: String { sites.first ?? localized("this app") }
+    var target: String { sites.first ?? L.ios_autofill_this_app }
     var finish: (ASPasswordCredential?) -> Void = { _ in }
     private var engine: VaultEngine?
     /// Bumped by every new request and every close, so work that finishes afterwards is dropped (and its vault locked).
@@ -50,7 +55,7 @@ enum AutofillSettings {
         sites = AutofillMatch.sites(identifiers); message = ""; stage = .loading; biometricPrompted = false
         Task {
             do {
-                let reason = { AutofillSettings.preferences.language.bundle().localizedString(forKey: "Unlock your password vault", value: nil, table: nil) }
+                let reason = { L.main_unlock_passvault }
                 let opened = try await work { () -> (VaultEngine, erased: Bool, exists: Bool, attempts: Int, biometric: Bool) in
                     // Half the memory of the app's unlock: iOS stops an extension that uses much more.
                     let engine = VaultEngine(storage: try KeychainStorage(role: .autofill, reason: reason), sequentialKeys: true)
@@ -59,14 +64,14 @@ enum AutofillSettings {
                 }
                 guard current == generation else { return }
                 engine = opened.0
-                if opened.erased { AutofillIdentitySync.clear(); stage = .unavailable(localized(VaultError.erased.localizedDescription)) }
-                else if !opened.exists { stage = .unavailable(localized("Create your vault in PassVault first.")) }
+                if opened.erased { AutofillIdentitySync.clear(); stage = .unavailable(localizedError(VaultError.erased)) }
+                else if !opened.exists { stage = .unavailable(L.ios_autofill_no_vault) }
                 else {
                     attempts = opened.attempts; biometricEnabled = opened.biometric; stage = .locked
                     if biometricEnabled { biometricPrompted = true; unlockWithBiometrics() }
                 }
             } catch {
-                if current == generation { stage = .unavailable(localized(error.localizedDescription)) }
+                if current == generation { stage = .unavailable(localizedError(error)) }
             }
         }
     }
@@ -92,12 +97,12 @@ enum AutofillSettings {
                 guard current == generation else { return }
                 let (left, erased) = status ?? (0, false)
                 attempts = left
-                if erased { AutofillIdentitySync.clear(); stage = .unavailable(localized(VaultError.erased.localizedDescription)); return }
+                if erased { AutofillIdentitySync.clear(); stage = .unavailable(localizedError(VaultError.erased)); return }
                 // Face ID or Touch ID cancelled, to type the password instead: nothing to report, as in the app and on Android.
                 if case VaultError.cancelled? = error as? VaultError { return }
                 // As in the app: a wrong password says how many attempts are left before the vault is erased.
-                if case VaultError.authentication? = error as? VaultError { message = localizedFormat("Incorrect password. %lld attempts left before this vault is erased.", left) }
-                else { message = localized(error.localizedDescription) }
+                if case VaultError.authentication? = error as? VaultError { message = L.main_incorrect_password(left) }
+                else { message = localizedError(error) }
             }
         }
     }

@@ -42,40 +42,40 @@ final class ZipReaderTests: XCTestCase {
         XCTAssertEqual(try ZipReader.entry(zip, name: "export.data")?.count, 1475)
         // A comment length that does not reach the end of the file leaves no valid end record.
         zip[at + 20] = UInt8(comment.count - 1)
-        assertRefused(zip, ZipReader.damagedMessage)
+        assertRefused(zip, ImportProblem.zipDamaged.errorDescription!)
     }
 
     func testWrongCrcOrSizeIsDamaged() throws {
         let zip = try fixture("sample.1pux"), c = central(zip)
         var crc = zip; crc[c + 16] ^= 1
-        assertRefused(crc, ZipReader.damagedMessage)
+        assertRefused(crc, ImportProblem.zipDamaged.errorDescription!)
         var size = zip; put32(&size, c + 24, 1474)
-        assertRefused(size, ZipReader.damagedMessage)
+        assertRefused(size, ImportProblem.zipDamaged.errorDescription!)
     }
 
     func testDeclaredSizeOverTheLimitIsTooLarge() throws {
         var zip = try fixture("sample.1pux"); put32(&zip, central(zip) + 24, Records.maxBytes + 1)
-        assertRefused(zip, ZipReader.tooLargeMessage)
+        assertRefused(zip, ImportProblem.zipTooLarge.errorDescription!)
     }
 
     func testEncryptedEntriesAndOtherMethodsAreUnsupported() throws {
         let zip = try fixture("sample.1pux"), c = central(zip)
         var encrypted = zip; encrypted[c + 8] |= 1
-        assertRefused(encrypted, ZipReader.unsupportedMessage)
+        assertRefused(encrypted, ImportProblem.zipCompression.errorDescription!)
         var bzip2 = zip; bzip2[c + 10] = 12
-        assertRefused(bzip2, ZipReader.unsupportedMessage)
+        assertRefused(bzip2, ImportProblem.zipCompression.errorDescription!)
     }
 
     func testDamagedDeflateStreamAndDirectoryAreDamaged() throws {
         let zip = try fixture("sample.1pux"), c = central(zip)
         let local = u32(zip, c + 42)
         var stream = zip; stream[local + 30 + u16(zip, local + 26) + u16(zip, local + 28)] = 7 // reserved block type
-        assertRefused(stream, ZipReader.damagedMessage)
+        assertRefused(stream, ImportProblem.zipDamaged.errorDescription!)
         var offset = zip; put32(&offset, end(zip) + 16, end(zip) + 1)
-        assertRefused(offset, ZipReader.damagedMessage)
-        assertRefused(Array(zip.prefix(20)), ZipReader.damagedMessage)
+        assertRefused(offset, ImportProblem.zipDamaged.errorDescription!)
+        assertRefused(Array(zip.prefix(20)), ImportProblem.zipDamaged.errorDescription!)
         var disks = zip; disks[end(zip) + 4] = 1
-        assertRefused(disks, ZipReader.damagedMessage)
+        assertRefused(disks, ImportProblem.zipDamaged.errorDescription!)
     }
 
     // The local header (and data descriptor) must agree with the central directory. Android's reader refuses each of these
@@ -87,24 +87,24 @@ final class ZipReaderTests: XCTestCase {
     func testALocalHeaderThatDisagreesWithTheDirectoryIsDamaged() throws {
         let zip = try fixture("sample.1pux"), l = local(zip)
         var encrypted = zip; encrypted[l + 6] |= 1
-        assertRefused(encrypted, ZipReader.damagedMessage)
+        assertRefused(encrypted, ImportProblem.zipDamaged.errorDescription!)
         var renamed = zip; renamed[l + 30] = UInt8(ascii: "E")
-        assertRefused(renamed, ZipReader.damagedMessage)
+        assertRefused(renamed, ImportProblem.zipDamaged.errorDescription!)
         var crc = zip; crc[l + 14] ^= 1
-        assertRefused(crc, ZipReader.damagedMessage)
+        assertRefused(crc, ImportProblem.zipDamaged.errorDescription!)
         var stored = zip; put16(&stored, l + 8, 0)
-        assertRefused(stored, ZipReader.damagedMessage)
+        assertRefused(stored, ImportProblem.zipDamaged.errorDescription!)
         var compressed = zip; put32(&compressed, l + 18, u32(zip, l + 18) + 1)
-        assertRefused(compressed, ZipReader.damagedMessage)
+        assertRefused(compressed, ImportProblem.zipDamaged.errorDescription!)
         var descriptor = zip; descriptor[l + 6] |= 8 // a descriptor the directory does not have
-        assertRefused(descriptor, ZipReader.damagedMessage)
+        assertRefused(descriptor, ImportProblem.zipDamaged.errorDescription!)
     }
 
     func testAStreamEndingBeforeItsCompressedSizeIsDamaged() throws {
         var zip = try fixture("sample.1pux"); let c = central(zip), l = local(zip)
         // Both headers claim one more byte than the DEFLATE stream uses: the next header's first byte.
         put32(&zip, c + 20, u32(zip, c + 20) + 1); put32(&zip, l + 18, u32(zip, l + 18) + 1)
-        assertRefused(zip, ZipReader.damagedMessage)
+        assertRefused(zip, ImportProblem.zipDamaged.errorDescription!)
     }
 
     func testDataDescriptorsAreReadAndMustAgreeWithTheDirectory() throws {
@@ -115,9 +115,9 @@ final class ZipReaderTests: XCTestCase {
         XCTAssertEqual(u32(zip, descriptor), 0x08074B50)
         for field in [4, 8, 12] { // CRC, compressed size, size
             var changed = zip; changed[descriptor + field] ^= 1
-            assertRefused(changed, ZipReader.damagedMessage)
+            assertRefused(changed, ImportProblem.zipDamaged.errorDescription!)
         }
         var noFlag = zip; noFlag[l + 6] &= ~8 // the local header no longer announces the descriptor
-        assertRefused(noFlag, ZipReader.damagedMessage)
+        assertRefused(noFlag, ImportProblem.zipDamaged.errorDescription!)
     }
 }

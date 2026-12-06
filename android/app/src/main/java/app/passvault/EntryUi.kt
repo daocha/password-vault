@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -132,10 +133,16 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(start = 4.dp, top = 8.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 }
 
-fun formatDate(date: java.time.LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date)
-fun formatEpoch(seconds: Long): String? = runCatching { formatUpdated(Instant.ofEpochSecond(seconds).toString()) }.getOrNull()
-fun formatUpdated(value: String): String? = runCatching {
-    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withZone(ZoneId.systemDefault()).format(Instant.parse(value))
+/**
+ * The locale of the in-app language, for formatting dates in the language of the text around them. MainActivity provides a configuration
+ * in the chosen language, as it does for strings; the JVM's default locale stays the system's.
+ */
+@Composable fun appLocale(): java.util.Locale = LocalConfiguration.current.locales[0]
+/** Dates take [locale] from [appLocale]: the default locale is the system's, which can differ from the app's language. */
+fun formatDate(date: java.time.LocalDate, locale: java.util.Locale): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
+fun formatEpoch(seconds: Long, locale: java.util.Locale): String? = runCatching { formatUpdated(Instant.ofEpochSecond(seconds).toString(), locale) }.getOrNull()
+fun formatUpdated(value: String, locale: java.util.Locale, zone: ZoneId = ZoneId.systemDefault()): String? = runCatching {
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(zone).format(Instant.parse(value))
 }.getOrNull()
 
 @Composable
@@ -197,7 +204,7 @@ fun ExpiryField(value: String, change: (String) -> Unit) {
             Icon(Icons.Outlined.Event, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(stringResource(R.string.rec_expiry_reminder), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(date?.let(::formatDate) ?: stringResource(R.string.rec_expiry_none), style = MaterialTheme.typography.bodyLarge)
+                Text(date?.let { formatDate(it, appLocale()) } ?: stringResource(R.string.rec_expiry_none), style = MaterialTheme.typography.bodyLarge)
             }
             if (date != null) IconButton(onClick = { change("") }) { Icon(Icons.Outlined.Close, stringResource(R.string.rec_expiry_clear)) }
         }

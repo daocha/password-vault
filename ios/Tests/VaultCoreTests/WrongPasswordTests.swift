@@ -47,7 +47,7 @@ final class WrongPasswordTests: XCTestCase {
         // Settings and its panels are sheets over the vault list, whose message bar they hide.
         XCTAssertEqual(source.components(separatedBy: ".statusBar(model)").count - 1, 2, "Settings and its panels show messages")
         // Save and Send are buttons in the panel; the confirmation dialog over the sheet showed no buttons.
-        XCTAssertFalse(source.contains(".confirmationDialog(\"Save or send this backup?\""))
-        XCTAssertTrue(source.contains("Button(\"Save to Files\", systemImage: \"folder\")") && source.contains("Button(\"Send to a nearby device\", systemImage: \"square.and.arrow.up\")"))
+        XCTAssertFalse(source.contains(".confirmationDialog(L.export_choice_title"))
+        XCTAssertTrue(source.contains("Button(L.export_save_file, systemImage: \"folder\")") && source.contains("Button(L.ios_send_nearby, systemImage: \"square.and.arrow.up\")"))
     }
 }

@@ -113,8 +113,8 @@ object Pkb2 {
     private fun cbc(key: ByteArray, iv: ByteArray, data: ByteArray) = Cipher.getInstance("AES/CBC/PKCS5Padding").run { init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv)); doFinal(data) }
 
     fun import(data: ByteArray, password: String): List<VaultRecord> {
-        require(isPkb2(data) && data.size >= 8 + 48 + 4) { "Not a Password Keeper backup." }
-        val version = int(data, 4); require(version == 1 || version == 2) { "Unsupported Password Keeper backup version $version." }
+        requireImport(isPkb2(data) && data.size >= 8 + 48 + 4, ImportError.PKB_NOT)
+        val version = int(data, 4); if (version != 1 && version != 2) throw ImportProblem(ImportError.PKB_VERSION, version)
         val salt = data.copyOfRange(8, 40); val iv = data.copyOfRange(40, 56)
         val n1 = int(data, 56); require(n1 in 16..data.size && 60 + n1 + 32 + 4 <= data.size) { "Damaged Password Keeper backup." }
         val keys = data.copyOfRange(60, 60 + n1); val mac1 = data.copyOfRange(60 + n1, 92 + n1)
@@ -127,7 +127,7 @@ object Pkb2 {
             val inner = try { cbc(derived.copyOfRange(0, 32), iv, keys) } catch (e: Exception) { throw AuthenticationFailure() }
             try {
                 require(inner.size >= 80) { "Damaged Password Keeper backup." }
-                if (!MessageDigest.isEqual(hmac(inner.copyOfRange(32, 64), records), mac2)) throw IllegalArgumentException("The backup is damaged (integrity check failed).")
+                if (!MessageDigest.isEqual(hmac(inner.copyOfRange(32, 64), records), mac2)) throw ImportProblem(ImportError.PKB_DAMAGED)
                 val plain = cbc(inner.copyOfRange(0, 32), inner.copyOfRange(64, 80), records)
                 try { return parse(plain.toString(Charsets.UTF_8)) } finally { plain.fill(0) }
             } finally { inner.fill(0) }

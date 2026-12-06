@@ -160,11 +160,9 @@ public enum AutofillIdentities {
         public let domain: String, user: String, recordID: String
         public init(domain: String, user: String, recordID: String) { self.domain = domain; self.user = user; self.recordID = recordID }
     }
-    /// Why a login is not given to iOS. The raw values are the settings' text (localization keys).
+    /// Why a login is not given to iOS; the AutoFill settings say which logins and why.
     public enum Skip: String, CaseIterable {
-        case noWebsite = "Not shown, no website: %@"
-        case badWebsite = "Not shown, website not recognized: %@"
-        case noPassword = "Not shown, no password: %@"
+        case noWebsite, badWebsite, noPassword
     }
     public static func entries(_ records: [VaultRecord]) -> [Entry] {
         AutofillMatch.candidates(records).compactMap { record in

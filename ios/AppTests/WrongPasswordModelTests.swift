@@ -22,7 +22,7 @@ import VaultCore
         XCTAssertTrue(engine.isUnlocked())
         XCTAssertTrue(model.status.isShowing && model.status.isError)
         XCTAssertEqual(model.attempts, 9, "the attempt is counted")
-        XCTAssertEqual(model.status.text, localizedFormat("Incorrect password. %lld attempts left before this vault is erased.", 9), "says how many attempts are left, as on Android")
+        XCTAssertEqual(model.status.text, L.main_incorrect_password(9), "says how many attempts are left, as on Android")
         // A failed unlock still shows the lock screen.
         model.lock()
         model.run { try $0.unlock(password: "wrong password") }

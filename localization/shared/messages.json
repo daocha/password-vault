@@ -1,0 +1,4000 @@
+{
+  "app_pw_rule": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_pw_guessable": {
+    "androidFile": "strings_app.xml"
+  },
+  "app_label_username": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_password": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_notes": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_question": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_private_key": {
+    "androidFile": "strings_app.xml"
+  },
+  "app_autolock_1m": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_autolock_5m": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_autolock_device": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_autolock_immediately": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_custom": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_imported_custom": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_list": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_list_item": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_passphrase": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_seed": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_title": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_website": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_pw_digit": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_pw_lower": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_pw_max_bytes": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_pw_min_length": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_pw_symbol": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_pw_upper": {
+    "androidFile": "strings_app.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "autofill_nothing_to_fill": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_confirm_title": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_confirm_body": {
+    "androidFile": "strings_autofill.xml",
+    "arguments": [
+      "text",
+      "text"
+    ],
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_setting": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "autofill_setting_on": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_setting_off": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_help_title": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_help_step_service": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_help_step_chrome": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_help_step_use": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_help_other_browsers": {
+    "androidFile": "strings_autofill.xml"
+  },
+  "autofill_all_logins": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_fill": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_for": {
+    "androidFile": "strings_autofill.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_no_logins": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_no_match": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_no_results": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_suggested": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_title": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "autofill_unlock": {
+    "androidFile": "strings_autofill.xml",
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "rec_filter_notes": {
+    "androidFile": "strings_features.xml"
+  },
+  "health_summary": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "integer",
+      "integer"
+    ]
+  },
+  "health_collapse": {
+    "androidFile": "strings_features.xml"
+  },
+  "backup_never": {
+    "androidFile": "strings_features.xml"
+  },
+  "backup_last_value": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "text",
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_today": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_yesterday": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_days_ago": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_reminder_off": {
+    "androidFile": "strings_features.xml"
+  },
+  "backup_reminder_body": {
+    "androidFile": "strings_features.xml"
+  },
+  "backup_banner_due": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "text",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_keyfile_remove": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_create": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_remove_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_manage_body": {
+    "androidFile": "strings_features.xml"
+  },
+  "decoy_change_body": {
+    "androidFile": "strings_features.xml"
+  },
+  "decoy_change_unavailable": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_send_summary": {
+    "androidFile": "strings_features.xml"
+  },
+  "transfer_send_body": {
+    "androidFile": "strings_features.xml"
+  },
+  "transfer_receive_summary": {
+    "androidFile": "strings_features.xml"
+  },
+  "app_label_card_code": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_card_expiry": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_card_number": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_card_pin": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "app_label_cardholder": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_banner_never": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_last_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_now": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_reminder_month": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_reminder_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_reminder_two_weeks": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "backup_reminder_week": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_change_password": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_created": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_new_password": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_password": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_password_changed": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_remove": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_removed": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_repeat": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "decoy_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_2fa": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_2fa_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_all_good": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_banner_expiring": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_checked": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_excellent": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_expand": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_expiring": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_expiring_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_fair": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_good": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_nothing": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_old": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_old_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_old_since": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_poor": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_private_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_private_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_reused": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_reused_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_reused_group": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_review": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_score_label": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_very_weak": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_weak": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_weak_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "health_weak_label": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_kdbx_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_kdbx_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_keyfile_choose": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_keyfile_chosen": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_edit_card": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_edit_note": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expired": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expired_on": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expires_on": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expires_soon": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expiry_clear": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expiry_none": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expiry_placeholder": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_expiry_reminder": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_filter_cards": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_new_card": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_new_card_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_new_login": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_new_note": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "rec_new_note_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_code_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_code_label": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_distance_hint": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_frame": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "integer",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_hide_code": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_import_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_import_title": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_instructions": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_keep_hint": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_receive": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_receive_body": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_received": {
+    "androidFile": "strings_features.xml",
+    "arguments": [
+      "integer",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_save_file": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_saved": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_send": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_show_code": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_too_large": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "transfer_waiting": {
+    "androidFile": "strings_features.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "files_title": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_attention_title": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_settings_summary": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_intro": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_no_key_title": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_no_key_body": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_create_key": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_import_key": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_new_key": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_encrypt": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_decrypt": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_names_visible": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_public_key": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_public_key_body": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_share": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_keys": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_pq": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_x25519": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_current": {
+    "androidFile": "strings_files.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "files_keys_body": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_backup_needed": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_create_title": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_create_body": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_create_another_body": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_create_understand": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_create_action": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_name": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_imported_name": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_note": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_created": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_added": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_added_for_opening": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_exists": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_import_body": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_import_label": {
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "files_import_invalid": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_import_action": {
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "files_encrypting": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_encrypted_title": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_encrypted_body": {
+    "androidFile": "strings_files.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "files_delete_original": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_keep_original": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_original_deleted": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_original_not_deleted": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_decrypted": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_cancelled": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_failed": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_not_age": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_no_match": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_passphrase": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_damaged": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_record_hint": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_delete_key_body": {
+    "androidFile": "strings_files.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "files_left_behind": {
+    "androidFile": "strings_files.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "files_left_behind_plain": {
+    "androidFile": "strings_files.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "files_unknown_name": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_same_file": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_busy": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_encrypted_backup_warning": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_new_target": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_recovery_failed": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_copy": {
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "files_decrypting": {
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "files_delete_body_keys": {
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_cancel": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_delete": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_decrypt": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_save": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_edit": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_more": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_back": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_hide": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_reveal": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_file_too_large": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_cannot_open_file": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_import_failed": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_import_rejected": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_biometric_no_key": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_biometric_enabled": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_biometric_turned_off": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_storage_unavailable": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_operation_failed": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_biometric_not_enrolled": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_device_locked": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_biometric_unsupported": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_biometric_unavailable": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_biometric_use_password_first": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_enable_biometric_unlock": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_unlock_passvault": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_use_app_password": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_biometrics_changed": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_biometric_key_unavailable": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_vault_erased": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_repeat_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_consent_erase": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_unlock_with_biometrics": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_new_empty_vault_title": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_erased_cannot_recover": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_new_seed_phrase": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_empty_login_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_private_key": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_word_count": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_deselect": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_deleted_one": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_deleted_many": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_add_group": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_updated_group_one": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_updated_group_many": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_remove_favorite": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_add_favorite": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_password_history_for": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_password_history": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_history_subtitle": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "main_discard_changes": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_drag_to_reorder": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_move_up": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_move_down": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_generate_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_reorder_field": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text",
+      "integer",
+      "integer"
+    ]
+  },
+  "main_off": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_generator_summary": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer",
+      "text"
+    ]
+  },
+  "main_letters": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_numbers": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_symbols": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_list_separator": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_allow_copying_summary": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_never": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_after_time": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "main_clear_on_lock": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_clear_on_lock_summary": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_import_row_summary": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_export_encrypted_summary": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_export_csv_summary": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_attempts_note": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_autolock_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_generator_defaults": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_enable_biometric_body": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_export_csv_body": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_export_encrypted_body": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_csv_warning": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_understand_risk": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_current_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_new_password": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_repeat_new_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_existing_backups_keep": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_change": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_app_password_changed": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_app_password_changed_biometric_off": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_keeper_backup_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_encrypted_backup_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_backup_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_import_title": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_import_body_seed_one": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_import_body_seed_many": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_imported_count": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "main_export_cancelled": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_export_encrypted_done_weak": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_export_failed": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_export_left_behind": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_password_meets": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_clipboard_schedule_failed": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "main_copied": {
+    "androidFile": "strings_main.xml"
+  },
+  "main_copied_clears_in": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "export_choice_body": {
+    "androidFile": "strings_main.xml"
+  },
+  "export_send_warning": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "export_save_file": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "export_send_with": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "export_arrived_title": {
+    "androidFile": "strings_main.xml"
+  },
+  "export_arrived_body": {
+    "androidFile": "strings_main.xml"
+  },
+  "export_arrived_yes": {
+    "androidFile": "strings_main.xml"
+  },
+  "export_arrived_no": {
+    "androidFile": "strings_main.xml"
+  },
+  "export_sent_weak": {
+    "androidFile": "strings_main.xml"
+  },
+  "export_sent_not_counted": {
+    "androidFile": "strings_main.xml"
+  },
+  "auto_backup_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_places": {
+    "androidFile": "strings_main.xml"
+  },
+  "auto_backup_weak": {
+    "androidFile": "strings_main.xml"
+  },
+  "auto_backup_cancelled": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_change": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_choose_folder": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_daily": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_done_title": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_failed_title": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_frequency": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_frequency_help": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_instant": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_last": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_monthly": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_never": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_now": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_on": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_problem_access": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_problem_key": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_problem_write": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_recent_body": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_recent_no_access": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_recent_none": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_recent_title": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_saved": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text",
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_status_folder": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_title": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_turn_off": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_turned_off": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_unusable": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "auto_backup_weekly": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "export_choice_title": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "export_sent_done": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_add_field": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_allow_copying": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_answer": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_app_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_appearance": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_apply": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_attempts_remaining": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_auto_lock": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_backup_migration": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_bad_password_or_backup": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_biometric_unlock": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_cancel_selection": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_change_app_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_change_group_selected": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_clear_copied_text": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_clear_search": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_clipboard": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_close": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_continue_action": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_copy_earlier_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_copy_field": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_count_of_entries": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_count_of_seeds": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_create_new_vault": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_create_then_import": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_create_vault": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_body_seed_many": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_body_seed_one": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_entry": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_selected": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_this_entry": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_this_entry_body": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_title_many": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_delete_title_one": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_done": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_edit_entry": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_empty_seed_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_encrypted_backup_title": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_export_action": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_export_csv": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_export_csv_done": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_export_encrypted": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_export_encrypted_done": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_favorite": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_favorites": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_fields": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_file_no_records": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_group": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_group_title_many": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_group_title_one": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_hide_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_import_action": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_import_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_import_replace_all": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_incorrect_password": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_keeper_backup_title": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_language": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_language_system": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_lock_vault": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_logo_description": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_name": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_new_app_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_new_entry": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_new_group": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_newer_backup": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_newer_vault": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_no_entry_selected": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_no_entry_selected_body": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_no_entry_selected_health": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_no_fields": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_no_password_reset": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_no_seed_phrases": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_not_selected": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_ok": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_on": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_password_generator": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_passwords": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_passwords_dont_match": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_peace_of_mind": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_question": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_random_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_remove_field": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_search": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_securing": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_security": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_seed_phrases": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_select": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_select_all": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_selected": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_selected_count": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_settings": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_show_password": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_start_new_vault": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_tagline": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_theme": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_unknown_date": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_unlock_vault": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "main_updated_at": {
+    "androidFile": "strings_main.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "main_website": {
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_back": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_remove_favorite": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_add_favorite": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_edit": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_more": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_chip_private_key": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_chip_bip39": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_hide": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_reveal": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_notes": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_delete_key_body": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_delete_words_body": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_delete": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_cancel": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_title_new_phrase": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_discard": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_save": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_mode_key": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_word_count": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "seed_valid_phrase": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_no_word": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_notes_optional": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_err_word_count": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_err_unknown": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_field_username": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_field_password": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_field_question": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_clip_never": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_gen_length": {
+    "androidFile": "strings_seed.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_gen_title": {
+    "androidFile": "strings_seed.xml"
+  },
+  "seed_chip_invalid": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_clip_10m": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_clip_15m": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_clip_1m": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_clip_2m": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_clip_30s": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_clip_5m": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_confirm_written": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_delete_key_title": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_delete_menu": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_delete_phrase_title": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_err_checksum": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_err_key_empty": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_err_key_short": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_err_key_spaces": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_err_randomness": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_fmt_hex": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_fmt_unknown": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_fmt_wif": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_gen_another": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_gen_letters": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_gen_numbers": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_gen_symbols": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_gen_use": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_generate_another_phrase": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_hidden_key": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_hidden_words": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_high_risk_body": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_high_risk_title": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_key_hint": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_mode_enter": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_mode_generate": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_never_copied": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_notif_channel": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_notif_channel_desc": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_notif_clear": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_notif_text": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_notif_title": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_passphrase_hint": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_passphrase_label": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_passphrase_recommend": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_show_key": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_show_words": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_theme_dark": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_theme_light": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_theme_system": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_title_edit_key": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_title_edit_phrase": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_title_new_key": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_wallet_name": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_words_field": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "seed_words_hint": {
+    "androidFile": "strings_seed.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_tab": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_empty_body": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_scan_close": {
+    "androidFile": "strings_totp.xml"
+  },
+  "totp_camera_denied": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_seconds": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "totp_notes": {
+    "androidFile": "strings_totp.xml"
+  },
+  "totp_delete_body_many": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "totp_import_skipped_hotp": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_import_skipped_dupes": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_add_action": {
+    "androidFile": "strings_totp.xml"
+  },
+  "totp_added": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "totp_move_up": {
+    "androidFile": "strings_totp.xml"
+  },
+  "totp_move_down": {
+    "androidFile": "strings_totp.xml"
+  },
+  "totp_reordered": {
+    "androidFile": "strings_totp.xml"
+  },
+  "totp_account": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_add": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_advanced": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_advanced_hint": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_algorithm": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_backup_note": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_copy_code": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_count": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "integer",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_damaged": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_delete_body": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_delete_menu": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_delete_title": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_digits": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_duplicate": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_empty_title": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_from_image": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_hide_key": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_hotp": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_import_batch": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_import_body": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_import_nothing": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_import_title": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_key": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_key_hint": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_key_invalid": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_name": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_no_qr": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_not_2fa": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_period": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_preview": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_reorder": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_reorder_hint": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_reorder_title": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_scan": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_scan_hint": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_scanned": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_settings_line": {
+    "androidFile": "strings_totp.xml",
+    "arguments": [
+      "text",
+      "integer",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_show_key": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_title_edit": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "totp_title_new": {
+    "androidFile": "strings_totp.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "update_title": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_version": {
+    "androidFile": "strings_update.xml",
+    "arguments": [
+      "text",
+      "integer",
+      "text"
+    ]
+  },
+  "update_source_lan": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_idle": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_checking": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_current": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_available_play": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_available": {
+    "androidFile": "strings_update.xml",
+    "arguments": [
+      "text"
+    ]
+  },
+  "update_downloading": {
+    "androidFile": "strings_update.xml",
+    "arguments": [
+      "integer"
+    ]
+  },
+  "update_permission": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_installing": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_error": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_now": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_continue": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_retry": {
+    "androidFile": "strings_update.xml"
+  },
+  "update_check": {
+    "androidFile": "strings_update.xml"
+  },
+  "ios_name_with_count": {
+    "arguments": [
+      "text",
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_generator_length": {
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_count_codes": {
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_count_records": {
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_totp_seconds_left": {
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_count_seed_phrases": {
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_backup_reminder_note": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_account": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_biometric_protection_unavailable": {
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "ios_csv_import_warning": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_transfer_camera_denied": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_card": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_card_expires": {
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_no_universal_clipboard": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_reset_erased_failed": {
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "ios_create_private_vault": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_database_password": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_export_password_note": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_change_password_note": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_favorites_only": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_field_label": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_fields_reorder_hint": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_generate_strong_password": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_hide_secret": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_history": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_import_file": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_invalid_vault_id": {
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "ios_later": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_master_passphrase": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_seed_mode": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_new_record": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_transfer_receive_summary": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_backup_no_cloud_copy": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_previous_password": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_totp_from_screenshot": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_remind_on": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_reveal_secret": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_search_placeholder": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_security_question_answer": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_new_empty_vault": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_totp_empty_short": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_untitled": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_untitled_record": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_value": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_vault_file_too_large": {
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "ios_website_or_app": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_welcome_back": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_wallet_unrecoverable": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_word_count": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_delete_private_key": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_file_encryption_unsupported": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_delete_includes_totp": {
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_discard_title": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_discard": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_keep_editing": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_unsaved_changes_body": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_send_nearby": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_incorrect_password_or_damaged": {
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "ios_vault_locked": {
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "ios_vault_erased_after_attempts": {
+    "apple": [
+      "PassVault",
+      "AutoFill"
+    ]
+  },
+  "ios_autofill_open_settings": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_show_logins": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_logins_shown": {
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_skip_no_website": {
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_skip_unrecognized": {
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_skip_no_password": {
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_identity_note": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_cannot_open": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_confirm_note": {
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_app_version": {
+    "arguments": [
+      "text"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "ios_autofill_this_app": {
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "ios_autofill_no_vault": {
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "ios_autofill_open_app_first": {
+    "apple": [
+      "AutoFill"
+    ]
+  },
+  "ios_permission_face_id": {
+    "apple": [
+      "PassVault/InfoPlist",
+      "AutoFill/InfoPlist"
+    ],
+    "infoPlistKey": "NSFaceIDUsageDescription"
+  },
+  "ios_permission_camera": {
+    "apple": [
+      "PassVault/InfoPlist"
+    ],
+    "infoPlistKey": "NSCameraUsageDescription"
+  },
+  "import_err_empty": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_duplicate": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_columns": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_keeper_csv": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_json": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_bitwarden_encrypted": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip_damaged": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip_too_large": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_zip_compression": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_xml": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_not": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_version": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_credentials": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_twofish": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_cipher": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_kdf": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_protection": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_too_costly": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_memory": {
+    "androidFile": "strings_import.xml"
+  },
+  "import_err_kdbx_key_file": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_too_large": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_kdbx_damaged": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_pkb_not": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_pkb_version": {
+    "androidFile": "strings_import.xml",
+    "arguments": [
+      "integer"
+    ],
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_pkb_damaged": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_quotes": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_too_large": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
+  "import_err_csv_too_many": {
+    "androidFile": "strings_import.xml",
+    "apple": [
+      "PassVault"
+    ]
+  }
+}

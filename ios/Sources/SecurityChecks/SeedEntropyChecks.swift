@@ -61,11 +61,10 @@ func seedEntropyChecks() throws {
     try rejects("one source is not enough") { _ = try Bip39.generate(12, sources: [counter("only")]) }
     try rejects("15 words are not offered") { _ = try Bip39.generate(15, sources: [counter("a"), counter("b")]) }
     try check(EntropyFailure("detail").localizedDescription == SeedEntropy.failureMessage, "every randomness failure shows the same message")
-    // The editor shows these through LocalizedStringKey, so each language needs both keys (Android's lint checks its own strings).
-    let recommendation = "Recommended for a new wallet: a passphrase (the “25th word”) keeps the funds safe even if these words leak. Enter the same passphrase in your wallet app and write it down separately: without it, the funds can't be recovered."
+    // The editor shows these by message ID (CoreText.swift), so each language needs both.
     for language in ["en", "zh-Hans", "zh-Hant"] {
         let table = try PropertyListSerialization.propertyList(from: Data(contentsOf: root.appendingPathComponent("ios/PassVault/\(language).lproj/Localizable.strings")), format: nil) as! [String: String]
-        try check(table[SeedEntropy.failureMessage] != nil && table[recommendation] != nil, "\(language) translates the randomness failure and the passphrase recommendation")
+        try check(table["seed_err_randomness"] != nil && table["seed_passphrase_recommend"] != nil, "\(language) translates the randomness failure and the passphrase recommendation")
     }
 
     try check(SeedEntropy.sodiumSource().read().count == SeedEntropy.blockSize && SeedEntropy.secRandomSource().read().count == SeedEntropy.blockSize, "system sources read")

@@ -41,7 +41,7 @@ func seedChecks() throws {
     key.id = UUID().uuidString
     try check(key.privateKey == String(repeating: "ab", count: 32) && key.seedWords.isEmpty && !key.fields.contains { $0.label == seedPassphraseLabel }, "private-key mode drops phrase/passphrase as Android")
     try check(WalletPrivateKey.problem("short") != nil && WalletPrivateKey.problem("a key with spaces") != nil && WalletPrivateKey.problem(String(repeating: "k", count: 20)) == nil, "same light private key validation")
-    try check(WalletPrivateKey.format(String(repeating: "ab", count: 32)) == "Hex · 32 bytes", "private key format guess")
+    try check(WalletPrivateKey.format(String(repeating: "ab", count: 32)) == .hex, "private key format guess")
     try check(VaultCSV.exportRecords([seed, key]).isEmpty || !VaultCSV.exportRecords([seed, key]).contains("abandon"), "seed phrases excluded from CSV")
     try check(!VaultCSV.exportRecords([seed, key]).contains(String(repeating: "ab", count: 32)), "private keys excluded from CSV")
     let roundtrip = try Records.decode(Records.encode([seed, key]))

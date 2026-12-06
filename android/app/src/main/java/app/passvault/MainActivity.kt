@@ -125,8 +125,7 @@ private class CreateTypedDocument : androidx.activity.result.contract.ActivityRe
 
 /** Not a string resource: marks a password whose strength is still being estimated. */
 private const val PASSWORD_CHECKING = 0
-private val LANGUAGES = listOf("", "en", "zh-Hans", "zh-Hant")
-private fun languageName(tag: String) = when (tag) { "en" -> R.string.main_language_english; "zh-Hans" -> R.string.main_language_zh_hans; "zh-Hant" -> R.string.main_language_zh_hant; else -> R.string.main_language_system }
+private fun languageName(tag: String) = supportedLanguageLabels[tag] ?: R.string.main_language_system
 
 class MainActivity : FragmentActivity() {
     private companion object { const val PICKER_GRACE_MILLIS = 120_000L; const val TRANSFER_KEEP_MILLIS = 10 * 60_000L }
@@ -351,10 +350,11 @@ class MainActivity : FragmentActivity() {
             catch (e: Exception) { if (epoch == generation && unlocked) { messageError = true; message = errorText(e, R.string.main_import_failed) } }
         }
     }
-    /** Text for a failure: "update the app" for data from a newer version, otherwise the error's own message. */
+    /** Text for a failure: "update the app" for data from a newer version, an import problem in the app's language, otherwise the error's own message. */
     private fun errorText(e: Exception, fallback: Int): String = when (e) {
         is NewerVersionException -> getString(if (e.backup) R.string.main_newer_backup else R.string.main_newer_vault)
         is DeviceLockedException -> getString(R.string.main_device_locked)
+        is ImportProblem -> getString(e.error.text, *e.args)
         else -> e.message ?: getString(fallback)
     }
     private fun readImport(parse: () -> List<VaultRecord>, parsed: () -> Unit = {}) {
@@ -1188,7 +1188,7 @@ class MainActivity : FragmentActivity() {
                         if (record.group.isNotBlank()) GroupTag(record.group, Modifier.padding(top = 8.dp), large = true)
                         record.expiryDate?.let { date ->
                             val expired = record.expiryState() == ExpiryState.expired
-                            Text(stringResource(if (expired) R.string.rec_expired_on else R.string.rec_expires_on, formatDate(date)), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium,
+                            Text(stringResource(if (expired) R.string.rec_expired_on else R.string.rec_expires_on, formatDate(date, appLocale())), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium,
                                 color = if (record.expiryState() in setOf(ExpiryState.expired, ExpiryState.soon)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -1218,7 +1218,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
-                formatUpdated(record.updatedAt)?.let { item { Text(stringResource(R.string.main_updated_at, it), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
+                formatUpdated(record.updatedAt, resources.configuration.locales[0])?.let { item { Text(stringResource(R.string.main_updated_at, it), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
             }
         }
         record.fields.firstOrNull { it.id == historyFor }?.let { field -> PasswordHistorySheet(field) { historyFor = null } }
@@ -1241,7 +1241,7 @@ class MainActivity : FragmentActivity() {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(if (change.changedAtEpochSeconds > 0) formatEpoch(change.changedAtEpochSeconds) ?: stringResource(R.string.main_unknown_date) else stringResource(R.string.main_unknown_date), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (change.changedAtEpochSeconds > 0) formatEpoch(change.changedAtEpochSeconds, appLocale()) ?: stringResource(R.string.main_unknown_date) else stringResource(R.string.main_unknown_date), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(if (index in shown) change.value else "••••••••••", fontFamily = if (index in shown) FontFamily.Monospace else null)
                         }
                         IconButton(onClick = { shown = if (index in shown) shown - index else shown + index }) { Icon(if (index in shown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (index in shown) stringResource(R.string.main_hide) else stringResource(R.string.main_reveal)) }
@@ -1457,7 +1457,7 @@ class MainActivity : FragmentActivity() {
                 }
                 SectionTitle(stringResource(R.string.main_backup_migration))
                 Group {
-                    Row(Icons.Outlined.History, stringResource(R.string.backup_last_title), lastBackup?.let { stringResource(R.string.backup_last_value, formatUpdated(it.toString()).orEmpty(), backupAge(it)) } ?: stringResource(R.string.backup_never)) {
+                    Row(Icons.Outlined.History, stringResource(R.string.backup_last_title), lastBackup?.let { stringResource(R.string.backup_last_value, formatUpdated(it.toString(), appLocale()).orEmpty(), backupAge(it)) } ?: stringResource(R.string.backup_never)) {
                         // With automatic backup on, the newest backups in its folder; otherwise straight to exporting one.
                         if (autoBackups.enabled) showRecentBackups() else dialog = SettingsDialog.Exporting(Export.encrypted)
                     }
@@ -1484,8 +1484,23 @@ class MainActivity : FragmentActivity() {
         when (val d = dialog) {
             null -> {}
             SettingsDialog.LanguageChoice -> AlertDialog(onDismissRequest = { dialog = null }, icon = { Icon(Icons.Outlined.Language, null) }, title = { Text(stringResource(R.string.main_language)) },
-                text = { Column {
-                    LANGUAGES.forEach { tag -> androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().selectable(language == tag, onClick = { dialog = null; if (language != tag) { language = tag; prefs.edit().putString("language", tag).apply(); applyLanguage() } }).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(language == tag, null); Text("  " + stringResource(languageName(tag))) } }
+                text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                    supportedLanguageLabels.forEach { (tag, label) ->
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.fillMaxWidth().selectable(language == tag, onClick = {
+                                dialog = null
+                                if (language != tag) {
+                                    language = tag
+                                    prefs.edit().putString("language", tag).apply()
+                                    applyLanguage()
+                                }
+                            }).padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(language == tag, null)
+                            Text(stringResource(label), Modifier.padding(start = 8.dp))
+                        }
+                    }
                 } }, confirmButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.main_close)) } })
             SettingsDialog.AutoLockChoice -> AlertDialog(onDismissRequest = { dialog = null }, icon = { Icon(Icons.Outlined.Timer, null) }, title = { Text(stringResource(R.string.main_auto_lock)) },
                 text = { Column {
@@ -1551,7 +1566,7 @@ class MainActivity : FragmentActivity() {
                 AlertDialog(onDismissRequest = { dialog = null }, icon = { Icon(Icons.Outlined.CloudSync, null) }, title = { Text(stringResource(R.string.auto_backup_title)) },
                     text = { HardenWindow(); Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(stringResource(R.string.auto_backup_status_folder, auto.name))
-                        Text(auto.lastAutomatic?.let { stringResource(R.string.auto_backup_last, formatUpdated(it.toString()).orEmpty()) } ?: stringResource(R.string.auto_backup_never), style = MaterialTheme.typography.bodySmall)
+                        Text(auto.lastAutomatic?.let { stringResource(R.string.auto_backup_last, formatUpdated(it.toString(), appLocale()).orEmpty()) } ?: stringResource(R.string.auto_backup_never), style = MaterialTheme.typography.bodySmall)
                         Text(stringResource(R.string.auto_backup_frequency))
                         AutoBackupFrequency.entries.forEach { option ->
                             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().selectable(auto.frequency == option, onClick = { setAutoBackupFrequency(option) }).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1804,7 +1819,7 @@ class MainActivity : FragmentActivity() {
                     when {
                         // Asked for: confirm in a dialog, saved or not.
                         announce && outcome == AutoBackupRunner.Result.saved ->
-                            autoBackupNotice = AutoBackupNotice(true, getString(R.string.auto_backup_saved, settings.name, formatUpdated(settings.lastAutomatic.toString()).orEmpty()))
+                            autoBackupNotice = AutoBackupNotice(true, getString(R.string.auto_backup_saved, settings.name, formatUpdated(settings.lastAutomatic.toString(), resources.configuration.locales[0]).orEmpty()))
                         announce && outcome == AutoBackupRunner.Result.failed -> autoBackupNotice = AutoBackupNotice(false, autoBackupProblem(settings))
                         // On its own (locking, leaving): only a failure is mentioned.
                         outcome == AutoBackupRunner.Result.failed -> { messageError = true; message = autoBackupProblem(settings) }
@@ -1948,8 +1963,7 @@ class MainActivity : FragmentActivity() {
     }
     /** "today", "yesterday" or "12 days ago". */
     @Composable private fun backupAge(at: Instant): String {
-        val days = java.time.Duration.between(at, Instant.now()).toDays().coerceAtLeast(0)
-        return when (days) { 0L -> stringResource(R.string.backup_today); 1L -> stringResource(R.string.backup_yesterday); else -> stringResource(R.string.backup_days_ago, days.toInt()) }
+        return when (val days = BackupReminder.daysSince(at)) { 0L -> stringResource(R.string.backup_today); 1L -> stringResource(R.string.backup_yesterday); else -> stringResource(R.string.backup_days_ago, days.toInt()) }
     }
     /** The vault keys on the normalized password, so two spellings that normalize alike are the same password. */
     private fun samePassword(a: String, b: String) = PasswordText.normalize(a) == PasswordText.normalize(b)

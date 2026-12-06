@@ -15,8 +15,8 @@ struct AutofillRoot: View {
                 case .open: AutofillPickView(model: model)
                 }
             }
-            .navigationTitle("Fill from PassVault").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { model.cancel() }.accessibilityIdentifier("autofill.cancel") } }
+            .navigationTitle(L.autofill_title).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L.main_cancel) { model.cancel() }.accessibilityIdentifier("autofill.cancel") } }
         }
         .environment(\.locale, preferences.language.locale)
         .preferredColorScheme(preferences.theme == .light ? .light : preferences.theme == .dark ? .dark : nil)
@@ -49,8 +49,8 @@ private struct AutofillHeader: View {
     var body: some View {
         VStack(spacing: 8) {
             Image("vault_icon").resizable().scaledToFit().frame(width: 72, height: 72).accessibilityHidden(true)
-            Text("Unlock PassVault to fill").font(.title3.bold()).multilineTextAlignment(.center)
-            Text(localizedFormat("For %@", target)).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(L.autofill_unlock).font(.title3.bold()).multilineTextAlignment(.center)
+            Text(L.autofill_for(target)).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }.frame(maxWidth: .infinity).padding(.vertical, 8)
     }
 }
@@ -63,13 +63,13 @@ struct AutofillUnlockView: View {
             Section { AutofillHeader(target: model.target) }.listRowBackground(Color.clear)
             Section {
                 // No content type: iOS must not offer saved passwords for PassVault's own password here.
-                PasswordInput(label: "App password", text: $password)
-                Button("Unlock vault") { let value = password; password = ""; model.unlock(password: value) }
+                PasswordInput(label: L.main_app_password, text: $password)
+                Button(L.main_unlock_vault) { let value = password; password = ""; model.unlock(password: value) }
                     .disabled(password.isEmpty || model.busy)
                 if model.biometricEnabled {
-                    Button("Unlock with Face ID / Touch ID", systemImage: "faceid") { model.unlockWithBiometrics() }.disabled(model.busy)
+                    Button(L.main_unlock_with_biometrics, systemImage: "faceid") { model.unlockWithBiometrics() }.disabled(model.busy)
                 }
-            } footer: { Text(localizedFormat("%lld password attempts remaining", model.attempts)) }
+            } footer: { Text(L.main_attempts_remaining(model.attempts)) }
             if !model.message.isEmpty {
                 Section { Label(model.message, systemImage: "exclamationmark.triangle.fill").font(.footnote).foregroundStyle(.red) }
             }
@@ -87,27 +87,27 @@ struct AutofillPickView: View {
         List {
             Section {
                 if shown.records.isEmpty {
-                    Text(LocalizedStringKey(model.logins.isEmpty ? "No logins with a username or password yet." : "No logins match your search.")).foregroundStyle(.secondary)
+                    Text(model.logins.isEmpty ? L.autofill_no_logins : L.autofill_no_results).foregroundStyle(.secondary)
                 }
                 ForEach(shown.records) { record in
                     Button { model.confirming = record } label: { LoginRow(record: record) }.buttonStyle(.plain)
                 }
             } header: {
-                Text(LocalizedStringKey(!query.trimmingCharacters(in: .whitespaces).isEmpty ? "Search" : shown.suggested ? "Suggested" : "All logins"))
+                Text(!query.trimmingCharacters(in: .whitespaces).isEmpty ? L.main_search : shown.suggested ? L.autofill_suggested : L.autofill_all_logins)
             } footer: {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty && !shown.suggested && !model.logins.isEmpty {
-                    Text("No login is saved for this app or site. Pick one or search.")
+                    Text(L.autofill_no_match)
                 }
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
         .autocorrectionDisabled()
         // Matching a website only puts a login first: the user always confirms where it goes, as on Android.
-        .alert("Fill this login?", isPresented: Binding(get: { model.confirming != nil }, set: { if !$0 { model.confirming = nil } }), presenting: model.confirming) { record in
-            Button("Fill") { model.fill(record) }
-            Button("Cancel", role: .cancel) { model.confirming = nil }
+        .alert(L.autofill_confirm_title, isPresented: Binding(get: { model.confirming != nil }, set: { if !$0 { model.confirming = nil } }), presenting: model.confirming) { record in
+            Button(L.autofill_fill) { model.fill(record) }
+            Button(L.main_cancel, role: .cancel) { model.confirming = nil }
         } message: { record in
-            Text(localizedFormat("“%@” will be filled in:\n%@\n\nFill it only if this is the site or app you meant to sign in to.", title(record), model.target))
+            Text(L.autofill_confirm_body(title(record), model.target))
         }
     }
     private func title(_ record: VaultRecord) -> String { record.name.isEmpty ? record.website : record.name }
@@ -125,7 +125,7 @@ private struct LoginRow: View {
                 }
             }
             Spacer()
-            if record.favorite { Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow).accessibilityLabel("Favorite") }
+            if record.favorite { Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow).accessibilityLabel(L.main_favorite) }
         }.contentShape(Rectangle())
     }
 }

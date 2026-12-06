@@ -1,0 +1,14 @@
+{
+  "languages": [
+    {"tag": "en", "name": "English", "swiftCase": "english", "androidQualifier": ""},
+    {"tag": "zh-Hans", "name": "简体中文", "swiftCase": "simplifiedChinese", "androidId": "zh_hans", "androidQualifier": "b+zh+Hans"},
+    {"tag": "zh-Hant", "name": "繁體中文", "swiftCase": "traditionalChinese", "androidId": "zh_hant", "androidQualifier": "b+zh+Hant"},
+    {"tag": "ja", "name": "日本語", "swiftCase": "japanese"},
+    {"tag": "ko", "name": "한국어", "swiftCase": "korean"},
+    {"tag": "th", "name": "ไทย", "swiftCase": "thai"},
+    {"tag": "fr", "name": "Français", "swiftCase": "french"},
+    {"tag": "es", "name": "Español", "swiftCase": "spanish"},
+    {"tag": "de", "name": "Deutsch", "swiftCase": "german"}
+  ],
+  "androidLibraryLocales": ["zh-rCN", "zh-rTW", "zh-rHK"]
+}

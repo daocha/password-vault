@@ -44,6 +44,7 @@ enum class HealthSection { reused, weak, old, expiring, twoFactor }
 fun HealthScreen(records: List<VaultRecord>, open: Set<String>, onToggle: (String) -> Unit, listState: LazyListState, focus: HealthSection?, onFocused: () -> Unit,
                  onBack: () -> Unit, onOpen: (VaultRecord) -> Unit, openId: String? = null) {
     val report = remember(records) { VaultHealth.check(records) }
+    val locale = appLocale()
     val allGood = report.problemCount == 0 && report.noTwoFactor.isEmpty() && report.checked > 0
     val shown = listOfNotNull(HealthSection.reused.takeIf { report.reused.isNotEmpty() }, HealthSection.weak.takeIf { report.weak.isNotEmpty() },
         HealthSection.old.takeIf { report.old.isNotEmpty() }, HealthSection.expiring.takeIf { report.expiring.isNotEmpty() }, HealthSection.twoFactor.takeIf { report.noTwoFactor.isNotEmpty() })
@@ -86,10 +87,10 @@ fun HealthScreen(records: List<VaultRecord>, open: Set<String>, onToggle: (Strin
                         report.weak.forEach { (p, score) -> IssueRow(p.record, p.field.displayName + " · " + stringResource(if (score == 0) R.string.health_very_weak else R.string.health_weak_label), onOpen, openId) }
                     }
                     HealthSection.old -> section(Icons.Outlined.History, R.string.health_old, R.string.health_old_body, report.old.size, expanded, toggle) {
-                        report.old.forEach { (p, since) -> IssueRow(p.record, p.field.displayName + " · " + stringResource(R.string.health_old_since, formatDate(since)), onOpen, openId) }
+                        report.old.forEach { (p, since) -> IssueRow(p.record, p.field.displayName + " · " + stringResource(R.string.health_old_since, formatDate(since, locale)), onOpen, openId) }
                     }
                     HealthSection.expiring -> section(Icons.Outlined.Event, R.string.health_expiring, R.string.health_expiring_body, report.expiring.size, expanded, toggle) {
-                        report.expiring.forEach { r -> val date = r.expiryDate!!; IssueRow(r, stringResource(if (r.expiryState() == ExpiryState.expired) R.string.rec_expired_on else R.string.rec_expires_on, formatDate(date)), onOpen, openId) }
+                        report.expiring.forEach { r -> val date = r.expiryDate!!; IssueRow(r, stringResource(if (r.expiryState() == ExpiryState.expired) R.string.rec_expired_on else R.string.rec_expires_on, formatDate(date, locale)), onOpen, openId) }
                     }
                     HealthSection.twoFactor -> section(Icons.Outlined.Pin, R.string.health_2fa, R.string.health_2fa_body, report.noTwoFactor.size, expanded, toggle, advice = true) {
                         report.noTwoFactor.forEach { r -> IssueRow(r, r.website.ifBlank { r.fields.firstOrNull { it.kind == FieldKind.username }?.value.orEmpty() }, onOpen, openId) }

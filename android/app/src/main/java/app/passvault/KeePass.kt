@@ -37,13 +37,12 @@ object Kdbx {
      */
     private const val MAX_AES_ROUNDS = 100_000_000L
     private const val MAX_ARGON2_WORK_BYTES = 8L * 1024 * 1024 * 1024 // memory times iterations
-    private const val TOO_COSTLY = "This database's key settings need more memory or time than a phone can provide. Lower them in KeePass (Database settings, Security) and export again."
 
     fun isKdbx(data: ByteArray) = data.size >= 12 && le(data).getInt(0) == SIG1 && le(data).getInt(4) == SIG2
     private fun le(data: ByteArray) = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
     private fun sha256(vararg parts: ByteArray) = MessageDigest.getInstance("SHA-256").run { parts.forEach(::update); digest() }
     private fun sha512(vararg parts: ByteArray) = MessageDigest.getInstance("SHA-512").run { parts.forEach(::update); digest() }
-    private fun damaged(): Nothing = throw IllegalArgumentException("The KeePass file is damaged or not supported.")
+    private fun damaged(): Nothing = throw ImportProblem(ImportError.KDBX_DAMAGED)
 
     /** Imports a database. [password] null means "no password" (key file only), which differs from an empty password. */
     fun import(data: ByteArray, password: String?, keyFile: ByteArray?): List<VaultRecord> {
@@ -62,16 +61,16 @@ object Kdbx {
     }
 
     fun compositeKey(password: String?, keyFile: ByteArray?): ByteArray {
-        require(password != null || keyFile != null) { "Enter the database password or choose its key file." }
+        requireImport(password != null || keyFile != null, ImportError.KDBX_CREDENTIALS)
         val parts = listOfNotNull(password?.let { sha256(it.toByteArray(Charsets.UTF_8)) }, keyFile?.let(KeyFile::key))
         return sha256(*parts.toTypedArray())
     }
 
     private class Header(val major: Int, val fields: Map<Int, ByteArray>, val end: Int)
     private fun header(data: ByteArray): Header {
-        require(isKdbx(data)) { "Not a KeePass database." }
+        requireImport(isKdbx(data), ImportError.KDBX_NOT)
         val version = le(data).getInt(8); val major = version ushr 16
-        require(major == 3 || major == 4) { "This KeePass database version is not supported. Save it with KeePass 2 or KeePassXC (KDBX 3.1 or 4) first." }
+        requireImport(major == 3 || major == 4, ImportError.KDBX_VERSION)
         val fields = mutableMapOf<Int, ByteArray>(); var pos = 12
         while (true) {
             if (pos + (if (major >= 4) 5 else 3) > data.size) damaged()
@@ -95,25 +94,25 @@ object Kdbx {
             kdf.contentEquals(ARGON2D) || kdf.contentEquals(ARGON2ID) -> {
                 val memory = (params["M"] as? Long) ?: damaged(); val iterations = (params["I"] as? Long) ?: damaged()
                 val parallelism = ((params["P"] as? Int) ?: (params["P"] as? Long)?.toInt()) ?: damaged(); val version = (params["V"] as? Int) ?: 0x13
-                require(version == 0x10 || version == 0x13) { "The KeePass file is damaged or not supported." }
-                require(memory in 8L * 1024..MAX_ARGON2_BYTES && iterations in 1..MAX_ARGON2_WORK_BYTES / memory && parallelism in 1..256) { TOO_COSTLY }
+                requireImport(version == 0x10 || version == 0x13, ImportError.KDBX_DAMAGED)
+                requireImport(memory in 8L * 1024..MAX_ARGON2_BYTES && iterations in 1..MAX_ARGON2_WORK_BYTES / memory && parallelism in 1..256, ImportError.KDBX_TOO_COSTLY)
                 val builder = Argon2Parameters.Builder(if (kdf.contentEquals(ARGON2D)) Argon2Parameters.ARGON2_d else Argon2Parameters.ARGON2_id)
                     .withVersion(if (version == 0x10) Argon2Parameters.ARGON2_VERSION_10 else Argon2Parameters.ARGON2_VERSION_13)
                     .withIterations(iterations.toInt()).withMemoryAsKB((memory / 1024).toInt()).withParallelism(parallelism).withSalt(params["S"] as? ByteArray ?: damaged())
                 (params["K"] as? ByteArray)?.let(builder::withSecret); (params["A"] as? ByteArray)?.let(builder::withAdditional)
                 val out = ByteArray(32)
                 try { Argon2BytesGenerator().apply { init(builder.build()) }.generateBytes(composite, out) }
-                catch (_: OutOfMemoryError) { throw IllegalArgumentException("Not enough memory to open this database on this phone.") }
+                catch (_: OutOfMemoryError) { throw ImportProblem(ImportError.KDBX_MEMORY) }
                 out
             }
-            else -> throw IllegalArgumentException("This database uses a key derivation PassVault does not support.")
+            else -> throw ImportProblem(ImportError.KDBX_KDF)
         }
     }
     /** KeePass's AES-KDF is defined as repeated AES-ECB encryption of the key; ECB is not used to encrypt data. */
     @android.annotation.SuppressLint("GetInstance")
     private fun aesKdf(composite: ByteArray, seed: ByteArray, rounds: Long): ByteArray {
-        require(seed.size == 32 && rounds >= 0) { "The KeePass file is damaged or not supported." }
-        require(rounds <= MAX_AES_ROUNDS) { TOO_COSTLY }
+        requireImport(seed.size == 32 && rounds >= 0, ImportError.KDBX_DAMAGED)
+        requireImport(rounds <= MAX_AES_ROUNDS, ImportError.KDBX_TOO_COSTLY)
         val cipher = Cipher.getInstance("AES/ECB/NoPadding").apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(seed, "AES")) }
         var a = composite.copyOf(); var b = ByteArray(32)
         for (i in 0 until rounds) { cipher.update(a, 0, 32, b, 0); val t = a; a = b; b = t }
@@ -144,8 +143,8 @@ object Kdbx {
     private fun decrypt(data: ByteArray, composite: ByteArray): Pair<String, StreamCipher?> {
         val h = header(data)
         val cipherId = h.fields[2] ?: damaged()
-        require(!cipherId.contentEquals(TWOFISH)) { "This database is encrypted with Twofish. In KeePass, change the encryption to AES or ChaCha20 (Database settings, Security), save, and import again." }
-        require(cipherId.contentEquals(AES) || cipherId.contentEquals(CHACHA)) { "This database uses an encryption PassVault does not support." }
+        requireImport(!cipherId.contentEquals(TWOFISH), ImportError.KDBX_TWOFISH)
+        requireImport(cipherId.contentEquals(AES) || cipherId.contentEquals(CHACHA), ImportError.KDBX_CIPHER)
         val masterSeed = h.fields[4] ?: damaged(); val iv = h.fields[7] ?: damaged()
         val transformed = transform(h, composite)
         val key = sha256(masterSeed, transformed)
@@ -174,7 +173,7 @@ object Kdbx {
             if (!MessageDigest.isEqual(hmac(blockKey(index), header, block), mac)) damaged()
             pos += 36 + size; index++
             if (size == 0) break
-            encrypted.write(block); require(encrypted.size() <= Records.MAX_BYTES * 2) { "The database is too large." }
+            encrypted.write(block); requireImport(encrypted.size() <= Records.MAX_BYTES * 2, ImportError.KDBX_TOO_LARGE)
         }
         val plain = cipher(cipherId, key, iv, encrypted.toByteArray())
         val payload = if (compressed) gunzip(plain) else plain
@@ -194,7 +193,7 @@ object Kdbx {
     // and KDBX 3 checks its stream-start bytes and block hashes afterward. AES-GCM would not read KeePass AES databases.
     private fun cipher(id: ByteArray, key: ByteArray, iv: ByteArray, input: ByteArray): ByteArray =
         if (id.contentEquals(AES)) Cipher.getInstance("AES/CBC/PKCS5Padding").run { if (iv.size != 16) damaged(); init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv)); doFinal(input) }
-        else { require(iv.size == 12) { "The KeePass file is damaged or not supported." }; ChaCha7539Engine().run { init(false, ParametersWithIV(KeyParameter(key), iv)); ByteArray(input.size).also { processBytes(input, 0, input.size, it, 0) } } }
+        else { requireImport(iv.size == 12, ImportError.KDBX_DAMAGED); ChaCha7539Engine().run { init(false, ParametersWithIV(KeyParameter(key), iv)); ByteArray(input.size).also { processBytes(input, 0, input.size, it, 0) } } }
     /** KDBX 3 hashed block stream: u32 index, 32-byte SHA-256, u32 size, data; a zero-size block ends it. */
     private fun hashedBlocks(data: ByteArray, start: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream(); var pos = start; var expected = 0
@@ -205,20 +204,20 @@ object Kdbx {
             if (size == 0) break
             val block = data.copyOfRange(pos, pos + size); pos += size
             if (!MessageDigest.isEqual(sha256(block), hash)) damaged()
-            out.write(block); require(out.size() <= Records.MAX_BYTES * 2) { "The database is too large." }
+            out.write(block); requireImport(out.size() <= Records.MAX_BYTES * 2, ImportError.KDBX_TOO_LARGE)
         }
         return out.toByteArray()
     }
     private fun gunzip(data: ByteArray): ByteArray = java.util.zip.GZIPInputStream(data.inputStream()).use { input ->
         val out = java.io.ByteArrayOutputStream(); val buffer = ByteArray(8192)
-        while (true) { val n = input.read(buffer); if (n < 0) break; require(out.size() + n <= Records.MAX_BYTES * 4) { "The database is too large." }; out.write(buffer, 0, n) }
+        while (true) { val n = input.read(buffer); if (n < 0) break; requireImport(out.size() + n <= Records.MAX_BYTES * 4, ImportError.KDBX_TOO_LARGE); out.write(buffer, 0, n) }
         out.toByteArray()
     }
     private fun innerStream(id: Int, key: ByteArray): StreamCipher? = when (id) {
         0 -> null
         2 -> Salsa20Engine().apply { init(false, ParametersWithIV(KeyParameter(sha256(key)), byteArrayOf(0xE8.toByte(), 0x30, 0x09, 0x4B, 0x97.toByte(), 0x20, 0x5D, 0x2A))) }
         3 -> sha512(key).let { h -> ChaCha7539Engine().apply { init(false, ParametersWithIV(KeyParameter(h.copyOfRange(0, 32)), h.copyOfRange(32, 44))) } }
-        else -> throw IllegalArgumentException("This database protects its fields with a method PassVault does not support.")
+        else -> throw ImportProblem(ImportError.KDBX_PROTECTION)
     }
 }
 
@@ -232,15 +231,15 @@ object KeyFile {
             val root = runCatching { MiniXml.parse(text) }.getOrNull()
             if (root?.name == "KeyFile") {
                 val version = root.child("Meta")?.child("Version")?.text?.trim().orEmpty()
-                val data = root.child("Key")?.child("Data") ?: throw IllegalArgumentException("The key file is damaged.")
+                val data = root.child("Key")?.child("Data") ?: throw ImportProblem(ImportError.KDBX_KEY_FILE)
                 if (version.startsWith("2")) {
                     val hex = data.text.filter { !it.isWhitespace() }
-                    require(hex.length == 64 && hex.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) { "The key file is damaged." }
+                    requireImport(hex.length == 64 && hex.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }, ImportError.KDBX_KEY_FILE)
                     val bytes = ByteArray(32) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
-                    data.attributes["Hash"]?.let { check -> require(MessageDigest.getInstance("SHA-256").digest(bytes).copyOfRange(0, 4).joinToString("") { "%02x".format(it) }.equals(check.trim(), true)) { "The key file is damaged." } }
+                    data.attributes["Hash"]?.let { check -> requireImport(MessageDigest.getInstance("SHA-256").digest(bytes).copyOfRange(0, 4).joinToString("") { "%02x".format(it) }.equals(check.trim(), true), ImportError.KDBX_KEY_FILE) }
                     return bytes
                 }
-                return runCatching { Base64.getDecoder().decode(data.text.trim()) }.getOrElse { throw IllegalArgumentException("The key file is damaged.") }
+                return runCatching { Base64.getDecoder().decode(data.text.trim()) }.getOrElse { throw ImportProblem(ImportError.KDBX_KEY_FILE) }
             }
         }
         return MessageDigest.getInstance("SHA-256").digest(file)
@@ -259,12 +258,12 @@ internal object KeePassXml {
         return runCatching { Instant.ofEpochSecond(ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).long - 62_135_596_800L) }.getOrNull()
     }
     fun records(root: XmlElement, stream: StreamCipher?): List<VaultRecord> {
-        require(root.name == "KeePassFile") { "Unrecognised XML file. PassVault reads KeePass XML exports." }
+        requireImport(root.name == "KeePassFile", ImportError.XML)
         // Protected values are XORed with one key stream, consumed in document order across the whole file.
         root.walk { e ->
             if (e.attributes["Protected"].equals("True", ignoreCase = true)) {
-                val cipher = stream ?: throw IllegalArgumentException("The KeePass file is damaged or not supported.")
-                val bytes = runCatching { Base64.getDecoder().decode(e.text.trim()) }.getOrElse { throw IllegalArgumentException("The KeePass file is damaged or not supported.") }
+                val cipher = stream ?: throw ImportProblem(ImportError.KDBX_DAMAGED)
+                val bytes = runCatching { Base64.getDecoder().decode(e.text.trim()) }.getOrElse { throw ImportProblem(ImportError.KDBX_DAMAGED) }
                 val plain = ByteArray(bytes.size); cipher.processBytes(bytes, 0, bytes.size, plain, 0)
                 e.text = plain.toString(Charsets.UTF_8); plain.fill(0)
             }

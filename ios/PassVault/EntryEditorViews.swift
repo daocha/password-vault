@@ -71,13 +71,13 @@ struct ExpiryField: View {
         HStack(spacing: 12) {
             Image(systemName: "calendar").foregroundStyle(Color.aOnSurfaceVariant)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Expiry reminder").font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
-                Text(date.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? localized("None")).font(.body)
+                Text(L.rec_expiry_reminder).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                Text(date.map { localizedDate($0, date: .abbreviated, time: .omitted) } ?? L.rec_expiry_none).font(.body)
             }
             Spacer()
             if date != nil {
                 Button { value = nil } label: { Image(systemName: "xmark").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel("Remove reminder")
+                    .buttonStyle(.plain).accessibilityLabel(L.rec_expiry_clear)
             }
         }
         .padding(.leading, 12).padding(.trailing, date == nil ? 12 : 0).padding(.vertical, 6).frame(minHeight: 56)
@@ -95,11 +95,11 @@ private struct ExpiryPickerSheet: View {
     init(initial: Date, pick: @escaping (Date) -> Void) { _selection = State(initialValue: initial); self.pick = pick }
     var body: some View {
         NavigationStack {
-            DatePicker("Expiry reminder", selection: $selection, displayedComponents: .date).datePickerStyle(.graphical).padding()
-                .navigationTitle("Expiry reminder").navigationBarTitleDisplayMode(.inline)
+            DatePicker(L.rec_expiry_reminder, selection: $selection, displayedComponents: .date).datePickerStyle(.graphical).padding()
+                .navigationTitle(L.rec_expiry_reminder).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) { Button("OK") { pick(selection); dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button(L.main_cancel) { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) { Button(L.main_ok) { pick(selection); dismiss() } }
                 }
         }.presentationDetents([.medium, .large])
     }
@@ -116,11 +116,11 @@ struct GeneratorSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "key.horizontal").font(.title2).foregroundStyle(.tint)
-            Text("Generate password").font(.title3)
+            Text(L.main_generate_password).font(.title3)
             HStack {
                 Text(verbatim: candidate).font(.body.monospaced()).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
                 Button { regenerate() } label: { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel("Generate another")
+                    .buttonStyle(.plain).accessibilityLabel(L.seed_gen_another)
             }
             .padding(.leading, 16).padding(.trailing, 4)
             .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
@@ -128,8 +128,8 @@ struct GeneratorSheet: View {
             VStack(spacing: 8) { GeneratorOptionsEditor(options: $options) }
             HStack {
                 Spacer()
-                Button("Cancel") { dismiss() }
-                Button("Use password") { use(candidate); dismiss() }.disabled(candidate.isEmpty).padding(.leading, 8)
+                Button(L.main_cancel) { dismiss() }
+                Button(L.seed_gen_use) { use(candidate); dismiss() }.disabled(candidate.isEmpty).padding(.leading, 8)
             }
         }
         .padding(24)
@@ -140,7 +140,7 @@ struct GeneratorSheet: View {
         .onChange(of: options) { _, _ in regenerate() }
     }
     private func regenerate() {
-        do { candidate = try VaultCrypto.generatePassword(options); failure = "" } catch { candidate = ""; failure = error.localizedDescription }
+        do { candidate = try VaultCrypto.generatePassword(options); failure = "" } catch { candidate = ""; failure = localizedError(error) }
     }
 }
 
@@ -169,9 +169,9 @@ struct RecordEditorForm: View {
 
     private var isNew: Bool { !model.records.contains { $0.id == record.id } }
     private var title: String {
-        if record.isCard { return isNew ? "New card" : "Edit card" }
-        if record.isNote { return isNew ? "New secure note" : "Edit secure note" }
-        return isNew ? "New entry" : "Edit entry"
+        if record.isCard { return isNew ? L.rec_new_card_title : L.rec_edit_card }
+        if record.isNote { return isNew ? L.rec_new_note_title : L.rec_edit_note }
+        return isNew ? L.main_new_entry : L.main_edit_entry
     }
     private var groups: [String] { VaultListFilter.editableFolders(in: model.records) }
 
@@ -180,27 +180,27 @@ struct RecordEditorForm: View {
             List {
                 detailsCard.rowStyle(top: 0)
                 HStack {
-                    Text("Fields").font(.headline).foregroundStyle(Color.aOnSurfaceVariant)
+                    Text(L.main_fields).font(.headline).foregroundStyle(Color.aOnSurfaceVariant)
                     Spacer()
-                    if record.fields.count > 1 { Text("Drag ⋮⋮ to reorder").font(.caption2).foregroundStyle(Color.aOnSurfaceVariant) }
+                    if record.fields.count > 1 { Text(L.main_drag_to_reorder).font(.caption2).foregroundStyle(Color.aOnSurfaceVariant) }
                 }.rowStyle(top: 6).moveDisabled(true)
                 ForEach($draft.form.fields) { $field in
                     fieldCard($field).rowStyle()
-                        .accessibilityAction(named: Text("Move up")) { move(field.id, by: -1) }
-                        .accessibilityAction(named: Text("Move down")) { move(field.id, by: 1) }
+                        .accessibilityAction(named: Text(L.main_move_up)) { move(field.id, by: -1) }
+                        .accessibilityAction(named: Text(L.main_move_down)) { move(field.id, by: 1) }
                 }.onMove { record.fields.move(fromOffsets: $0, toOffset: $1) }
                 addFieldMenu.rowStyle().moveDisabled(true)
             }
             .listStyle(.plain).scrollContentBackground(.hidden)
             .background(Color.aBackground)
             .environment(\.editMode, .constant(record.fields.count > 1 ? .active : .inactive))
-            .navigationTitle(LocalizedStringKey(title)).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button { close(nil) } label: { Image(systemName: "xmark") }.accessibilityLabel("Discard changes") }
+                ToolbarItem(placement: .cancellationAction) { Button { close(nil) } label: { Image(systemName: "xmark") }.accessibilityLabel(L.main_discard_changes) }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { record.favorite.toggle() } label: { Image(systemName: record.favorite ? "star.fill" : "star").foregroundStyle(record.favorite ? Color.favoriteStar : Color.primary) }
-                        .accessibilityLabel(record.favorite ? "Remove from favorites" : "Add to favorites")
-                    Button("Save") { save() }.fontWeight(.semibold).disabled(record.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
+                        .accessibilityLabel(record.favorite ? L.main_remove_favorite : L.main_add_favorite)
+                    Button(L.main_save) { save() }.fontWeight(.semibold).disabled(record.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
                 }
             }
             .sheet(item: Binding(get: { generatingFor.map(GeneratingField.init) }, set: { generatingFor = $0?.id })) { target in
@@ -217,8 +217,8 @@ struct RecordEditorForm: View {
     private var detailsCard: some View {
         SurfaceCard {
             VStack(spacing: 10) {
-                OutlinedField(label: localized("Name"), icon: "person.text.rectangle", text: $draft.form.name)
-                if !record.isNote { OutlinedField(label: localized("Website/App name"), icon: "globe", text: $draft.form.website, keyboard: .URL) }
+                OutlinedField(label: L.main_name, icon: "person.text.rectangle", text: $draft.form.name)
+                if !record.isNote { OutlinedField(label: L.main_website, icon: "globe", text: $draft.form.website, keyboard: .URL) }
                 groupField
                 // A card's own expiry date is its reminder.
                 if !record.isCard { ExpiryField(value: $draft.form.expires) }
@@ -232,12 +232,12 @@ struct RecordEditorForm: View {
         let matches = typed.isEmpty ? [] : groups.filter { $0.localizedCaseInsensitiveContains(typed) && $0.caseInsensitiveCompare(typed) != .orderedSame }
         let isNew = !groups.isEmpty && !typed.isEmpty && !groups.contains { $0.caseInsensitiveCompare(typed) == .orderedSame }
         return VStack(spacing: 4) {
-            OutlinedField(label: localized("Group"), icon: "folder", text: $draft.form.group, supporting: isNew ? localized("New group") : nil, focusChanged: { groupFocused = $0 }) {
+            OutlinedField(label: L.main_group, icon: "folder", text: $draft.form.group, supporting: isNew ? L.main_new_group : nil, focusChanged: { groupFocused = $0 }) {
                 if !groups.isEmpty {
                     Menu {
                         ForEach(groups, id: \.self) { name in Button { record.group = name } label: { Label(name, systemImage: "folder") } }
                     } label: { Image(systemName: "chevron.down").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 36, height: 36).contentShape(Rectangle()) }
-                        .accessibilityLabel("Group")
+                        .accessibilityLabel(L.main_group)
                 }
             }
             if groupFocused && !matches.isEmpty {
@@ -266,20 +266,20 @@ struct RecordEditorForm: View {
                         Text(name).font(.subheadline.weight(.medium)).foregroundStyle(Color.aOnSurfaceVariant)
                         Spacer()
                         Button { record.fields.removeAll { $0.id == f.id } } label: { Image(systemName: "minus.circle").foregroundStyle(.red).frame(width: 36, height: 36).contentShape(Rectangle()) }
-                            .buttonStyle(.plain).accessibilityLabel(localizedFormat("Remove %@", name))
+                            .buttonStyle(.plain).accessibilityLabel(L.main_remove_field(name))
                     }
-                    if f.kind == .question { OutlinedField(label: localized("Question"), text: field.question) }
-                    OutlinedField(label: f.kind == .question ? localized("Answer") : f.label == cardExpiryLabel ? localized("MM/YY") : name, text: valueBinding(field, cardInput: cardInput, hidden: hidden),
+                    if f.kind == .question { OutlinedField(label: L.main_question, text: field.question) }
+                    OutlinedField(label: f.kind == .question ? L.main_answer : f.label == cardExpiryLabel ? L.rec_expiry_placeholder : name, text: valueBinding(field, cardInput: cardInput, hidden: hidden),
                                   secure: hidden, monospaced: f.kind == .password && !hidden, multiline: f.kind == .note,
                                   keyboard: cardNumericLabels.contains(f.label) || cardInput == .expiry ? .numberPad : .default) {
                         if f.secret {
                             HStack(spacing: 0) {
                                 if f.kind == .password && !cardNumericLabels.contains(f.label) {
                                     Button { generatingFor = f.id } label: { Image(systemName: "sparkles").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 36, height: 36).contentShape(Rectangle()) }
-                                        .buttonStyle(.plain).accessibilityLabel("Generate password")
+                                        .buttonStyle(.plain).accessibilityLabel(L.main_generate_password)
                                 }
                                 Button { if !revealed.insert(f.id).inserted { revealed.remove(f.id) } } label: { Image(systemName: hidden ? "eye" : "eye.slash").foregroundStyle(Color.aOnSurfaceVariant).frame(width: 36, height: 36).contentShape(Rectangle()) }
-                                    .buttonStyle(.plain).accessibilityLabel(hidden ? "Reveal" : "Hide")
+                                    .buttonStyle(.plain).accessibilityLabel(hidden ? L.main_reveal : L.main_hide)
                             }
                         }
                     }
@@ -298,15 +298,16 @@ struct RecordEditorForm: View {
     private var addFieldMenu: some View {
         Menu {
             ForEach(FieldKind.allCases, id: \.self) { kind in
-                Button { record.fields.append(VaultField(kind: kind, label: Self.defaultLabel(kind))) } label: { Label(LocalizedStringKey(Self.defaultLabel(kind)), systemImage: fieldSymbol(VaultField(kind: kind, label: Self.defaultLabel(kind)))) }
+                Button { record.fields.append(VaultField(kind: kind, label: Self.defaultLabel(kind))) } label: { Label(displayFieldLabel(Self.defaultLabel(kind)), systemImage: fieldSymbol(VaultField(kind: kind, label: Self.defaultLabel(kind)))) }
             }
         } label: {
-            Label("Add field", systemImage: "plus").frame(maxWidth: .infinity, minHeight: 48)
+            Label(L.main_add_field, systemImage: "plus").frame(maxWidth: .infinity, minHeight: 48)
                 .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color.secondary.opacity(0.5), lineWidth: 1))
         }
     }
+    /// The label a new field is stored with: English, as on Android, and shown translated (`displayFieldLabel`).
     private static func defaultLabel(_ kind: FieldKind) -> String {
-        switch kind { case .username: "Username"; case .password: "Password"; case .note: "Notes"; case .question: "Security question" }
+        switch kind { case .username: usernameLabel; case .password: passwordLabel; case .note: notesLabel; case .question: questionLabel }
     }
 
     private func move(_ id: String, by offset: Int) {

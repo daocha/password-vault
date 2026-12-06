@@ -52,7 +52,7 @@ class BackupShareTest {
         val keys = listOf("export_choice_title", "export_choice_body", "export_send_warning", "export_save_file", "export_send_with", "export_arrived_title",
             "export_arrived_body", "export_arrived_yes", "export_arrived_no", "export_sent_done", "export_sent_weak", "export_sent_not_counted")
         for (dir in listOf("values", "values-b+zh+Hans", "values-b+zh+Hant")) {
-            val strings = File("src/main/res/$dir/strings_main.xml").readText()
+            val strings = generatedStrings(dir).readText()
             for (key in keys) assertTrue("$dir lacks $key", strings.contains("<string name=\"$key\">"))
             assertTrue(dir, Regex("""<string name="export_send_with">[^<]*%1\${'$'}s[^<]*</string>""").containsMatchIn(strings))
         }
