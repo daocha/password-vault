@@ -32,10 +32,15 @@ translators can reorder them; the generator writes each platform's format specif
 Where iOS words a message differently, the language file has an override for that iOS table. Removing the override makes
 iOS use the Android wording.
 
+`glossary.json` fixes how each language translates the app's own terms. `terms` maps an English term to the words a
+translation of any text containing it must use (`"decoy vault": "デコイ保管庫"`); `avoid` lists words that mistranslate
+a term in that language, such as a word for radio frequency where the text means how often. Add an entry when a review
+finds a term translated two ways or wrongly, so the build keeps it fixed.
+
 The English permission prompts are `INFOPLIST_KEY_` settings in `ios/project.yml`; the generator checks that they match
 `en.json`.
 
 `python3 scripts/generate-localizations.py check` validates the catalog without writing anything: missing translations,
-mismatched placeholders, an out-of-date `AppLanguage.swift`, and string resources kept in the source tree. Both CI
-workflows run it. Android CI also checks every supported locale in the assembled APK, and the iOS simulator checks the
-app and AutoFill bundles.
+glossary terms, mismatched placeholders, an out-of-date `AppLanguage.swift`, and string resources kept in the source
+tree. Both CI workflows run it. Android CI also checks every supported locale in the assembled APK, and the iOS
+simulator checks the app and AutoFill bundles.

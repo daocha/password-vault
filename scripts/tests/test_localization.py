@@ -38,7 +38,7 @@ TRANSLATIONS = {
 
 
 @contextmanager
-def project(messages=MESSAGES, translations=TRANSLATIONS, face_id="Unlock your vault with Face ID."):
+def project(messages=MESSAGES, translations=TRANSLATIONS, face_id="Unlock your vault with Face ID.", glossary=None):
     """A throwaway repository holding only what the generator reads."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -47,6 +47,7 @@ def project(messages=MESSAGES, translations=TRANSLATIONS, face_id="Unlock your v
         manifest = {"languages": LANGUAGES, "androidLibraryLocales": ["zh-rTW"]}
         (root / "localization/locales.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
         (shared / "messages.json").write_text(json.dumps(messages, ensure_ascii=False), encoding="utf-8")
+        (root / "localization/glossary.json").write_text(json.dumps(glossary or {}, ensure_ascii=False), encoding="utf-8")
         for tag, catalog in translations.items():
             (shared / f"{tag}.json").write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
         (root / "ios").mkdir()
@@ -187,6 +188,40 @@ class CatalogTest(unittest.TestCase):
         override["ja"]["overrides"] = {"PassVault": {"main_password_meets": "要件を満たしています &amp; OK"}}
         with project(translations=override), self.assertRaisesRegex(ValueError, "ja/main_password_meets: machine-translation debris"):
             GENERATOR["message_outputs"](LANGUAGES)
+
+    def test_glossary_terms_must_be_used(self):
+        check = GENERATOR["check_text"]
+        glossary = {"terms": {"decoy vault": "デコイ保管庫"}}
+        check("デコイ保管庫を設定", "Set up decoy vault", glossary)
+        check("設定", "Set up", glossary)
+        with self.assertRaisesRegex(ValueError, "'decoy vault' must be 'デコイ保管庫'"):
+            check("おとりの保管庫", "Decoy vault", glossary)
+        catalog = json.loads(json.dumps(TRANSLATIONS))
+        catalog["en"]["translations"]["files_title"] = "Remove decoy vault"
+        catalog["ja"]["translations"]["files_title"] = "おとりの保管庫を削除"
+        with project(translations=catalog, glossary={"ja": glossary}), \
+                self.assertRaisesRegex(ValueError, "ja/files_title: 'decoy vault' must be"):
+            GENERATOR["message_outputs"](LANGUAGES)
+
+    def test_glossary_words_that_mistranslate_a_term_are_rejected(self):
+        check = GENERATOR["check_text"]
+        glossary = {"avoid": ["周波数", "Decoy"]}
+        check("バックアップ頻度", "Frequency", glossary)
+        for translated in ("周波数", "Decoy-Passwort ändern", "Changer le mot de passe de decoy"):
+            with self.assertRaisesRegex(ValueError, "mistranslates a term"):
+                check(translated, "Frequency", glossary)
+        override = json.loads(json.dumps(TRANSLATIONS))
+        override["ja"]["overrides"] = {"PassVault": {"main_password_meets": "周波数を満たしています。"}}
+        with project(translations=override, glossary={"ja": glossary}), \
+                self.assertRaisesRegex(ValueError, "ja/main_password_meets: '周波数' mistranslates"):
+            GENERATOR["message_outputs"](LANGUAGES)
+
+    def test_glossary_names_translated_languages_only(self):
+        for tag, entry, error in (("de", {}, "'de' is not a translated language"),
+                                  ("en", {}, "'en' is not a translated language"),
+                                  ("ja", {"words": []}, "unknown sections")):
+            with project(glossary={tag: entry}), self.assertRaisesRegex(ValueError, error):
+                GENERATOR["message_outputs"](LANGUAGES)
 
     def test_ids_are_android_names_or_say_they_are_ios_only(self):
         check = GENERATOR["check_definitions"]

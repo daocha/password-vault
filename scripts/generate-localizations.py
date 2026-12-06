@@ -201,8 +201,25 @@ def check_definitions(definitions, language_names):
                 seen[(table, apple_key)] = key
 
 
-def check_text(text, english):
-    """Problems in one translated text, against the English text of the same message and table."""
+def check_glossary(glossary, tags):
+    for tag, entry in glossary.items():
+        if tag not in tags or tag == DEVELOPMENT_LANGUAGE:
+            raise ValueError(f"glossary.json: {tag!r} is not a translated language in locales.json")
+        if set(entry) - {"terms", "avoid"}:
+            raise ValueError(f"glossary.json: {tag}: unknown sections {sorted(set(entry) - {'terms', 'avoid'})}")
+
+
+def check_text(text, english, glossary=None):
+    """Problems in one translated text, against the English text of the same message and table and the language's
+    entry in glossary.json: the words it must use for a term, and words that mistranslate one."""
+    glossary = glossary or {}
+    folded = text.casefold()
+    for term, translation in glossary.get("terms", {}).items():
+        if term.casefold() in english.casefold() and translation.casefold() not in folded:
+            raise ValueError(f"{term!r} must be {translation!r} (glossary.json)")
+    for word in glossary.get("avoid", []):
+        if word.casefold() in folded:
+            raise ValueError(f"{word!r} mistranslates a term (glossary.json)")
     if TRANSLATION_DEBRIS.search(text):
         raise ValueError(f"machine-translation debris: {TRANSLATION_DEBRIS.search(text)[0]!r}")
     for name, pattern in KEPT_NAMES.items():
@@ -218,6 +235,8 @@ def message_outputs(languages):
     project = (ROOT / "ios/project.yml").read_text(encoding="utf-8")
     android_outputs, ios_outputs = {}, {}
     english = json_file(CATALOG / f"shared/{DEVELOPMENT_LANGUAGE}.json")
+    glossary = json_file(CATALOG / "glossary.json")
+    check_glossary(glossary, {language["tag"] for language in languages})
     for language in languages:
         tag = language["tag"]
         catalog = json_file(CATALOG / f"shared/{tag}.json")
@@ -236,10 +255,12 @@ def message_outputs(languages):
         for key, definition in definitions.items():
             arguments = definition.get("arguments", [])
             try:
-                check_text(translations[key], english["translations"][key])
+                terms = glossary.get(tag)
+                check_text(translations[key], english["translations"][key], terms)
                 for table, messages in overrides.items():
                     if key in messages:
-                        check_text(messages[key], english.get("overrides", {}).get(table, {}).get(key, english["translations"][key]))
+                        source = english.get("overrides", {}).get(table, {}).get(key, english["translations"][key])
+                        check_text(messages[key], source, terms)
                 if "androidFile" in definition:
                     value = native_message(translations[key], arguments, "Android")
                     android.setdefault(definition["androidFile"], []).append(

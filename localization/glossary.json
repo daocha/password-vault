@@ -1,0 +1,26 @@
+{
+  "de": {
+    "terms": {"decoy vault": "Tarntresor", "decoy password": "Tarnpasswort"},
+    "avoid": ["Köder", "Lockmittel", "Decoy", "Frequenz"]
+  },
+  "es": {
+    "terms": {"decoy vault": "bóveda señuelo", "decoy password": "contraseña señuelo"},
+    "avoid": ["Decoy", "de señuelo"]
+  },
+  "fr": {
+    "terms": {"decoy vault": "coffre-fort leurre", "decoy password": "mot de passe leurre"},
+    "avoid": ["decoy", "appât"]
+  },
+  "ja": {
+    "terms": {"decoy vault": "デコイ保管庫", "decoy password": "デコイパスワード"},
+    "avoid": ["おとり", "ヴォルテージ", "周波数", "支援"]
+  },
+  "ko": {
+    "terms": {"decoy vault": "미끼 볼트", "decoy password": "미끼 암호"},
+    "avoid": ["주파수", "지원군"]
+  },
+  "th": {
+    "terms": {"decoy vault": "คลังรหัสผ่านลวง", "decoy password": "รหัสผ่านลวง"},
+    "avoid": ["เซฟ", "ถังล่อ", "ถังเก็บ", "ตัวล่อ", "กำลังเสริม"]
+  }
+}
