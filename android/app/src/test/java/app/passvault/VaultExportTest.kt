@@ -34,7 +34,7 @@ class VaultExportTest {
             } finally { first.clear() }
         }
         started.await()
-        val newerKey = FileKeys.record("newer", Age.generateIdentity().encoded, "")
+        val newerKey = FileKeys.record("newer", TestAgeKeys.postQuantum(), "")
         val current = listOf(key, newerKey)
         // Another backup is prepared with an extra key, then its picker is cancelled.
         prepare(current).clear()
@@ -143,7 +143,7 @@ class VaultExportTest {
 
     @Test fun outOfOrderCompletionsTrackTheBytesOfTheLastSavedBackup() {
         val prefs = preferences(); val status = BackupStatus(prefs)
-        val laterKey = FileKeys.record("later", Age.generateIdentity().encoded, "")
+        val laterKey = FileKeys.record("later", TestAgeKeys.postQuantum(), "")
         val oldCutoff = savedAt.minusSeconds(120); val newCutoff = savedAt.minusSeconds(60)
         val old = prepare(listOf(key), snapshotAt = oldCutoff); val new = prepare(listOf(key, laterKey), snapshotAt = newCutoff)
         try {

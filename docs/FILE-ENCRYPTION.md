@@ -1,6 +1,6 @@
 # File encryption
 
-Status: Android. Not on iOS: no maintained age library exists for Swift, and building one is left for later (see "iOS" below).
+Status: Android, with the official age library. Not on iOS yet (see "iOS" below).
 
 ## What it does
 
@@ -24,8 +24,7 @@ With age 1.3.0 or later (`age --version`):
 - **Encrypt a file for the vault.** Copy or share the public key from the File encryption screen (`age1pq1…`; safe to share), and run
   `age -r age1pq1… -o report.pdf.age report.pdf`. Add `-a` for a text (ASCII-armored) file. PassVault opens it with the vault's key.
 
-Both directions, both key types, armored files and the chunk boundaries are checked on every pull request against the official tools
-(`AgeInteropTest`, below).
+The app uses the same library as the `age` tool, so the two agree by construction; the tests below check the way PassVault calls it.
 
 ## Keys
 
@@ -134,28 +133,38 @@ Settings › Security › File encryption.
 
 ## Implementation
 
-- `Age.kt`: age v1 in Kotlin. The primitives come from BouncyCastle's lightweight API (already a dependency for KeePass import):
-  X25519, ML-KEM-768, SHA3/SHAKE, HMAC-SHA-256, HKDF-SHA-256, ChaCha20-Poly1305. Age.kt itself composes them, and that code is
-  security-critical: the HPKE key schedule (RFC 9180) and X-Wing combiner for mlkem768x25519, the chunk nonces and the
-  last-chunk rules. The age test kit, the interop test against the official tools and the comparison with the official library (see
-  Tests) are what check this composition.
-  Plaintext buffers and derived keys are wiped when done, including on failure; this is best effort, since the JVM may already have
-  copied them. The output file is written unbuffered, so no stream buffer keeps a copy of plaintext. Streaming, 64 KiB chunks; header parsing allocates in proportion to its size, with lines bounded to 16 KiB and, as in
-  the official library, the header to 2 MiB and 1,024 stanzas. Passphrase (scrypt) files cannot be opened, since PassVault only encrypts to the vault's own keys, but a header mixing an scrypt
-  stanza with any other is rejected, as the spec requires. Hardware (tag) stanzas are ignored.
+PassVault has no age implementation of its own. All cryptography and all reading and writing of the file format is the official library,
+[filippo.io/age](https://github.com/FiloSottile/age), written in Go by the author of the format.
+
+- `agelib/`: a small Go package over the library's public API. It opens a file in the steps of the `age` command's own code, sorts the
+  result into the cases the app words differently (opened, not an age file, for other keys, passphrase, damaged), and turns a panic into an
+  error. Only post-quantum recipients can be encrypted to. `go list -deps` has no networking package.
+- `agelib/build-android.sh`: builds it for Android with `gomobile`, Go's own tool for calling Go from an app, so there is no hand-written
+  JNI. Gradle runs it when something in `agelib/` changes. gomobile chooses module versions by itself, so the script then reads from each
+  finished library what it was built from, and fails unless every module's version and checksum is in `go.sum` and the Go version is the
+  one in `go.mod`. All libraries have the 16 KB pages Google Play requires.
+- `Age.kt`: connects the app's streams to it, in parts of 64 KiB, so a file's size is not limited by memory. What a stream throws (a full
+  drive, a cancelled job) comes out unchanged. A native library that does not load is an ordinary failure of the file job.
+- `AgeKey.kt`: recognises a key by its standard encoding, Bech32 with its checksum, in plain Kotlin. Every vault is searched for keys when
+  it opens, and opening a vault must not depend on a native library. iOS recognises keys the same way.
+- **Memory.** The arrays that carry a file's contents between the app and the library are wiped, also after a failure. The library and the
+  Go runtime keep copies of keys and contents that cannot be wiped, as the Java runtime does; they go when the memory is reused or the app
+  ends. The output file is written unbuffered, so no stream buffer keeps a copy.
 - `FileEncryption.kt`: the key entry, naming, the backup check, and streaming between document URIs.
 - `FileEncryptionUi.kt`: the screen and progress dialog.
 
 ## Tests
 
-- `AgeTest` (JVM) runs every vector of the age test kit (`fixtures/age-testkit`, from C2SP/CCTV) and checks the exact
-  outcome (success with the payload's SHA-256, header / HMAC / payload / armor failure, no match), including the post-quantum vectors. Passphrase vectors must never decrypt, and the two that mix scrypt with other stanzas must
-  be rejected as header failures.
-  It also checks the spec's key encodings (`fixtures/age-spec`, including the 1,216-byte post-quantum public key), round trips at chunk
-  boundaries, the limit of 1,024 recipients, the order keys are tried in, wrong keys, tampering and truncation, that plaintext buffers are wiped when writing fails part way, that a multi-megabyte
-  armored file is decoded as it is read (checking its header reads about one buffer), that a near-limit header stays within an allocation
-  budget and oversized headers are rejected, that long whitespace prefixes do not prevent armor detection (or allow prefixes on binary
-  files), and that passphrase files are reported as such.
+- `go test` in `agelib/` (CI): every file of the official age test kit, round trips around the chunk boundaries with files handed over in
+  pieces of different sizes, files written before PassVault used the official library (`fixtures/age.md`), each way a file can fail,
+  failures of the app's streams at many positions (never reported as a damaged file, or as success), panics, and that checking a file reads
+  only its start. `go test -fuzz FuzzDecrypt` tries random files.
+- `AgeInstrumentedTest` (emulator): the same test kit and older files through `Age.kt` and the library built for Android. Also that whatever
+  a stream throws comes back as it was, a stopped job reads no further, contents are wiped from the arrays that carried them, every key
+  `AgeKey` accepts is one the library takes, and tens of thousands of calls and several at once neither leak nor interfere.
+- `AgeKeyTest` (JVM): both types of key, and that any one wrong, missing, added or swapped character is noticed.
+- `AgeWithoutLibraryTest` (JVM): where the library does not load, file encryption fails without crashing and a vault with keys opens.
+- `test_age_library.py` (CI): the build refuses a library made from anything `go.sum` does not name.
 - `FileKeysTest` (JVM): the key entry survives backup encoding, newest-added order (unchanged by later edits), new files only ever using
   a post-quantum key, what the app says after an import, imported keys not taking over encryption, stamping of older entries, preservation through full replacements and id collisions, the backup warning
   following the secret itself, file names.
@@ -179,40 +188,24 @@ Settings › Security › File encryption.
   contents, that failed cleanup remains durable until acknowledged, and that tampered journals refuse new output tracking.
 - iOS security checks cover both age key encodings, replacement and colliding-id imports, equivalent secrets under different ids,
   invalid encodings, retention across lock/unlock, and creation stamps surviving edits.
-- `AgeInteropTest` (JVM, in CI) runs against the official tools from filippo.io/age, at the version pinned in `scripts/age-compare/go.mod`
-  (Go checks the modules against their checksums). The type of key `age-keygen` makes by default must work in PassVault. Files PassVault encrypts must open with `age -d`, for PassVault's own
-  post-quantum key and a classic key from `age-keygen`; files `age` encrypts (binary and `-a`) must open in PassVault, for keys made by
-  either; a file for several recipients opens with each; `age-keygen -y` derives the same public key as PassVault; `age` refuses a
-  PassVault file for another key; and the tools must be 1.3.0 or later, as documented. Sizes cover empty, one byte and both sides of
-  the 64 KiB chunk boundary.
-- `AgeCompareTest` (JVM, in CI) compares `Age.kt` with the official Go library on files made for each run by `scripts/age-compare`: valid
-  ones, and many more with a malformed header (given a correct MAC, so the difference is not hidden behind a MAC failure), payload, armor or
-  a flipped bit. Both must open the same files to the same bytes and refuse the rest. It also checks new keys of both types: the same
-  public key, and files made by either opening in the other. Pull requests compare 3,000 files from a fixed seed.
 
-Both need the official tools and skip without them; CI sets `AGE_INTEROP_REQUIRED` so they fail there instead. To run them locally (needs
-Go): `scripts/age-compare/build.sh DIRECTORY`, then run the unit tests with `AGE_BIN_DIR=DIRECTORY`. A file the two disagree on is kept,
-with its throwaway keys, in `android/app/build/age-compare`.
+## Updating age
 
-## Following age releases
+`agelib/go.mod` pins the version the app ships. The weekly `age` workflow (`.github/workflows/age.yml`) fails when a newer age release is out,
+after trying it with the tests in `agelib/` and the newest official test kit, or when the library or the Go version it is built with has a
+known vulnerability that applies to it. To upgrade:
 
-`Age.kt` is PassVault's own code, so a change to age does not arrive with a dependency update. The encrypted format is versioned apart from
-the official library (`age-encryption.org/v1`), and fixes to the primitives come with BouncyCastle. What can matter in an age release is a
-new key type, a stricter rule, or a security fix that applies here too.
+1. Read the [release notes](https://github.com/FiloSottile/age/releases), above all for a new type of key or a change of defaults.
+2. In `agelib/`, run `go get filippo.io/age@latest c2sp.org/CCTV/age@latest && go mod tidy && go test ./...`. For a security fix in Go
+   itself, set `toolchain` in `go.mod` to the fixed version.
+3. Build the app. If the build says a module is not in `go.sum`, run the `go get` it names.
+4. If the test kit changed, copy it to `fixtures/age-testkit` (`fixtures/age.md`).
+5. Open a pull request: CI runs the Android tests with the new library. Users get it with the next release of the app.
 
-The weekly `age` workflow (`.github/workflows/age.yml`) therefore runs the tests above against the newest age release and the newest test
-kit, comparing 100,000 files from a new seed. It also fails when a release newer than the pinned one is out, even if everything passes, so
-someone reads its notes:
-
-1. Read the [release notes](https://github.com/FiloSottile/age/releases) for a new key or stanza type, a format change or a security fix,
-   and change `Age.kt` if it needs it.
-2. In `scripts/age-compare`, run `go get filippo.io/age@latest && go mod tidy`.
-3. If the test kit changed, copy it as `fixtures/age-testkit/README.md` says, and update the commit there.
+The encrypted format is versioned apart from the library (`age-encryption.org/v1`), so files and keys stay valid across upgrades.
 
 ## iOS
 
 The key entry already travels to iOS as a secure note, and its secret key can be revealed there and used with any age tool, so files
-are never stranded on Android. Encrypting on iOS needs an age implementation in Swift: CryptoKit has X25519, HKDF, HMAC,
-ChaCha20-Poly1305 and (iOS 26) ML-KEM / X-Wing; SHA-3 and SHAKE would come from libsodium or a small implementation. The same test kit
-would gate it. The alternative to a second implementation of our own is the official Go library, built for both apps: existing files and
-keys would work unchanged.
+are never stranded on Android. To encrypt on iOS, `agelib/` can be bound for it with `gomobile bind -target=ios`, so both apps would use the
+same library.

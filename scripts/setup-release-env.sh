@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs what scripts/release-github.sh and build-android-release.sh need on a fresh macOS: JDK 17, the GitHub CLI
-# and the Android SDK (platform 36, build-tools with apksigner) in ~/Library/Android/sdk, where the scripts look for it.
+# Installs what scripts/release-github.sh and build-android-release.sh need on a fresh macOS: JDK 17, the GitHub CLI, Go
+# (for the age library in agelib/) and the Android SDK (platform 36, build-tools with apksigner, the NDK) in ~/Library/Android/sdk, where the scripts look for it.
 # Safe to re-run: anything already installed is skipped. Needs Homebrew (https://brew.sh).
 #
 #   scripts/setup-release-env.sh
@@ -16,6 +16,7 @@ have_jdk17() { [ -x /usr/libexec/java_home ] && /usr/libexec/java_home -v 17 >/d
 have_jdk17 || brew install --cask temurin@17
 command -v gh >/dev/null || brew install gh
 command -v git >/dev/null || brew install git
+command -v go >/dev/null || brew install go
 have_cask android-commandlinetools || command -v sdkmanager >/dev/null || brew install --cask android-commandlinetools
 
 JAVA_HOME="$(/usr/libexec/java_home -v 17)"; export JAVA_HOME
@@ -27,7 +28,8 @@ sdkmanager="$(command -v sdkmanager || true)"
 mkdir -p "$ANDROID_HOME"
 echo "Accepting Android SDK licenses and installing packages into $ANDROID_HOME ..."
 yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-"$sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+"$sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "build-tools;36.0.0" \
+  "$("$(dirname "$0")/../agelib/build-android.sh" --ndk)"
 
 cat <<MSG
 
@@ -35,6 +37,7 @@ Done.
   JDK 17      : $JAVA_HOME
   Android SDK : $ANDROID_HOME
   GitHub CLI  : $(command -v gh)
+  Go          : $(command -v go)
 
 Next:
   gh auth login                     (once; needed by scripts/release-github.sh)

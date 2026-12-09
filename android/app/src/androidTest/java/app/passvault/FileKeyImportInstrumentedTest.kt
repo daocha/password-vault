@@ -73,11 +73,11 @@ class FileKeyImportInstrumentedTest {
             // A post-quantum key made in the app is the one for new files.
             act(R.string.files_key_created) { MainActivity::class.java.getDeclaredMethod("createFileKey").apply { isAccessible = true }.invoke(activity) }
             val current = FileKeys.forEncryption(onMain { records(activity) })!!.ageIdentity!!
-            assertTrue(Age.isPostQuantum(current))
+            assertTrue(AgeKey.isPostQuantum(current))
 
             // Another classic key and another post-quantum one only open files: the key for new files stays.
             act(R.string.files_key_added_for_opening) { import(otherClassic) }
-            act(R.string.files_key_added_for_opening) { import(Age.generateIdentity().encoded) }
+            act(R.string.files_key_added_for_opening) { import(Age.generateIdentity()) }
             assertEquals(current, FileKeys.forEncryption(onMain { records(activity) })!!.ageIdentity)
 
             // The same after locking and unlocking.
@@ -95,7 +95,7 @@ class FileKeyImportInstrumentedTest {
             lateinit var activity: MainActivity; running.onActivity { activity = it }
             waitFor("the vault initializes") { get(activity, "Ready") as Boolean }
             val engine = MainActivity::class.java.getDeclaredField("engine").apply { isAccessible = true }.get(activity) as VaultEngine
-            val opened = engine.unlock(password); val key = Age.generateIdentity().encoded
+            val opened = engine.unlock(password); val key = Age.generateIdentity()
             onMain {
                 set(activity, "Records", List::class.java, opened); set(activity, "Unlocked", Boolean::class.javaPrimitiveType!!, true); set(activity, "Message", String::class.java, "")
                 MainActivity::class.java.getDeclaredMethod("importFileKey", String::class.java).apply { isAccessible = true }.invoke(activity, key)

@@ -39,15 +39,10 @@ jobs:
       - name: Release script tests
         run: python3 -m unittest discover -s scripts/tests -v
 
-      # The official age tools and library (filippo.io/age), which AgeInteropTest and AgeCompareTest check Age.kt against. The version
-      # is pinned in scripts/age-compare/go.mod (age.yml tries the newest one weekly) and Go verifies the modules against their
-      # checksums; the runner's Go fetches the toolchain they need.
-      - name: Official age tools for the age tests
-        run: |
-          scripts/age-compare/build.sh "$RUNNER_TEMP/age"
-          echo "AGE_BIN_DIR=$RUNNER_TEMP/age" >> "$GITHUB_ENV"
-          echo "AGE_INTEROP_REQUIRED=1" >> "$GITHUB_ENV"
-          "$RUNNER_TEMP/age/age" --version
+      # The age library is Go (agelib/). Gradle builds it for Android with the runner's Go, which fetches the version go.mod names.
+      - name: Age library tests
+        working-directory: agelib
+        run: go vet ./... && go test ./...
 
       - name: Build, unit tests and lint
         working-directory: android
@@ -57,9 +52,6 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging android/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/passvault-apk-badging.txt"
           python3 scripts/generate-localizations.py check --android-badging "$RUNNER_TEMP/passvault-apk-badging.txt"
-
-      - name: Check every age test ran
-        run: .github/scripts/check-age-tests.sh
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: PassVault-debug, path: android/app/build/outputs/apk/debug/app-debug.apk }

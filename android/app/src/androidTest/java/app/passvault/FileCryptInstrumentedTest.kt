@@ -16,7 +16,7 @@ import org.junit.Test
 import java.io.File
 import java.io.FileNotFoundException
 
-/** age encryption through ContentResolver streams on Android's runtime (BouncyCastle's ML-KEM and ChaCha20 on ART, not the JVM). */
+/** File encryption through ContentResolver streams, with the official age library on Android. */
 class FileCryptInstrumentedTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val directory = File(context.cacheDir, "filecrypt-test").apply { mkdirs() }
@@ -48,7 +48,7 @@ class FileCryptInstrumentedTest {
         assertFalse(FileCrypt.sameFile(ContentResolver.wrap(distinct), from, to))
         // Encrypting onto it refuses before truncating: the source is untouched.
         assertThrows(FileCrypt.SameFile::class.java) {
-            FileCrypt.encrypt(resolver, from, to, Age.generateIdentity().recipient, { false }) {}
+            FileCrypt.encrypt(resolver, from, to, Age.generateIdentity(), { false }) {}
         }
         assertEquals(0, provider.writeAttempts)
         assertArrayEquals(byteArrayOf(1, 2, 3), source.readBytes())
@@ -76,7 +76,7 @@ class FileCryptInstrumentedTest {
             val sourceUri = DocumentsContract.buildDocumentUri(authority, "source")
             val process = {
                 if (decrypting) FileCrypt.decrypt(resolver, sourceUri, uri, listOf(identity), { false }) {}
-                else FileCrypt.encrypt(resolver, sourceUri, uri, identity.recipient, { false }) {}
+                else FileCrypt.encrypt(resolver, sourceUri, uri, identity, { false }) {}
             }
             assertThrows(FileCrypt.UnsafeTarget::class.java) { process() }
             assertEquals(0, provider.writeAttempts)
@@ -98,17 +98,17 @@ class FileCryptInstrumentedTest {
     @Test fun cancellingBeforeOpeningKeepsAnExistingTarget() {
         val target = File(directory, "existing.bin").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         assertThrows(FileCrypt.Cancelled::class.java) {
-            FileCrypt.encrypt(context.contentResolver, Uri.fromFile(File(directory, "unused.bin")), Uri.fromFile(target), Age.generateIdentity().recipient, { true }) {}
+            FileCrypt.encrypt(context.contentResolver, Uri.fromFile(File(directory, "unused.bin")), Uri.fromFile(target), Age.generateIdentity(), { true }) {}
         }
         assertArrayEquals(byteArrayOf(1, 2, 3), target.readBytes())
     }
 
     @Test fun encryptsAndDecryptsLargeFiles() {
-        val identity = Age.parseIdentity(Age.generateIdentity().encoded)
-        val plain = File(directory, "plain.bin").apply { writeBytes(ByteArray(5 * Age.CHUNK + 123) { (it * 13).toByte() }) }
+        val identity = Age.generateIdentity()
+        val plain = File(directory, "plain.bin").apply { writeBytes(ByteArray(5 * CHUNK + 123) { (it * 13).toByte() }) }
         val sealed = File(directory, "plain.bin.age"); val opened = File(directory, "opened.bin")
         var read = 0L
-        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity.recipient, { false }) { read = it }
+        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity, { false }) { read = it }
         assertEquals(plain.length(), read)
         assertTrue(String(sealed.readBytes().copyOf(21)) == "age-encryption.org/v1")
         FileCrypt.check(context.contentResolver, Uri.fromFile(sealed), listOf(identity))
@@ -118,38 +118,38 @@ class FileCryptInstrumentedTest {
 
     @Test fun newFilesAreNeverEncryptedToAClassicKey() {
         // The screen offers only post-quantum keys; this is the check behind it. The chosen destination is left as it was.
-        val classic = Age.parseIdentity("AGE-SECRET-KEY-1GFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPQ4EGAEX")
+        val classic = "AGE-SECRET-KEY-1EGTZVFFV20835NWYV6270LXYVK2VKNX2MMDKWYKLMGR48UAWX40Q2P2LM0"
         val plain = File(directory, "classic-plain.bin").apply { writeBytes(ByteArray(100) { it.toByte() }) }; val target = File(directory, "classic.age").apply { writeBytes(ByteArray(0)) }
         var opened = false
         assertThrows(IllegalArgumentException::class.java) {
-            FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(target), classic.recipient, { false }, { opened = true }) {}
+            FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(target), classic, { false }, { opened = true }) {}
         }
         assertFalse(opened); assertTrue(target.exists()); assertEquals(0, target.length())
         // A file someone encrypted to the classic key still opens.
-        val sealed = File(directory, "classic-sealed.age").apply { outputStream().use { Age.encrypt(plain.inputStream(), it, listOf(classic.recipient)) } }
+        val sealed = File(directory, "classic-sealed.age").apply { writeBytes(InstrumentationRegistry.getInstrumentation().context.assets.open("classic-1000.age").readBytes()) }
         val out = File(directory, "classic-out.bin").apply { writeBytes(ByteArray(0)) }
         FileCrypt.check(context.contentResolver, Uri.fromFile(sealed), listOf(classic))
         FileCrypt.decrypt(context.contentResolver, Uri.fromFile(sealed), Uri.fromFile(out), listOf(Age.generateIdentity(), classic), { false }) {}
-        assertArrayEquals(plain.readBytes(), out.readBytes())
+        assertArrayEquals(ByteArray(1000) { (it * 31 + 7).toByte() }, out.readBytes())
     }
 
     @Test fun failedOrCancelledOutputIsEmptied() {
         val identity = Age.generateIdentity()
-        val plain = File(directory, "plain.bin").apply { writeBytes(ByteArray(3 * Age.CHUNK) { it.toByte() }) }
+        val plain = File(directory, "plain.bin").apply { writeBytes(ByteArray(3 * CHUNK) { it.toByte() }) }
         val sealed = File(directory, "sealed.age")
-        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity.recipient, { false }) {}
+        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity, { false }) {}
         // Damage the last chunk: the first chunks decrypt and are written before the damage is found.
         val damaged = File(directory, "damaged.age").apply { writeBytes(sealed.readBytes().also { it[it.size - 5] = (it[it.size - 5].toInt() xor 1).toByte() }) }
         val out = File(directory, "out.bin")
         val e = assertThrows(AgeException::class.java) { FileCrypt.decrypt(context.contentResolver, Uri.fromFile(damaged), Uri.fromFile(out), listOf(identity), { false }) {} }
-        assertEquals(AgeException.Kind.payload, e.kind)
+        assertEquals(AgeException.Kind.damaged, e.kind)
         assertTrue("no plaintext left behind", !out.exists() || out.length() == 0L)
         val cancelled = File(directory, "cancelled.bin")
         assertThrows(FileCrypt.Cancelled::class.java) { FileCrypt.decrypt(context.contentResolver, Uri.fromFile(sealed), Uri.fromFile(cancelled), listOf(identity), { true }) {} }
         assertTrue(!cancelled.exists() || cancelled.length() == 0L)
         // A small file is read in full before any plaintext is written, so a stop that lands after the last read must still discard the output.
         val small = File(directory, "small.age"); File(directory, "small.bin").writeBytes(ByteArray(1000) { 7 })
-        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(File(directory, "small.bin")), Uri.fromFile(small), identity.recipient, { false }) {}
+        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(File(directory, "small.bin")), Uri.fromFile(small), identity, { false }) {}
         val late = File(directory, "late.bin"); var stop = false
         assertThrows(FileCrypt.Cancelled::class.java) { FileCrypt.decrypt(context.contentResolver, Uri.fromFile(small), Uri.fromFile(late), listOf(identity), { stop }) { if (it >= small.length()) stop = true } }
         assertTrue("late stop leaves nothing", !late.exists() || late.length() == 0L)
@@ -160,7 +160,7 @@ class FileCryptInstrumentedTest {
         val identity = Age.generateIdentity()
         val plain = File(directory, "before-journal.bin").apply { writeText("synthetic secret") }
         val sealed = File(directory, "before-journal.age")
-        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity.recipient, { false }) {}
+        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity, { false }) {}
         val out = File(directory, "journal-refused.bin")
         assertThrows(java.io.IOException::class.java) {
             FileCrypt.decrypt(context.contentResolver, Uri.fromFile(sealed), Uri.fromFile(out), listOf(identity), { false },
@@ -216,7 +216,7 @@ class FileCryptInstrumentedTest {
             assertFalse(FileCrypt.sameFile(resolver, source, target))
             val identity = Age.generateIdentity()
             assertThrows(FileCrypt.UnsafeTarget::class.java) {
-                FileCrypt.encrypt(resolver, source, target, identity.recipient, { false }) {}
+                FileCrypt.encrypt(resolver, source, target, identity, { false }) {}
             }
             assertArrayEquals(original, file.readBytes())
             assertThrows(FileCrypt.UnsafeTarget::class.java) {

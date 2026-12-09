@@ -52,12 +52,12 @@ fun FileEncryptionScreen(keys: List<VaultRecord>, backupNeeded: Boolean, onBack:
     var creating by remember { mutableStateOf(false) }; var importing by remember { mutableStateOf(false) }
     // Classic keys only open files: without a post-quantum key there is nothing to encrypt to and no public key to share.
     val current = FileKeys.forEncryption(keys)
-    // Deriving a post-quantum public key expands the ML-KEM key: off the main thread.
+    // Deriving a public key loads the age library and expands the ML-KEM key: off the main thread.
     // Keyed on the identity, so after a rotation the previous key's public key is gone at once (produceState would keep it until its
     // coroutine finished) and Copy and Share stay disabled until the new one is ready.
     val identity = current?.ageIdentity
     val publicKeyState = remember(identity) { mutableStateOf<String?>(null) }
-    LaunchedEffect(identity) { publicKeyState.value = identity?.let { id -> withContext(Dispatchers.Default) { runCatching { Age.parseIdentity(id).recipient.encoded }.getOrNull() } } }
+    LaunchedEffect(identity) { publicKeyState.value = identity?.let { id -> withContext(Dispatchers.Default) { runCatching { Age.recipient(id) }.getOrNull() } } }
     val publicKey = publicKeyState.value
     Scaffold(containerColor = MaterialTheme.colorScheme.background,
         topBar = { TopAppBar(title = { Text(stringResource(R.string.files_title)) }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.main_back)) } },
@@ -136,7 +136,7 @@ fun FileEncryptionScreen(keys: List<VaultRecord>, backupNeeded: Boolean, onBack:
     }
     if (importing) {
         var text by remember { mutableStateOf("") }
-        val valid = Age.isIdentity(text)
+        val valid = AgeKey.isIdentity(text)
         AlertDialog(onDismissRequest = { importing = false }, icon = { Icon(Icons.Outlined.Key, null) }, title = { Text(stringResource(R.string.files_import_key)) },
             text = { HardenWindow(); Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.files_import_body))

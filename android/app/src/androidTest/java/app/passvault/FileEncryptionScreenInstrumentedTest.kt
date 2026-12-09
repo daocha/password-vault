@@ -19,7 +19,7 @@ class FileEncryptionScreenInstrumentedTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private fun text(id: Int, vararg arguments: Any) = context.getString(id, *arguments)
     private val classic = FileKeys.record("Old archive key", "AGE-SECRET-KEY-1GFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPQ4EGAEX", "", Instant.parse("2026-06-01T00:00:00Z"))
-    private val postQuantum = FileKeys.record("My key", Age.generateIdentity().encoded, "", Instant.parse("2026-01-01T00:00:00Z"))
+    private val postQuantum = FileKeys.record("My key", Age.generateIdentity(), "", Instant.parse("2026-01-01T00:00:00Z"))
     private var created = 0; private var encrypts = 0; private var decrypts = 0; private var copied: String? = null
 
     private fun show(keys: List<VaultRecord>, working: Boolean = false) = rule.setContent {
@@ -61,7 +61,7 @@ class FileEncryptionScreenInstrumentedTest {
         rule.onNodeWithText(text(R.string.files_key_current, text(R.string.files_key_pq))).assertExists()
         shown(R.string.files_key_x25519).assertExists(); shown(R.string.files_classic_note).assertExists(); shown(R.string.files_pq_needed_title).assertDoesNotExist()
         // The public key handed out is the post-quantum one.
-        val recipient = Age.parseIdentity(postQuantum.ageIdentity!!).recipient.encoded
+        val recipient = Age.recipient(postQuantum.ageIdentity!!)
         rule.waitUntil(10_000) { runCatching { button(R.string.files_copy).assertIsEnabled() }.isSuccess }
         button(R.string.files_copy).performScrollTo().performClick()
         rule.runOnIdle { assertEquals(recipient, copied); assertTrue(recipient.startsWith("age1pq1")) }

@@ -17,6 +17,7 @@ On the maintainer's Mac, use the portable toolchain from `AGENTS.md`; nothing is
 ```bash
 T=/private/tmp/android-tools
 export JAVA_HOME=$(echo $T/jdk-17*/Contents/Home) ANDROID_HOME=$T/android-sdk GRADLE_USER_HOME=$T/gradle-home
+export GO=$T/go/bin/go GOPATH=$T/go-path GOCACHE=$T/go-cache
 ```
 
 The release scripts also need the GitHub CLI, logged in once with `gh auth login`.

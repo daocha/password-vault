@@ -458,7 +458,7 @@ class MainActivity : FragmentActivity() {
         // The provider may have renamed the file (a name already taken); ask for its name on the worker, not the main thread.
         var savedAs: String? = null
         runFileJob(false, source.size, uri, { cancelled, progress, opened ->
-            FileCrypt.encrypt(contentResolver, source.uri, uri, Age.parseIdentity(identity).recipient, cancelled, opened, progress); savedAs = FileCrypt.describe(contentResolver, uri).name
+            FileCrypt.encrypt(contentResolver, source.uri, uri, identity, cancelled, opened, progress); savedAs = FileCrypt.describe(contentResolver, uri).name
         }) { encryptedOriginal = source to (savedAs ?: FileKeys.encryptedName(source.name)) }
     }
     private val decryptSource = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -473,7 +473,7 @@ class MainActivity : FragmentActivity() {
     /** Checks [uri] can be decrypted with [keys], then opens the save picker; true when the picker opened. */
     private suspend fun checkAndPickDecryptTarget(uri: android.net.Uri, keys: List<String>, epoch: Int): Boolean {
         // Say "not your key" before asking where to save.
-        val picked = try { withContext(Dispatchers.IO) { FileCrypt.check(contentResolver, uri, keys.map(Age::parseIdentity)); FileCrypt.describe(contentResolver, uri) } }
+        val picked = try { withContext(Dispatchers.IO) { FileCrypt.check(contentResolver, uri, keys); FileCrypt.describe(contentResolver, uri) } }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: AgeException) { if (epoch == generation && unlocked) { messageError = true; message = ageError(e) }; return false }
         catch (e: Exception) { if (epoch == generation && unlocked) { messageError = true; message = getString(R.string.main_cannot_open_file) }; return false }
@@ -491,7 +491,7 @@ class MainActivity : FragmentActivity() {
         if (uri == null) return@registerForActivityResult
         if (source == null || !unlocked) { discardUnwritten(uri); return@registerForActivityResult }
         if (FileCrypt.sameDocument(source.uri, uri)) { messageError = true; message = getString(R.string.files_same_file); return@registerForActivityResult }
-        runFileJob(true, source.size, uri, { cancelled, progress, opened -> FileCrypt.decrypt(contentResolver, source.uri, uri, keys.map(Age::parseIdentity), cancelled, opened, progress) }) { message = getString(R.string.files_decrypted) }
+        runFileJob(true, source.size, uri, { cancelled, progress, opened -> FileCrypt.decrypt(contentResolver, source.uri, uri, keys, cancelled, opened, progress) }) { message = getString(R.string.files_decrypted) }
     }
     private val shareLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { systemPickerOpen = false }
     /**
@@ -580,13 +580,15 @@ class MainActivity : FragmentActivity() {
     private fun ageError(e: AgeException) = getString(when (e.kind) {
         AgeException.Kind.noMatch -> R.string.files_no_match
         AgeException.Kind.passphrase -> R.string.files_passphrase
-        AgeException.Kind.header, AgeException.Kind.armor -> R.string.files_not_age
-        AgeException.Kind.hmac, AgeException.Kind.payload -> R.string.files_damaged
+        AgeException.Kind.notAge -> R.string.files_not_age
+        AgeException.Kind.damaged -> R.string.files_damaged
     })
     private fun createFileKey() {
         lifecycleScope.launch {
             val epoch = generation
-            val identity = withContext(Dispatchers.Default) { Age.generateIdentity().encoded }
+            val identity = try { withContext(Dispatchers.Default) { Age.generateIdentity() } }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { if (epoch == generation && unlocked) { messageError = true; message = getString(R.string.main_operation_failed) }; return@launch }
             // Another change may still be saving: wait for it rather than have work() drop the key without a word.
             snapshotFlow { busy }.first { !it }
             // Locked meanwhile, perhaps reopened as the other vault: the key must not land there.

@@ -119,7 +119,7 @@ enable Data Protection with Complete Protection for the debug App ID as well as 
 
 ## 🤖 Build for Android
 
-**You'll need:** JDK 17 and Android SDK 36. Open the `android/` folder in Android Studio, or use the command line:
+**You'll need:** JDK 17, Android SDK 36, [Go](https://go.dev/dl) and the Android NDK that `agelib/build-android.sh --ndk` names (both for the age library). Open the `android/` folder in Android Studio, or use the command line:
 
 ```sh
 cd android
@@ -310,7 +310,7 @@ With full Xcode you can also run `swift test --package-path ios`. Build tools ne
 
 ## 📜 License
 
-PassVault is licensed under the [GNU General Public License v3.0 only](LICENSE) (GPL-3.0-only). Third-party libraries keep their own licenses, and the KeePass test files in `fixtures/kdbxweb` are MIT-licensed by their authors (see [`fixtures/kdbxweb/LICENSE`](fixtures/kdbxweb/LICENSE)).
+PassVault is licensed under the [GNU General Public License v3.0 only](LICENSE) (GPL-3.0-only). Third-party libraries keep their own licenses (those of the age library are in [`agelib/LICENSES.txt`](agelib/LICENSES.txt)), and the KeePass test files in `fixtures/kdbxweb` are MIT-licensed by their authors (see [`fixtures/kdbxweb/LICENSE`](fixtures/kdbxweb/LICENSE)).
 
 **Name and icon.** The PassVault name and app icon are not covered by the license. A fork must use its own name, icon and app ID, so that nobody can mistake it for an official build.
 

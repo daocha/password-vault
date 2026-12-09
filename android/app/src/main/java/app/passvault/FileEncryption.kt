@@ -18,7 +18,7 @@ const val AGE_KEY_LABEL = "age secret key"
  * with backups and phone transfers like any entry, and other PassVault apps (iOS, older Android) keep and show it as a note.
  */
 val VaultRecord.ageIdentity: String? get() =
-    if (type != RecordType.note) null else fields.firstOrNull { it.kind == FieldKind.password && it.label == AGE_KEY_LABEL }?.value?.takeIf(Age::isIdentity)?.trim()
+    if (type != RecordType.note) null else fields.firstOrNull { it.kind == FieldKind.password && it.label == AGE_KEY_LABEL }?.value?.takeIf(AgeKey::isIdentity)?.trim()
 
 object FileKeys {
     /** Hidden metadata (kept by backups, transfers and iOS) holding when the key was added. */
@@ -30,7 +30,7 @@ object FileKeys {
      * has none. A classic X25519 key only opens files, because a file is kept for years and a future quantum computer could open it.
      */
     fun forEncryption(records: List<VaultRecord>): VaultRecord? = of(records).firstOrNull { isPostQuantum(it) }
-    fun isPostQuantum(record: VaultRecord) = record.ageIdentity?.let(Age::isPostQuantum) == true
+    fun isPostQuantum(record: VaultRecord) = record.ageIdentity?.let(AgeKey::isPostQuantum) == true
     /** What adding a key changed, to tell the user. */
     enum class Added {
         /** New files are now encrypted to it: the vault had no post-quantum key. */ forEncryption,
@@ -146,16 +146,16 @@ object FileCrypt {
         }
     }.getOrNull() ?: Picked(uri, null, null)
 
-    /** Refuses a classic recipient before touching [to]: the app makes post-quantum files only ([FileKeys.forEncryption]). */
-    fun encrypt(resolver: ContentResolver, from: Uri, to: Uri, recipient: Age.Recipient, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) {
-        require(recipient is Age.HybridRecipient) { "New files need a post-quantum key." }
+    /** Encrypts to the public key of [identity]. Refuses a classic key before touching [to]: new files are post-quantum ([FileKeys.forEncryption]). */
+    fun encrypt(resolver: ContentResolver, from: Uri, to: Uri, identity: String, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) {
+        require(AgeKey.isPostQuantum(identity)) { "New files need a post-quantum key." }
         write(resolver, from, to, cancelled, onOpened) { output ->
-            open(resolver, from).use { input -> Age.encrypt(Counting(input, cancelled, progress), output, listOf(recipient)) }
+            open(resolver, from).use { input -> Age.encrypt(Counting(input, cancelled, progress), output, Age.recipient(identity)) }
         }
     }
     /** Throws [AgeException] (not an age file, not for these keys, changed header) before any output is chosen. */
-    fun check(resolver: ContentResolver, uri: Uri, identities: List<Age.Identity>) = open(resolver, uri).use { Age.checkHeader(it, identities) }
-    fun decrypt(resolver: ContentResolver, from: Uri, to: Uri, identities: List<Age.Identity>, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) = write(resolver, from, to, cancelled, onOpened) { output ->
+    fun check(resolver: ContentResolver, uri: Uri, identities: List<String>) = open(resolver, uri).use { Age.checkHeader(it, identities) }
+    fun decrypt(resolver: ContentResolver, from: Uri, to: Uri, identities: List<String>, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) = write(resolver, from, to, cancelled, onOpened) { output ->
         open(resolver, from).use { input -> Age.decrypt(Counting(input, cancelled, progress), output, identities) }
     }
     private fun open(resolver: ContentResolver, uri: Uri): InputStream = resolver.openInputStream(uri) ?: throw java.io.FileNotFoundException()

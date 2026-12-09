@@ -10,7 +10,7 @@ import org.junit.Test
 
 class MainActivityFileStateInstrumentedTest {
     @Test fun recreationReleasesSecretsWhileTheOldWorkerStillOwnsItsOutput() {
-        val records = listOf(FileKeys.record("private file key", Age.generateIdentity().encoded, "private note"))
+        val records = listOf(FileKeys.record("private file key", Age.generateIdentity(), "private note"))
         val ticket = FileJobs.shared.start()!!
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
         // QA emulators keep a PIN and may remain locked. Change only this test's windows; no production lock-screen behavior changes.
