@@ -265,7 +265,7 @@ Lock any file (a passport scan, a tax return, a photo) so only your vault can op
 
 - PassVault never keeps the encrypted file. It stays wherever you save it (Downloads, a USB drive, cloud storage), and a vault backup stays small however many files you encrypt.
 - Files use the open [age](https://age-encryption.org) format with post-quantum keys. On a computer, **age 1.3.0 or later** opens them, and files encrypted there to the vault's public key open in PassVault.
-- Already use age? Import an existing key to open files encrypted to it. New files keep using your current key.
+- Already use age? Import an existing key to open files encrypted to it. New files are only ever encrypted with a post-quantum key: a classic `AGE-SECRET-KEY-1…` key just opens files, and PassVault asks you to create a post-quantum one before encrypting.
 - Not on iOS yet. The key shows up there as a secure note, so you can still reveal it and use it with age on a computer.
 
 📖 See [docs/FILE-ENCRYPTION.md](docs/FILE-ENCRYPTION.md) for the `age` commands to use on a computer, how keys are chosen and protected, and how it is tested.

@@ -42,15 +42,16 @@ val EncryptedFileIcon: ImageVector by lazy {
 }
 
 /**
- * Settings › File encryption: encrypt files to the vault's age key and decrypt them again. Only the key is in the vault; the files are
- * wherever the user saves them. [backupNeeded]: a key was added since the last encrypted backup.
+ * Settings › File encryption: encrypt files to the vault's newest post-quantum age key and decrypt them with any of its keys. Only the
+ * keys are in the vault; the files are wherever the user saves them. [backupNeeded]: a key was added since the last encrypted backup.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileEncryptionScreen(keys: List<VaultRecord>, backupNeeded: Boolean, onBack: () -> Unit, onCreateKey: () -> Unit, onImportKey: (String) -> Unit,
     working: Boolean, onEncrypt: () -> Unit, onDecrypt: () -> Unit, onCopyPublic: (String) -> Unit, onSharePublic: (String) -> Unit, onOpenKey: (VaultRecord) -> Unit, onBackup: () -> Unit) {
     var creating by remember { mutableStateOf(false) }; var importing by remember { mutableStateOf(false) }
-    val current = keys.firstOrNull()
+    // Classic keys only open files: without a post-quantum key there is nothing to encrypt to and no public key to share.
+    val current = FileKeys.forEncryption(keys)
     // Deriving a post-quantum public key expands the ML-KEM key: off the main thread.
     // Keyed on the identity, so after a rotation the previous key's public key is gone at once (produceState would keep it until its
     // coroutine finished) and Copy and Share stay disabled until the new one is ready.
@@ -63,7 +64,7 @@ fun FileEncryptionScreen(keys: List<VaultRecord>, backupNeeded: Boolean, onBack:
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.files_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (current == null) {
+            if (keys.isEmpty()) {
                 Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         IconBadge(Icons.Outlined.Key, 56.dp)
@@ -76,19 +77,29 @@ fun FileEncryptionScreen(keys: List<VaultRecord>, backupNeeded: Boolean, onBack:
                 return@Column
             }
             if (backupNeeded) AttentionBanner(Icons.Outlined.SaveAlt, stringResource(R.string.files_backup_needed), stringResource(R.string.backup_now), onClick = onBackup)
+            if (current == null) Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconBadge(Icons.Outlined.Key, 56.dp)
+                    Text(stringResource(R.string.files_pq_needed_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.files_pq_needed_body), style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = { creating = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.files_create_key)) }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = onEncrypt, Modifier.weight(1f).height(56.dp), enabled = !working) { Icon(Icons.Outlined.Lock, null); Text("  " + stringResource(R.string.files_encrypt)) }
+                Button(onClick = onEncrypt, Modifier.weight(1f).height(56.dp), enabled = !working && current != null) { Icon(Icons.Outlined.Lock, null); Text("  " + stringResource(R.string.files_encrypt)) }
                 FilledTonalButton(onClick = onDecrypt, Modifier.weight(1f).height(56.dp), enabled = !working) { Icon(Icons.Outlined.LockOpen, null); Text("  " + stringResource(R.string.files_decrypt)) }
             }
             Text(stringResource(R.string.files_names_visible), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SectionTitle(stringResource(R.string.files_public_key))
-            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(publicKey?.let { it.take(24) + "…" + it.takeLast(8) } ?: "…", fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.files_public_key_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { publicKey?.let(onCopyPublic) }, enabled = publicKey != null) { Icon(Icons.Outlined.ContentCopy, null); Text("  " + stringResource(R.string.files_copy)) }
-                        OutlinedButton(onClick = { publicKey?.let(onSharePublic) }, enabled = publicKey != null) { Icon(Icons.Outlined.Share, null); Text("  " + stringResource(R.string.files_share)) }
+            if (current != null) {
+                SectionTitle(stringResource(R.string.files_public_key))
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(publicKey?.let { it.take(24) + "…" + it.takeLast(8) } ?: "…", fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.files_public_key_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { publicKey?.let(onCopyPublic) }, enabled = publicKey != null) { Icon(Icons.Outlined.ContentCopy, null); Text("  " + stringResource(R.string.files_copy)) }
+                            OutlinedButton(onClick = { publicKey?.let(onSharePublic) }, enabled = publicKey != null) { Icon(Icons.Outlined.Share, null); Text("  " + stringResource(R.string.files_share)) }
+                        }
                     }
                 }
             }
@@ -97,15 +108,16 @@ fun FileEncryptionScreen(keys: List<VaultRecord>, backupNeeded: Boolean, onBack:
                 Column(Modifier.padding(vertical = 4.dp)) {
                     keys.forEachIndexed { i, key ->
                         if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                        val type = stringResource(if (Age.isPostQuantum(key.ageIdentity.orEmpty())) R.string.files_key_pq else R.string.files_key_x25519)
+                        val type = stringResource(if (FileKeys.isPostQuantum(key)) R.string.files_key_pq else R.string.files_key_x25519)
                         ListItem(headlineContent = { Text(key.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text(if (i == 0) stringResource(R.string.files_key_current, type) else type) },
+                            supportingContent = { Text(if (key.id == current?.id) stringResource(R.string.files_key_current, type) else type) },
                             leadingContent = { IconBadge(Icons.Outlined.Key) }, modifier = Modifier.clickable { onOpenKey(key) },
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
                     }
                 }
             }
             Text(stringResource(R.string.files_keys_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (keys.any { !FileKeys.isPostQuantum(it) }) Text(stringResource(R.string.files_classic_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { creating = true }) { Text(stringResource(R.string.files_new_key)) }
                 TextButton(onClick = { importing = true }) { Text(stringResource(R.string.files_import_key)) }

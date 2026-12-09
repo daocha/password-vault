@@ -451,7 +451,7 @@ class MainActivity : FragmentActivity() {
     private val encryptTarget = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         systemPickerOpen = false; fileFlow = false
         val source = fileSource; fileSource = null
-        val identity = fileKeys.firstOrNull()?.ageIdentity
+        val identity = FileKeys.forEncryption(records)?.ageIdentity
         if (uri == null) return@registerForActivityResult
         if (source == null || identity == null || !unlocked) { discardUnwritten(uri); return@registerForActivityResult }
         if (FileCrypt.sameDocument(source.uri, uri)) { messageError = true; message = getString(R.string.files_same_file); return@registerForActivityResult }
@@ -601,9 +601,14 @@ class MainActivity : FragmentActivity() {
             snapshotFlow { busy }.first { !it }
             if (epoch != generation || !unlocked) return@launch
             if (fileKeys.any { it.ageIdentity.equals(identity, ignoreCase = true) }) { message = getString(R.string.files_key_exists); return@launch }
-            val first = fileKeys.isEmpty()
-            saveRecord(FileKeys.imported(getString(R.string.files_key_imported_name), identity.uppercase(), getString(R.string.files_key_note), fileKeys)) {
-                message = getString(if (first) R.string.files_key_added else R.string.files_key_added_for_opening)
+            val key = FileKeys.imported(getString(R.string.files_key_imported_name), identity.uppercase(), getString(R.string.files_key_note), fileKeys)
+            val added = FileKeys.added(key, fileKeys)
+            saveRecord(key) {
+                message = getString(when (added) {
+                    FileKeys.Added.forEncryption -> R.string.files_key_added
+                    FileKeys.Added.forOpening -> R.string.files_key_added_for_opening
+                    FileKeys.Added.needsPostQuantum -> R.string.files_key_added_needs_pq
+                })
             }
         }
     }

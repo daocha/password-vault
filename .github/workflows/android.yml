@@ -39,14 +39,15 @@ jobs:
       - name: Release script tests
         run: python3 -m unittest discover -s scripts/tests -v
 
-      # The official age tools (filippo.io/age), so AgeInteropTest checks both directions against them. The version is pinned and Go
-      # verifies the module against its checksum database; the runner's Go fetches the toolchain the module needs.
-      - name: Official age tools for the interop test
+      # The official age tools and library (filippo.io/age), which AgeInteropTest and AgeCompareTest check Age.kt against. The version
+      # is pinned in scripts/age-compare/go.mod (age.yml tries the newest one weekly) and Go verifies the modules against their
+      # checksums; the runner's Go fetches the toolchain they need.
+      - name: Official age tools for the age tests
         run: |
-          go install filippo.io/age/cmd/...@v1.3.2
-          echo "AGE_BIN_DIR=$(go env GOPATH)/bin" >> "$GITHUB_ENV"
+          scripts/age-compare/build.sh "$RUNNER_TEMP/age"
+          echo "AGE_BIN_DIR=$RUNNER_TEMP/age" >> "$GITHUB_ENV"
           echo "AGE_INTEROP_REQUIRED=1" >> "$GITHUB_ENV"
-          "$(go env GOPATH)/bin/age" --version
+          "$RUNNER_TEMP/age/age" --version
 
       - name: Build, unit tests and lint
         working-directory: android
@@ -57,13 +58,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging android/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/passvault-apk-badging.txt"
           python3 scripts/generate-localizations.py check --android-badging "$RUNNER_TEMP/passvault-apk-badging.txt"
 
-      # A skipped interop test would still leave the build green: require that all of it ran, against the official tools.
-      - name: Check the age interop test ran
-        run: |
-          result=android/app/build/test-results/testDebugUnitTest/TEST-app.passvault.AgeInteropTest.xml
-          grep -o '<testsuite [^>]*>' "$result"
-          grep -q 'skipped="0" failures="0" errors="0"' "$result"
-          ! grep -q 'tests="0"' "$result"
+      - name: Check every age test ran
+        run: .github/scripts/check-age-tests.sh
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: PassVault-debug, path: android/app/build/outputs/apk/debug/app-debug.apk }

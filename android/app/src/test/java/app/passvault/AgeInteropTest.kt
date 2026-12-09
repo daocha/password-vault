@@ -16,7 +16,7 @@ import kotlin.random.Random
  * Interoperability with the official age tools (filippo.io/age, `age` and `age-keygen`), in both directions and for both key types.
  * The age test kit (AgeTest) only checks decryption, so this is what shows that files PassVault encrypts open on a computer.
  *
- * Needs the official tools in AGE_BIN_DIR. CI installs a pinned version and sets AGE_INTEROP_REQUIRED, so there the test fails instead
+ * Needs the official tools in AGE_BIN_DIR (scripts/age-compare/build.sh makes them). CI builds a pinned version and sets AGE_INTEROP_REQUIRED, so there the test fails instead
  * of skipping when they are missing; elsewhere it is skipped.
  */
 class AgeInteropTest {
@@ -47,14 +47,26 @@ class AgeInteropTest {
     /** A key made by age-keygen: its secret, read the way a user would paste it into PassVault. */
     private fun officialKey(postQuantum: Boolean): String {
         val path = File(folder.root, "official-${if (postQuantum) "pq" else "x25519"}.txt")
-        if (postQuantum) tool("age-keygen", "-pq", "-o", path.path) else tool("age-keygen", "-o", path.path)
-        return path.readLines().single { it.startsWith("AGE-SECRET-KEY-") }
+        // The type is always given, and checked: age-keygen made classic keys by default before 1.4.0 and makes post-quantum ones since.
+        tool("age-keygen", "-pq=$postQuantum", "-o", path.path)
+        return path.readLines().single { it.startsWith("AGE-SECRET-KEY-") }.also { assertEquals(it.take(20), postQuantum, Age.isPostQuantum(it)) }
     }
 
     @Test fun theOfficialToolsAreTheVersionPassVaultDocuments() {
         // PassVault's keys are post-quantum, which age supports from 1.3.0; the docs and the app say so.
         val version = tool("age", "--version").trim()
         assertTrue("age $version is older than 1.3.0", Regex("""v?1\.(\d+)\.""").find(version)!!.groupValues[1].toInt() >= 3)
+    }
+
+    @Test fun theKeyTypeAgeMakesByDefaultWorksInPassVault() {
+        // Should age move to another type of key, as it did in 1.4.0, this is where PassVault finds out.
+        val path = File(folder.root, "default.txt"); tool("age-keygen", "-o", path.path)
+        val secret = path.readLines().single { it.startsWith("AGE-SECRET-KEY-") }
+        assertTrue("PassVault does not know the key type age-keygen makes: ${secret.take(20)}…", Age.isIdentity(secret))
+        val identity = Age.parseIdentity(secret); val plain = payload(1000)
+        assertEquals(identity.recipient.encoded, tool("age-keygen", "-y", path.path).trim())
+        val sealed = File(folder.root, "default.age"); tool("age", "-r", identity.recipient.encoded, "-o", sealed.path, file("default.in", plain).path)
+        assertArrayEquals(plain, passVaultDecrypt(sealed.readBytes(), identity))
     }
 
     @Test fun filesPassVaultEncryptsOpenWithOfficialAge() {

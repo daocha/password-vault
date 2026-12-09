@@ -9,7 +9,8 @@ import java.security.MessageDigest
 
 /** The age test kit (CCTV, see fixtures/age-testkit/README.md) and round trips through the encrypter. */
 class AgeTest {
-    private val dir = File("../../fixtures/age-testkit")
+    /** The copy in fixtures, or a newer test kit the weekly run downloads. */
+    private val dir = File(System.getenv("AGE_TESTKIT_DIR")?.takeIf { it.isNotBlank() } ?: "../../fixtures/age-testkit")
     private class Vector(val name: String, val expect: String, val payload: String?, val identities: List<String>, val armored: Boolean, val passphrase: Boolean, val comment: String?, val file: ByteArray)
     private fun vectors(): List<Vector> = dir.listFiles()!!.filter { it.isFile && it.name != "README.md" }.sortedBy { it.name }.map { f ->
         val bytes = f.readBytes(); val split = (0 until bytes.size - 1).first { bytes[it] == '\n'.code.toByte() && bytes[it + 1] == '\n'.code.toByte() }
@@ -40,7 +41,7 @@ class AgeTest {
         val all = vectors()
         assertTrue("test kit present", all.size > 140)
         assertTrue("post-quantum files decrypt", all.count { it.name.startsWith("hybrid") && it.expect == "success" } >= 4)
-        assertEquals("mixed passphrase headers covered", 2, all.count { it.passphrase && expected(it) == setOf("header failure") })
+        assertTrue("mixed passphrase headers covered", all.count { it.passphrase && expected(it) == setOf("header failure") } >= 2)
         val failures = all.mapNotNull { v ->
             val out = ByteArrayOutputStream()
             val got = try {
@@ -64,6 +65,15 @@ class AgeTest {
         val binary = vectors().first { it.name == "stream_three_chunks" }
         val out2 = ByteArrayOutputStream(); Age.decrypt(ByteArrayInputStream(binary.file), out2, binary.identities.map(Age::parseIdentity))
         assertEquals(binary.payload, sha256(out2.toByteArray()))
+    }
+
+    @Test fun nothingMayFollowTheArmorEndOnItsLine() {
+        // Official age refuses this too. Whitespace on the lines after it is fine (armor_whitespace_outside in the test kit).
+        val v = vectors().first { it.name == "armor_x25519" }; val text = String(v.file, Charsets.US_ASCII); val end = "-----END AGE ENCRYPTED FILE-----"
+        assertEquals(1, text.split(end).size - 1)
+        assertEquals(v.payload, sha256(Age.dearmor(v.file).let { b -> ByteArrayOutputStream().also { Age.decryptBinary(ByteArrayInputStream(b), it, v.identities.map(Age::parseIdentity)) }.toByteArray() }))
+        for (extra in listOf(" ", "\t", " \r"))
+            assertEquals(AgeException.Kind.armor, assertThrows(AgeException::class.java) { Age.dearmor(text.replace(end, end + extra).toByteArray()) }.kind)
     }
 
     @Test fun armorDetectionSkipsLongLeadingWhitespace() {
@@ -91,8 +101,8 @@ class AgeTest {
     }
 
     @Test fun largeHeadersUseBoundedAllocations() {
-        // An unrecognised stanza can fill almost the whole 1 MiB header limit before any identity or MAC is checked.
-        val encoded = ("age-encryption.org/v1\n-> ignored\n" + ("A".repeat(64) + "\n").repeat(16_000) + "\n--- " + "A".repeat(43) + "\n").toByteArray()
+        // An unrecognised stanza can fill almost the whole 2 MiB header limit before any identity or MAC is checked.
+        val encoded = ("age-encryption.org/v1\n-> ignored\n" + ("A".repeat(64) + "\n").repeat(32_000) + "\n--- " + "A".repeat(43) + "\n").toByteArray()
         // Android's compile classpath omits JVM management APIs; the unit-test JVM supplies the counter at runtime.
         val api = Class.forName("com.sun.management.ThreadMXBean")
         val meter = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
@@ -106,15 +116,48 @@ class AgeTest {
         // Allow generous runtime overhead, but reject the previous 8+ GiB of repeated full-header copies.
         assertTrue("allocated $allocated bytes for a ${encoded.size}-byte header", allocated < encoded.size * 64L)
         assertEquals(listOf("ignored"), header.stanzas.single().args)
-        assertEquals(768_000, header.stanzas.single().body.size)
+        assertEquals(1_536_000, header.stanzas.single().body.size)
         assertArrayEquals(encoded.copyOf(encoded.size - 45), header.macInput)
     }
 
     @Test fun headerSizeAndLineLimitsAreEnforced() {
         val tooLongLine = "age-encryption.org/v1\n-> " + "x".repeat(16 * 1024) + "\n"
-        val tooLargeHeader = "age-encryption.org/v1\n-> ignored\n" + ("A".repeat(64) + "\n").repeat(17_000)
+        val tooLargeHeader = "age-encryption.org/v1\n-> ignored\n" + ("A".repeat(64) + "\n").repeat(33_000)
         for (input in listOf(tooLongLine, tooLargeHeader)) {
             assertEquals(AgeException.Kind.header, assertThrows(AgeException::class.java) { Age.readHeader(ByteArrayInputStream(input.toByteArray())) }.kind)
+        }
+    }
+
+    @Test fun asManyRecipientsAsOfficialAge() {
+        // age allows 1024 recipients; with post-quantum ones the header is about 1.6 MB. The last one must still open the file.
+        val others = List(3) { Age.generateIdentity().recipient }; val mine = Age.generateIdentity(); val plain = "for many".toByteArray()
+        fun seal(count: Int) = ByteArrayOutputStream().also { Age.encrypt(ByteArrayInputStream(plain), it, List(count - 1) { i -> others[i % 3] } + mine.recipient) }.toByteArray()
+        for (count in listOf(257, Age.MAX_STANZAS)) {
+            val out = ByteArrayOutputStream(); Age.decrypt(ByteArrayInputStream(seal(count)), out, listOf(mine))
+            assertArrayEquals("$count recipients", plain, out.toByteArray())
+        }
+        // One more is refused, both when making the file and when reading a header that has it.
+        assertThrows(IllegalArgumentException::class.java) { seal(Age.MAX_STANZAS + 1) }
+        assertThrows(IllegalArgumentException::class.java) { Age.encrypt(ByteArrayInputStream(plain), ByteArrayOutputStream(), emptyList()) }
+        val header = "age-encryption.org/v1\n" + "-> x\n\n".repeat(Age.MAX_STANZAS + 1) + "--- " + "A".repeat(43) + "\n"
+        assertEquals("Too many stanzas.", assertThrows(AgeException::class.java) { Age.readHeader(ByteArrayInputStream(header.toByteArray())) }.message)
+        assertEquals(Age.MAX_STANZAS, Age.readHeader(ByteArrayInputStream(header.replaceFirst("-> x\n\n", "").toByteArray())).stanzas.size)
+    }
+
+    @Test fun eachKeyTriesEveryStanzaBeforeTheNextKey() {
+        // As official age does, so a file holding a malformed stanza of one type and a good one of the other opens, or not, in both.
+        val pq = Age.generateIdentity(); val classic = Age.parseIdentity("AGE-SECRET-KEY-1EGTZVFFV20835NWYV6270LXYVK2VKNX2MMDKWYKLMGR48UAWX40Q2P2LM0")
+        val fileKey = ByteArray(16) { it.toByte() }; val b64 = java.util.Base64.getEncoder().withoutPadding()
+        val good = classic.recipient.wrap(fileKey).let { "-> ${it.args.joinToString(" ")}\n${b64.encodeToString(it.body)}\n" }
+        val malformed = "-> mlkem768x25519 AAAA\n${"A".repeat(43)}\n"
+        fun hmac(key: ByteArray, data: ByteArray) = javax.crypto.Mac.getInstance("HmacSHA256").run { init(javax.crypto.spec.SecretKeySpec(key, "HmacSHA256")); doFinal(data) }
+        for (stanzas in listOf(malformed + good, good + malformed)) {
+            val unsigned = "age-encryption.org/v1\n$stanzas---"
+            val macKey = hmac(hmac(ByteArray(32), fileKey), "header".toByteArray() + 1)
+            val header = "$unsigned ${b64.encodeToString(hmac(macKey, unsigned.toByteArray()))}\n".toByteArray()
+            Age.checkHeader(ByteArrayInputStream(header), listOf(classic))
+            Age.checkHeader(ByteArrayInputStream(header), listOf(classic, pq))
+            assertEquals(AgeException.Kind.header, assertThrows(AgeException::class.java) { Age.checkHeader(ByteArrayInputStream(header), listOf(pq, classic)) }.kind)
         }
     }
 

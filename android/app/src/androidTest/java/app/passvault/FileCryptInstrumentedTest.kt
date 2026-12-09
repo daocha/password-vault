@@ -116,6 +116,23 @@ class FileCryptInstrumentedTest {
         assertArrayEquals(plain.readBytes(), opened.readBytes())
     }
 
+    @Test fun newFilesAreNeverEncryptedToAClassicKey() {
+        // The screen offers only post-quantum keys; this is the check behind it. The chosen destination is left as it was.
+        val classic = Age.parseIdentity("AGE-SECRET-KEY-1GFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPQ4EGAEX")
+        val plain = File(directory, "classic-plain.bin").apply { writeBytes(ByteArray(100) { it.toByte() }) }; val target = File(directory, "classic.age").apply { writeBytes(ByteArray(0)) }
+        var opened = false
+        assertThrows(IllegalArgumentException::class.java) {
+            FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(target), classic.recipient, { false }, { opened = true }) {}
+        }
+        assertFalse(opened); assertTrue(target.exists()); assertEquals(0, target.length())
+        // A file someone encrypted to the classic key still opens.
+        val sealed = File(directory, "classic-sealed.age").apply { outputStream().use { Age.encrypt(plain.inputStream(), it, listOf(classic.recipient)) } }
+        val out = File(directory, "classic-out.bin").apply { writeBytes(ByteArray(0)) }
+        FileCrypt.check(context.contentResolver, Uri.fromFile(sealed), listOf(classic))
+        FileCrypt.decrypt(context.contentResolver, Uri.fromFile(sealed), Uri.fromFile(out), listOf(Age.generateIdentity(), classic), { false }) {}
+        assertArrayEquals(plain.readBytes(), out.readBytes())
+    }
+
     @Test fun failedOrCancelledOutputIsEmptied() {
         val identity = Age.generateIdentity()
         val plain = File(directory, "plain.bin").apply { writeBytes(ByteArray(3 * Age.CHUNK) { it.toByte() }) }

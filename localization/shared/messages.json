@@ -920,6 +920,12 @@
   "files_no_key_body": {
     "androidFile": "strings_files.xml"
   },
+  "files_pq_needed_title": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_pq_needed_body": {
+    "androidFile": "strings_files.xml"
+  },
   "files_create_key": {
     "androidFile": "strings_files.xml"
   },
@@ -965,6 +971,9 @@
   "files_keys_body": {
     "androidFile": "strings_files.xml"
   },
+  "files_classic_note": {
+    "androidFile": "strings_files.xml"
+  },
   "files_backup_needed": {
     "androidFile": "strings_files.xml"
   },
@@ -999,6 +1008,9 @@
     "androidFile": "strings_files.xml"
   },
   "files_key_added_for_opening": {
+    "androidFile": "strings_files.xml"
+  },
+  "files_key_added_needs_pq": {
     "androidFile": "strings_files.xml"
   },
   "files_key_exists": {

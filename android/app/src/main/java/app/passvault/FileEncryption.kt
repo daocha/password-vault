@@ -23,8 +23,25 @@ val VaultRecord.ageIdentity: String? get() =
 object FileKeys {
     /** Hidden metadata (kept by backups, transfers and iOS) holding when the key was added. */
     const val CREATED = "fileKeyCreated"
-    /** The vault's file keys, newest first; new files are encrypted to the first. */
+    /** The vault's file keys, newest first. All of them open files; only [forEncryption] makes new ones. */
     fun of(records: List<VaultRecord>): List<VaultRecord> = records.filter { it.ageIdentity != null }.sortedByDescending { created(it) }
+    /**
+     * The key new files are encrypted to, and the one whose public key is shared: the newest post-quantum key, or null when the vault
+     * has none. A classic X25519 key only opens files, because a file is kept for years and a future quantum computer could open it.
+     */
+    fun forEncryption(records: List<VaultRecord>): VaultRecord? = of(records).firstOrNull { isPostQuantum(it) }
+    fun isPostQuantum(record: VaultRecord) = record.ageIdentity?.let(Age::isPostQuantum) == true
+    /** What adding a key changed, to tell the user. */
+    enum class Added {
+        /** New files are now encrypted to it: the vault had no post-quantum key. */ forEncryption,
+        /** It only opens files; new files keep using the key they used. */ forOpening,
+        /** It is a classic key and the vault has no post-quantum one, so files still cannot be encrypted. */ needsPostQuantum,
+    }
+    fun added(record: VaultRecord, existing: List<VaultRecord>): Added = when {
+        forEncryption(existing) != null -> Added.forOpening
+        isPostQuantum(record) -> Added.forEncryption
+        else -> Added.needsPostQuantum
+    }
     /**
      * When the key was added. Not `updatedAt`: moving an old key to a group or starring it must not make it the active key again (after
      * rotating away from a key that leaked, say). Falls back to `updatedAt` only for a key entry without the stamp.
@@ -44,7 +61,7 @@ object FileKeys {
     /**
      * A key pasted in (from age-keygen, say) to open files encrypted to it. It does not take over encryption: it is stamped just before
      * the oldest of [existing] (the vault's keys), so new files keep using the current key. It is used for new files only when it is the
-     * vault's first key.
+     * vault's only post-quantum key; a classic key never is ([forEncryption]).
      */
     fun imported(name: String, identity: String, notes: String, existing: List<VaultRecord>, now: Instant = Instant.now()): VaultRecord {
         val added = existing.minOfOrNull(::created)?.minusMillis(1) ?: now
@@ -129,8 +146,12 @@ object FileCrypt {
         }
     }.getOrNull() ?: Picked(uri, null, null)
 
-    fun encrypt(resolver: ContentResolver, from: Uri, to: Uri, recipient: Age.Recipient, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) = write(resolver, from, to, cancelled, onOpened) { output ->
-        open(resolver, from).use { input -> Age.encrypt(Counting(input, cancelled, progress), output, listOf(recipient)) }
+    /** Refuses a classic recipient before touching [to]: the app makes post-quantum files only ([FileKeys.forEncryption]). */
+    fun encrypt(resolver: ContentResolver, from: Uri, to: Uri, recipient: Age.Recipient, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) {
+        require(recipient is Age.HybridRecipient) { "New files need a post-quantum key." }
+        write(resolver, from, to, cancelled, onOpened) { output ->
+            open(resolver, from).use { input -> Age.encrypt(Counting(input, cancelled, progress), output, listOf(recipient)) }
+        }
     }
     /** Throws [AgeException] (not an age file, not for these keys, changed header) before any output is chosen. */
     fun check(resolver: ContentResolver, uri: Uri, identities: List<Age.Identity>) = open(resolver, uri).use { Age.checkHeader(it, identities) }

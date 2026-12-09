@@ -216,7 +216,7 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.2")
     implementation("com.google.zxing:core:3.5.3")
     // KeePass (.kdbx) import: Argon2d/Argon2id, ChaCha20 and Salsa20 (libsodium has Argon2id only). R8 keeps only the classes used.
-    implementation("org.bouncycastle:bcprov-jdk18on:1.81")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     // In-app updates: Google Play's update flow for Play installs (talks to the Play Store app, not the network).
     implementation("com.google.android.play:app-update:2.1.0")
     // App password guessability (zxcvbn): dictionaries, keyboard patterns, dates and l33t, all bundled in the jar; nothing is sent anywhere.
@@ -232,9 +232,10 @@ dependencies {
     androidTestImplementation("org.json:json:20250517")
 }
 
-// AgeInteropTest runs against the official age tools when AGE_BIN_DIR points at them (CI); rerun the tests when that changes.
+// AgeInteropTest and AgeCompareTest run against the official age tools when AGE_BIN_DIR points at them (CI), and AgeTest reads a newer
+// test kit from AGE_TESTKIT_DIR (the weekly run); rerun the tests when these change.
 tasks.withType<Test>().configureEach {
-    for (name in listOf("AGE_BIN_DIR", "AGE_INTEROP_REQUIRED")) {
+    for (name in listOf("AGE_BIN_DIR", "AGE_INTEROP_REQUIRED", "AGE_COMPARE_COUNT", "AGE_COMPARE_SEED", "AGE_TESTKIT_DIR")) {
         val value = providers.environmentVariable(name).orElse("")
         inputs.property(name, value)
         environment(name, value.get())

@@ -2,20 +2,20 @@ package app.passvault
 
 import org.bouncycastle.crypto.InvalidCipherTextException
 import org.bouncycastle.crypto.digests.SHA256Digest
-import org.bouncycastle.crypto.generators.HKDFBytesGenerator
-import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.digests.SHA3Digest
 import org.bouncycastle.crypto.digests.SHAKEDigest
+import org.bouncycastle.crypto.generators.HKDFBytesGenerator
+import org.bouncycastle.crypto.kems.MLKEMExtractor
+import org.bouncycastle.crypto.kems.MLKEMGenerator
 import org.bouncycastle.crypto.macs.HMac
 import org.bouncycastle.crypto.modes.ChaCha20Poly1305
 import org.bouncycastle.crypto.params.AEADParameters
+import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.KeyParameter
+import org.bouncycastle.crypto.params.MLKEMParameters
+import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
 import org.bouncycastle.math.ec.rfc7748.X25519
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMExtractor
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMGenerator
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMParameters
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMPrivateKeyParameters
-import org.bouncycastle.pqc.crypto.mlkem.MLKEMPublicKeyParameters
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -39,7 +39,9 @@ class AgeException(val kind: Kind, message: String) : Exception(message) {
 object Age {
     const val CHUNK = 64 * 1024
     private const val VERSION = "age-encryption.org/v1"
-    private const val MAX_LINE = 16 * 1024; private const val MAX_HEADER = 1024 * 1024
+    private const val MAX_LINE = 16 * 1024
+    /** The official library's limits for a whole header and its stanzas, so a file for that many recipients opens here too. */
+    private const val MAX_HEADER = 2 * 1024 * 1024; const val MAX_STANZAS = 1024
     private const val BEGIN = "-----BEGIN AGE ENCRYPTED FILE-----"; private const val END = "-----END AGE ENCRYPTED FILE-----"
     private val rng = SecureRandom()
 
@@ -145,7 +147,7 @@ object Age {
 
     /** Encrypts [input] to [recipients], streaming in 64 KiB chunks. Neither stream is closed. */
     fun encrypt(input: InputStream, output: OutputStream, recipients: List<Recipient>) {
-        require(recipients.isNotEmpty())
+        require(recipients.size in 1..MAX_STANZAS)
         val fileKey = random(16)
         try {
             val header = ByteArrayOutputStream()
@@ -207,7 +209,9 @@ object Age {
         // The spec requires an scrypt (passphrase) stanza to be alone, so a passphrase file cannot be silently re-addressed to a key.
         if (header.stanzas.size > 1 && header.stanzas.any { it.args.firstOrNull() == "scrypt" }) header("A passphrase stanza must be the only one.")
         var fileKey: ByteArray? = null
-        loop@ for (stanza in header.stanzas) for (identity in identities) { fileKey = identity.unwrap(stanza); if (fileKey != null) break@loop }
+        // Each identity tries every stanza before the next identity does, as the official library does, so both agree on a file that
+        // holds a malformed stanza next to a good one.
+        loop@ for (identity in identities) for (stanza in header.stanzas) { fileKey = identity.unwrap(stanza); if (fileKey != null) break@loop }
         fileKey ?: if (header.stanzas.any { it.args.firstOrNull() == "scrypt" }) throw AgeException(AgeException.Kind.passphrase, "This file is protected with a passphrase.")
             else throw AgeException(AgeException.Kind.noMatch, "This file was not encrypted to any of your keys.")
         try {
@@ -278,7 +282,7 @@ object Age {
                         if (b.length < 64) break
                     }
                     stanzas += Stanza(args, unb64(body.toString()) ?: header("Invalid stanza body."))
-                    if (stanzas.size > 256) header("Too many stanzas.")
+                    if (stanzas.size > MAX_STANZAS) header("Too many stanzas.")
                 }
                 text.startsWith("---") -> {
                     if (stanzas.isEmpty() || !text.startsWith("--- ")) header("Invalid header MAC line.")
@@ -326,7 +330,7 @@ object Age {
             if ('\r' in line) armor("Invalid line ending in armored file.")
             return line
         }
-        private fun isEnd(line: String?) = line != null && line.trimEnd(' ', '\t') == END
+        private fun isEnd(line: String?) = line == END
         /** Decodes the next body line; false at the end of the block. */
         private fun fill(): Boolean {
             if (done) return false

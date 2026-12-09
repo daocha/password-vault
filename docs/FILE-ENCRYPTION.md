@@ -12,8 +12,8 @@ Files use [age v1](https://c2sp.org/age), an open format with a published specif
 with the official `age` command-line tool, and files encrypted there to the vault's public key open in PassVault (see "On a computer").
 
 > **The computer needs age 1.3.0 or later.** Keys PassVault creates are post-quantum (`AGE-SECRET-KEY-PQ-1…`, public key `age1pq1…`),
-> which age supports from 1.3.0; older versions do not recognise them. Classic keys imported from `age-keygen` (`AGE-SECRET-KEY-1…`)
-> work with any age version.
+> which age supports from 1.3.0; older versions do not recognise them. Classic keys (`AGE-SECRET-KEY-1…`, which `age-keygen` made by
+> default before 1.4.0) work with any age version, but PassVault only opens files with them (see "Keys").
 
 ## On a computer
 
@@ -30,15 +30,19 @@ Both directions, both key types, armored files and the chunk boundaries are chec
 ## Keys
 
 - **Type.** New keys are age's post-quantum hybrid type: ML-KEM-768 combined with X25519 (X-Wing), wrapped with HPKE
-  (`AGE-SECRET-KEY-PQ-1…`, public key `age1pq1…`, as made by `age-keygen -pq`). A file stays secret unless both ML-KEM-768 and X25519 are
-  broken, so files kept for years are not exposed by a future quantum computer. Classic X25519 keys (`AGE-SECRET-KEY-1…`) made with
-  `age-keygen` can be imported. An imported key is used for decryption, and for encryption only when it is the vault's first key.
+  (`AGE-SECRET-KEY-PQ-1…`, public key `age1pq1…`, as made by `age-keygen` from 1.4.0 and `age-keygen -pq` in 1.3). A file stays secret
+  unless both ML-KEM-768 and X25519 are broken, so files kept for years are not exposed by a future quantum computer.
+- **Classic keys only open files.** X25519 keys (`AGE-SECRET-KEY-1…`) can be imported to open files encrypted to them, but PassVault never
+  encrypts to one or offers its public key, even when it is the vault's only or newest key: whoever keeps a copy of such a file could open
+  it once a quantum computer breaks X25519, and age itself warns about these keys since 1.4.0. A vault with only classic keys asks for a
+  post-quantum key before it encrypts. The choice is `FileKeys.forEncryption`, and `FileCrypt.encrypt` refuses a classic recipient as
+  well. The screen suggests encrypting old files again; that cannot protect copies someone already has.
 - **Where it lives.** A key is an ordinary secure note: one password-kind field labelled `age secret key` holding the identity string,
   plus a notes field. Nothing in the vault format changes, so backups, transfers, iOS and older Android builds keep the entry as a note
   (iOS shows it as a note with a hidden field). Android recognises it by that label and a valid identity, hides its Edit button, gives
   it a key icon and warns before it is deleted.
-- **Several keys.** Every key in the vault is tried when decrypting. New files are encrypted to the most recently added key only;
-  age's rule is not to mix post-quantum and classic recipients in one file. "Added" is a `fileKeyCreated` timestamp in the record's
+- **Several keys.** Every key in the vault is tried when decrypting. New files are encrypted to the most recently added post-quantum key
+  only; age's rule is not to mix post-quantum and classic recipients in one file. "Added" is a `fileKeyCreated` timestamp in the record's
   hidden `legacy` metadata (kept by backups, transfers and iOS), not `updatedAt`: moving an old key into a group must not make it
   active again after the user rotated away from it. An entry without the stamp (from the first test build, or made by
   hand on iOS) is stamped from its `updatedAt` by `VaultEngine` as soon as it is loaded (in memory) or saved, before an edit can change that.
@@ -46,7 +50,8 @@ Both directions, both key types, armored files and the chunk boundaries are chec
   in the future), so creating a key always makes it the active one.
 - **Imported keys.** Importing a key is for opening files encrypted to it (old archives, say), so it must not silently become the key new
   files use. It is stamped one millisecond before the vault's oldest key, unless the vault has none, and the app says new files keep using
-  the current key.
+  the current key. Only a post-quantum key imported into a vault that has none becomes the key for new files. After importing a classic key
+  into such a vault, the app says a post-quantum key is needed to encrypt.
 - **Public key.** Derived from the secret key when the screen opens; never stored. It can be copied (not marked sensitive, not
   auto-cleared: it is not a secret) or shared through Android's share sheet so a computer can encrypt for the vault.
 
@@ -132,10 +137,11 @@ Settings › Security › File encryption.
 - `Age.kt`: age v1 in Kotlin. The primitives come from BouncyCastle's lightweight API (already a dependency for KeePass import):
   X25519, ML-KEM-768, SHA3/SHAKE, HMAC-SHA-256, HKDF-SHA-256, ChaCha20-Poly1305. Age.kt itself composes them, and that code is
   security-critical: the HPKE key schedule (RFC 9180) and X-Wing combiner for mlkem768x25519, the chunk nonces and the
-  last-chunk rules. The age test kit and the interop test against the official tools (see Tests) are what check this composition.
+  last-chunk rules. The age test kit, the interop test against the official tools and the comparison with the official library (see
+  Tests) are what check this composition.
   Plaintext buffers and derived keys are wiped when done, including on failure; this is best effort, since the JVM may already have
-  copied them. The output file is written unbuffered, so no stream buffer keeps a copy of plaintext. Streaming, 64 KiB chunks; header parsing allocates in proportion to its size, with lines bounded to 16 KiB and the header to 1 MiB,
-  256 stanzas. Passphrase (scrypt) files cannot be opened, since PassVault only encrypts to the vault's own keys, but a header mixing an scrypt
+  copied them. The output file is written unbuffered, so no stream buffer keeps a copy of plaintext. Streaming, 64 KiB chunks; header parsing allocates in proportion to its size, with lines bounded to 16 KiB and, as in
+  the official library, the header to 2 MiB and 1,024 stanzas. Passphrase (scrypt) files cannot be opened, since PassVault only encrypts to the vault's own keys, but a header mixing an scrypt
   stanza with any other is rejected, as the spec requires. Hardware (tag) stanzas are ignored.
 - `FileEncryption.kt`: the key entry, naming, the backup check, and streaming between document URIs.
 - `FileEncryptionUi.kt`: the screen and progress dialog.
@@ -146,12 +152,12 @@ Settings › Security › File encryption.
   outcome (success with the payload's SHA-256, header / HMAC / payload / armor failure, no match), including the post-quantum vectors. Passphrase vectors must never decrypt, and the two that mix scrypt with other stanzas must
   be rejected as header failures.
   It also checks the spec's key encodings (`fixtures/age-spec`, including the 1,216-byte post-quantum public key), round trips at chunk
-  boundaries, wrong keys, tampering and truncation, that plaintext buffers are wiped when writing fails part way, that a multi-megabyte
+  boundaries, the limit of 1,024 recipients, the order keys are tried in, wrong keys, tampering and truncation, that plaintext buffers are wiped when writing fails part way, that a multi-megabyte
   armored file is decoded as it is read (checking its header reads about one buffer), that a near-limit header stays within an allocation
   budget and oversized headers are rejected, that long whitespace prefixes do not prevent armor detection (or allow prefixes on binary
   files), and that passphrase files are reported as such.
-- `FileKeysTest` (JVM): the key entry survives backup encoding, newest-added order (unchanged by later edits), imported keys not
-  taking over encryption, stamping of older entries, preservation through full replacements and id collisions, the backup warning
+- `FileKeysTest` (JVM): the key entry survives backup encoding, newest-added order (unchanged by later edits), new files only ever using
+  a post-quantum key, what the app says after an import, imported keys not taking over encryption, stamping of older entries, preservation through full replacements and id collisions, the backup warning
   following the secret itself, file names.
 - `VaultExportTest` and `BackupReminderTest` (JVM): edits during a slow save remain pending, completion determines the reminder interval,
   older backups count from their completion time, and each completed export keeps its own cutoff, key coverage and source vault.
@@ -162,7 +168,10 @@ Settings › Security › File encryption.
 - `FileOperationStateTest` (JVM): output ownership lasts through cleanup; backups and abandoned-target cleanup wait for it, and warnings
   stay queued for their source vault until acknowledged. `MainActivityFileStateInstrumentedTest` checks that recreation releases the old
   activity's decrypted records and visible messages while its cancelled worker still owns its output.
-- `FileCryptInstrumentedTest` (emulator): the same code on Android's runtime through `ContentResolver`, and that failed or cancelled
+- `FileEncryptionScreenInstrumentedTest` (emulator): with only classic keys, Encrypt is disabled, no public key is offered and the screen
+  asks for a post-quantum key; with both types, the post-quantum key is the one used and shared even when the classic one is newer.
+- `FileCryptInstrumentedTest` (emulator): the same code on Android's runtime through `ContentResolver`, that a classic key is refused for a
+  new file but still opens old ones, and that failed or cancelled
   output is emptied, including a stop that lands after a small file was read in full. A provider that refuses writes but supports deletion
   verifies that an existing destination survives a failed open (exception or null result); cancellation before opening preserves it too.
   Pipe-backed aliases are refused without changing the source; a failed journal callback writes no plaintext.
@@ -170,17 +179,40 @@ Settings › Security › File encryption.
   contents, that failed cleanup remains durable until acknowledged, and that tampered journals refuse new output tracking.
 - iOS security checks cover both age key encodings, replacement and colliding-id imports, equivalent secrets under different ids,
   invalid encodings, retention across lock/unlock, and creation stamps surviving edits.
-- `AgeInteropTest` (JVM, in CI) runs against the official tools from filippo.io/age, pinned to v1.3.2 and installed with `go install`
-  (Go checks the module against its checksum database). Files PassVault encrypts must open with `age -d`, for PassVault's own
+- `AgeInteropTest` (JVM, in CI) runs against the official tools from filippo.io/age, at the version pinned in `scripts/age-compare/go.mod`
+  (Go checks the modules against their checksums). The type of key `age-keygen` makes by default must work in PassVault. Files PassVault encrypts must open with `age -d`, for PassVault's own
   post-quantum key and a classic key from `age-keygen`; files `age` encrypts (binary and `-a`) must open in PassVault, for keys made by
   either; a file for several recipients opens with each; `age-keygen -y` derives the same public key as PassVault; `age` refuses a
   PassVault file for another key; and the tools must be 1.3.0 or later, as documented. Sizes cover empty, one byte and both sides of
-  the 64 KiB chunk boundary. Locally the test skips itself unless `AGE_BIN_DIR` points at the tools; CI sets `AGE_INTEROP_REQUIRED`
-  so it fails there instead of skipping.
+  the 64 KiB chunk boundary.
+- `AgeCompareTest` (JVM, in CI) compares `Age.kt` with the official Go library on files made for each run by `scripts/age-compare`: valid
+  ones, and many more with a malformed header (given a correct MAC, so the difference is not hidden behind a MAC failure), payload, armor or
+  a flipped bit. Both must open the same files to the same bytes and refuse the rest. It also checks new keys of both types: the same
+  public key, and files made by either opening in the other. Pull requests compare 3,000 files from a fixed seed.
+
+Both need the official tools and skip without them; CI sets `AGE_INTEROP_REQUIRED` so they fail there instead. To run them locally (needs
+Go): `scripts/age-compare/build.sh DIRECTORY`, then run the unit tests with `AGE_BIN_DIR=DIRECTORY`. A file the two disagree on is kept,
+with its throwaway keys, in `android/app/build/age-compare`.
+
+## Following age releases
+
+`Age.kt` is PassVault's own code, so a change to age does not arrive with a dependency update. The encrypted format is versioned apart from
+the official library (`age-encryption.org/v1`), and fixes to the primitives come with BouncyCastle. What can matter in an age release is a
+new key type, a stricter rule, or a security fix that applies here too.
+
+The weekly `age` workflow (`.github/workflows/age.yml`) therefore runs the tests above against the newest age release and the newest test
+kit, comparing 100,000 files from a new seed. It also fails when a release newer than the pinned one is out, even if everything passes, so
+someone reads its notes:
+
+1. Read the [release notes](https://github.com/FiloSottile/age/releases) for a new key or stanza type, a format change or a security fix,
+   and change `Age.kt` if it needs it.
+2. In `scripts/age-compare`, run `go get filippo.io/age@latest && go mod tidy`.
+3. If the test kit changed, copy it as `fixtures/age-testkit/README.md` says, and update the commit there.
 
 ## iOS
 
 The key entry already travels to iOS as a secure note, and its secret key can be revealed there and used with any age tool, so files
 are never stranded on Android. Encrypting on iOS needs an age implementation in Swift: CryptoKit has X25519, HKDF, HMAC,
 ChaCha20-Poly1305 and (iOS 26) ML-KEM / X-Wing; SHA-3 and SHAKE would come from libsodium or a small implementation. The same test kit
-would gate it.
+would gate it. The alternative to a second implementation of our own is the official Go library, built for both apps: existing files and
+keys would work unchanged.

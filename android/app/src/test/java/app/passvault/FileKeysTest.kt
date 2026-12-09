@@ -39,9 +39,49 @@ class FileKeysTest {
         assertFalse(FileKeys.needsBackup(listOf(regrouped, new), Instant.parse("2026-07-01T00:00:00Z"), backedUp))
     }
 
+    @Test fun newFilesOnlyEverUseAPostQuantumKey() {
+        fun classic(name: String, at: String) = FileKeys.record(name, identity, "", Instant.parse(at))
+        fun pq(name: String, at: String) = FileKeys.record(name, Age.generateIdentity().encoded, "", Instant.parse(at))
+        assertNull(FileKeys.forEncryption(emptyList()))
+        // A classic key is never used, not even as the vault's only key or its newest.
+        val old = classic("classic", "2026-01-01T00:00:00Z"); assertFalse(FileKeys.isPostQuantum(old))
+        assertNull(FileKeys.forEncryption(listOf(old, VaultRecord(name = "login"))))
+        val first = pq("first", "2026-02-01T00:00:00Z"); val second = pq("second", "2026-03-01T00:00:00Z"); val newest = classic("newest", "2026-04-01T00:00:00Z")
+        assertTrue(FileKeys.isPostQuantum(first))
+        assertEquals("second", FileKeys.forEncryption(listOf(old, first, newest, second))!!.name)
+        // Deleting the post-quantum keys does not fall back to a classic one.
+        assertNull(FileKeys.forEncryption(listOf(old, newest)))
+        // Every key, classic or not, still opens files.
+        assertEquals(listOf("newest", "second", "first", "classic"), FileKeys.of(listOf(old, first, newest, second)).map { it.name })
+        // A key typed in lower case is the same key; an entry that only looks like a key is none.
+        val lower = first.copy(fields = first.fields.map { if (it.label == AGE_KEY_LABEL) it.copy(value = " " + it.value.lowercase()) else it })
+        assertEquals("first", FileKeys.forEncryption(listOf(lower))!!.name)
+        assertFalse(FileKeys.isPostQuantum(first.copy(fields = first.fields.map { if (it.label == AGE_KEY_LABEL) it.copy(value = "AGE-SECRET-KEY-PQ-1NOTAKEY") else it })))
+        // What it picks is what the official tools would encrypt to: an age1pq1… public key.
+        assertTrue(Age.parseIdentity(FileKeys.forEncryption(listOf(old, first))!!.ageIdentity!!).recipient.encoded.startsWith("age1pq1"))
+    }
+
+    @Test fun addingAKeySaysWhatItIsUsedFor() {
+        val classic = FileKeys.imported("classic", identity, "", emptyList())
+        fun importPq(existing: List<VaultRecord>) = FileKeys.imported("pq", Age.generateIdentity().encoded, "", existing)
+        assertEquals(FileKeys.Added.needsPostQuantum, FileKeys.added(classic, emptyList()))
+        assertEquals(FileKeys.Added.forEncryption, FileKeys.added(importPq(emptyList()), emptyList()))
+        // The first post-quantum key is used for new files although an import is stamped before the keys already there.
+        val pq = importPq(listOf(classic))
+        assertEquals(FileKeys.Added.forEncryption, FileKeys.added(pq, listOf(classic)))
+        assertEquals(listOf("classic", "pq"), FileKeys.of(listOf(classic, pq)).map { it.name }); assertEquals("pq", FileKeys.forEncryption(listOf(classic, pq))!!.name)
+        // Later imports of either type only open files.
+        val both = listOf(classic, pq); val later = importPq(both).copy(name = "later")
+        assertEquals(FileKeys.Added.forOpening, FileKeys.added(later, both)); assertEquals("pq", FileKeys.forEncryption(both + later)!!.name)
+        assertEquals(FileKeys.Added.forOpening, FileKeys.added(classic, listOf(pq)))
+        // A key created in the app takes over from all of them.
+        val created = FileKeys.newKey("created", Age.generateIdentity().encoded, "", both + later)
+        assertEquals("created", FileKeys.forEncryption(both + later + created)!!.name)
+    }
+
     @Test fun importedKeyOpensFilesWithoutTakingOverEncryption() {
         val now = Instant.parse("2026-10-31T00:00:00Z")
-        // The vault's first key is used for new files, imported or not.
+        // With no other key to go after, it is stamped with the time it was added.
         val first = FileKeys.imported("imported", identity, "", emptyList(), now)
         assertEquals(now, FileKeys.created(first)); assertEquals(listOf("imported"), FileKeys.of(listOf(first)).map { it.name })
         // With keys already there, it goes after all of them, and stays there through stamping and backups.
