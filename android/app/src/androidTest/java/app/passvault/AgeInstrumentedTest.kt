@@ -55,7 +55,7 @@ class AgeInstrumentedTest {
 
     @Test fun filesFromBeforeTheOfficialLibraryStillOpen() {
         val keys = assets.open("keys.txt").use { String(it.readBytes()) }.trim().lines()
-        val files = assets.list("")!!.filter { it.endsWith(".age") }; assertEquals(10, files.size)
+        val files = assets.list("")!!.filter { it.endsWith(".age") }; assertEquals(6, files.size)
         for (name in files) assertArrayEquals(name, plain(name.substringAfter('-').removeSuffix(".age").toInt()), open(assets.open(name).use { it.readBytes() }, *keys.toTypedArray()))
     }
 

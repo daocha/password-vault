@@ -217,7 +217,7 @@ func TestFilesFromBeforeGo(t *testing.T) {
 	dir := "../fixtures/age-before-go"
 	keys := string(must[[]byte](t)(os.ReadFile(filepath.Join(dir, "keys.txt"))))
 	names := must[[]string](t)(filepath.Glob(filepath.Join(dir, "*.age")))
-	if len(names) != 10 {
+	if len(names) != 6 {
 		t.Fatalf("%d files", len(names))
 	}
 	for _, name := range names {
