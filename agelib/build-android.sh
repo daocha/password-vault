@@ -7,6 +7,8 @@
 # Needs Go (any version since 1.21: it fetches the one go.mod names), JAVA_HOME, and in ANDROID_HOME a platform and the NDK below,
 # which it installs by itself only in CI. The Go toolchain is checked against Go's checksum database, and every module that ends up in
 # the library against go.sum.
+# GO_HOME, when set, is the home folder Go sees: it keeps settings and usage counters there (on a Mac in ~/Library), which no other
+# setting moves. Set GOPATH and GOCACHE as well, or the downloads go there too.
 set -euo pipefail
 ndk_version=28.2.13676358
 min_sdk=30
@@ -19,6 +21,7 @@ case "$1" in /*) out="$1" ;; *) out="$PWD/$1" ;; esac
 # GO names a Go that is not on the PATH. Android Studio and Gradle daemons often run with a short PATH.
 go="${GO:-$(command -v go || true)}"
 [ -n "$go" ] && [ -x "$go" ] || die 'Go not found. Install it (https://go.dev/dl) or set GO to its go command.'
+[ -z "${GO_HOME:-}" ] || { mkdir -p "$GO_HOME"; export HOME="$GO_HOME"; }
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$ndk_version"
 if [ ! -d "$ANDROID_NDK_HOME" ] && [ "${CI:-}" = true ]; then
   for sdkmanager in "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do

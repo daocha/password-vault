@@ -14,7 +14,7 @@ GOOD = "dep\tfilippo.io/age\tv1.4.0\th1:good="
 
 
 class AgeLibraryTest(unittest.TestCase):
-    def build(self, built, toolchain="go1.27.5"):
+    def build(self, built, toolchain="go1.27.5", go_home=None):
         """Runs the real script with stand-ins for Go, gomobile and jar; `built` is what the libraries say they are made of."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -30,7 +30,7 @@ class AgeLibraryTest(unittest.TestCase):
             tools.mkdir(parents=True)
             (root / "report").write_text(f"lib.so: {toolchain}\n\t{built}\n\tdep\tpassvault/agelib\tv0.0.0\n")
             # "go build -o DIR/ …" puts gomobile where the script expects it; "go version -m" gives the report.
-            (tools / "go").write_text('#!/bin/sh\ncase "$1" in\n'
+            (tools / "go").write_text('#!/bin/sh\necho "HOME=$HOME" >&2\ncase "$1" in\n'
                                       f'build) mkdir -p "$3"; cp "{tools}/fake" "$3/gomobile";;\n'
                                       f'version) cat "{root}/report";;\nesac\n')
             (tools / "fake").write_text('#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\necho library > "$2"\n')
@@ -38,7 +38,9 @@ class AgeLibraryTest(unittest.TestCase):
             for tool in tools.iterdir():
                 tool.chmod(0o755)
             out = root / "out/agelib.aar"
-            environment = {"PATH": os.environ["PATH"], "GO": str(tools / "go"), "JAVA_HOME": str(root / "tools"), "ANDROID_HOME": str(root / "sdk")}
+            environment = {"PATH": os.environ["PATH"], "GO": str(tools / "go"), "JAVA_HOME": str(root / "tools"), "ANDROID_HOME": str(root / "sdk"), "HOME": "/real-home"}
+            if go_home:
+                environment["GO_HOME"] = str(root / go_home)
             result = subprocess.run(["bash", str(module / "build-android.sh"), str(out)], env=environment, capture_output=True, text=True)
             self.assertEqual(result.returncode == 0, out.exists(), result.stderr)
             return result
@@ -46,6 +48,13 @@ class AgeLibraryTest(unittest.TestCase):
     def test_accepts_what_go_sum_names(self):
         result = self.build(GOOD)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_go_keeps_its_files_out_of_the_home_folder_when_asked(self):
+        self.assertIn("HOME=/real-home", self.build(GOOD).stderr)
+        moved = self.build(GOOD, go_home="go-home")
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        self.assertRegex(moved.stderr, r"HOME=\S+/go-home")
+        self.assertNotIn("/real-home", moved.stderr)
 
     def test_refuses_anything_else(self):
         for built, reason in (

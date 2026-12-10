@@ -50,6 +50,22 @@ class FileRecoveryInstrumentedTest {
         assertEquals("concurrent provider data", output.readText())
     }
 
+    @Test fun aChangedDestinationIsKeptEvenWhenTheJournalCouldNotRecordItAtOnce() {
+        val recovery = FileRecovery(context)
+        val id = recovery.begin(Uri.fromFile(output), source, true)
+        output.writeText("concurrent provider data")
+        val original = journal.readBytes()
+        try {
+            journal.writeBytes(original.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() })
+            assertThrows(Exception::class.java) { recovery.stopAutomaticCleanup(id) }
+        } finally { journal.writeBytes(original) }
+        assertTrue(recovery.pending().single().automatic)
+        // The next check, on resume or in another activity, records it before it removes anything.
+        assertEquals(id, FileRecovery(context).recover { fail("must not delete a changed destination"); false }.single().id)
+        assertFalse(FileRecovery(context).pending().single().automatic)
+        assertEquals("concurrent provider data", output.readText())
+    }
+
     @Test fun malformedJournalRefusesNewOutputInsteadOfForgettingPendingCleanup() {
         val recovery = FileRecovery(context)
         recovery.begin(Uri.fromFile(output), source, true)

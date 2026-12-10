@@ -16,6 +16,10 @@ internal class FileRecovery(private val context: Context) {
     data class Pending(val id: String, val source: FileVault, val uri: Uri, val name: String, val plaintext: Boolean, val grant: Int, val automatic: Boolean = true)
     private val resolver = context.contentResolver
     private val storage = ProtectedStorage(context)
+    private companion object {
+        /** Outputs [stopAutomaticCleanup] was called for in this process, in case the journal could not record it then. */
+        val kept: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+    }
 
     fun pending(): List<Pending> {
         val bytes = storage.readFileRecovery() ?: return emptyList()
@@ -27,8 +31,8 @@ internal class FileRecovery(private val context: Context) {
             } }
         } finally { bytes.fill(0) }
     }
-    private fun save(entries: List<Pending>) {
-        val array = JSONArray()
+    private fun save(changed: List<Pending>) {
+        val array = JSONArray(); val entries = changed.map(::marked)
         entries.forEach { p -> array.put(JSONObject().put("id", p.id).put("decoy", p.source.decoy).put("instance", p.source.instance)
             .put("uri", p.uri.toString()).put("name", p.name).put("plaintext", p.plaintext).put("grant", p.grant).put("automatic", p.automatic)) }
         val bytes = array.toString().toByteArray(Charsets.UTF_8)
@@ -51,20 +55,25 @@ internal class FileRecovery(private val context: Context) {
         if (id == null) return
         val entries = pending(); val entry = entries.firstOrNull { it.id == id } ?: return
         save(entries.filterNot { it.id == id })
+        kept -= id
         release(entry)
     }
     /** A concurrently modified destination may contain someone else's data. Keep its warning without deleting the document. */
     fun stopAutomaticCleanup(id: String?) {
         if (id == null) return
-        save(pending().map { if (it.id == id) it.copy(automatic = false) else it })
+        kept += id
+        save(pending())
     }
+    private fun marked(entry: Pending) = if (entry.automatic && entry.id in kept) entry.copy(automatic = false) else entry
 
     private fun release(entry: Pending) {
         if (entry.grant != 0) runCatching { resolver.releasePersistableUriPermission(entry.uri, entry.grant) }
     }
     /** Only called under FileJobs ownership on startup, before another output can be opened. Failed cleanup stays durable until OK. */
     fun recover(discard: (Uri) -> Boolean = { FileCrypt.discard(resolver, it) }): List<Pending> {
-        val entries = pending()
+        val stored = pending(); val entries = stored.map(::marked)
+        // A mark the journal could not record earlier (no space, or the phone was locked) must outlive this process.
+        if (entries != stored) save(entries)
         for (entry in entries) if (entry.automatic && discard(entry.uri)) finish(entry.id)
         return pending()
     }

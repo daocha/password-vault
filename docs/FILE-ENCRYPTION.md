@@ -103,14 +103,20 @@ Settings › Security › File encryption.
   footer is rejected. A file with a single passphrase recipient (`age -p`) is reported as such, and a header mixing a passphrase
   stanza with any other stanza is rejected.
 - **Cancellation and failure.** Cancel is available during the header check and during encryption and decryption. It signals Android
-  to cancel provider requests and closes any open input stream, which wakes blocked pipe reads. A provider that ignores cancellation
-  while opening a document can still delay the job. On failure the app empties its partial output through the open handle when it can.
-  If the target has changed during writing, the app keeps the file and warns the user. A complete output that was cancelled before
-  the activity accepted it is cleaned up under the same output ownership as other interrupted files.
-- **Destinations.** Choose a new, empty document. The app opens it without truncation, checks that the actual writable handle is
-  an empty regular file and differs from the source, and writes through that handle in append mode. Providers that only offer
-  stream destinations cannot be used. Backups and transfers use the same destination checks. An unused empty file created by the
-  save picker can remain after cancellation or a failed open, since deleting it after a separate emptiness check could race another writer.
+  to cancel provider requests and closes any open stream, which wakes blocked pipe reads and writes. A provider that ignores cancellation
+  while opening a document can still delay the job. A failed or cancelled job leaves no file: the app empties its partial output through
+  the open handle and then deletes it. If it cannot be emptied (a stream, or a network storage app's proxy file), it is deleted at once.
+  If it cannot be deleted either, the user is warned by name. If another app has changed the target during writing, the file is kept
+  and the user is warned, even when the recovery journal cannot be written then. The journal records, at once or at the next chance before
+  the app ends, that the file must not be removed at the next start. A complete output that was cancelled
+  before the activity accepted it is removed under the same output ownership as other interrupted files.
+- **Destinations.** Choose a new, empty document. The app first reads it and refuses one that has content or reports a size, before
+  opening it for writing: some providers replace a file as soon as it is opened. It then asks for a read-write handle, without truncation.
+  If that is a regular file, the app checks through the handle itself that it is empty and differs from the source, writes in append mode
+  and checks its size before each write. A provider that only offers streams (Android expects one to refuse read-write access) gets
+  a write-only stream, which is accepted only because the document was just read as empty; another app's change during writing cannot be
+  noticed there. Backups and transfers use the same checks and clean-up, so a failed automatic backup leaves no empty file that looks like
+  a backup. An unused empty file created by the save picker is removed when nothing is written to it, after checking again that it is empty.
 - **Process death.** Before writing any content, the app atomically records the destination, name and source vault in an AES-GCM journal
   encrypted by a separate device Keystore key. It retains persistable URI access when the provider supports it. On the next launch, under
   the same output ownership used by active jobs, it retries removal of interrupted outputs. Failed cleanup stays recorded and its warning
@@ -122,7 +128,8 @@ Settings › Security › File encryption.
 - **Screen.** The progress dialog keeps the screen on: the screen turning off locks the vault, which would stop the job and delete its
   output.
 - **Locking.** Locking the vault (screen off, auto-lock) or the activity being destroyed cancels a running job, with the same clean-up. While the system file picker is
-  open the usual 2-minute picker grace period applies. If the vault locks while the save picker is open, its result is left untouched.
+  open the usual 2-minute picker grace period applies. If the vault locks while the save picker is open, the empty file the picker
+  created is removed; an existing file still has its content and is left alone.
   The progress dialog closes on lock, but another file job cannot start until the old worker and its cleanup finish, including after
   activity recreation. Backup and transfer writes, original deletion and recovery share that ownership. Cleanup
   warnings are queued separately for each vault and remain until acknowledged there; removing a vault
@@ -179,12 +186,15 @@ PassVault has no age implementation of its own. All cryptography and all reading
   asks for a post-quantum key; with both types, the post-quantum key is the one used and shared even when the classic one is newer.
 - `FileCryptInstrumentedTest` (emulator): the same code on Android's runtime through `ContentResolver`, that a classic key is refused for a
   new file but still opens old ones, and that failed or cancelled
-  output is emptied, including a stop that lands after a small file was read in full. The tests cancel a blocked provider pipe, write
-  through Android Downloads, and preserve a file populated by another writer after the first destination check. A provider that refuses
-  writes verifies that a failed open leaves the destination untouched. Pipe-backed aliases are refused without changing the source, and
-  a failed journal callback writes no plaintext.
+  output is removed, including a stop that lands after a small file was read in full. The tests cancel blocked provider pipes in both
+  directions, write through Android Downloads, and preserve a file populated by another writer after the first destination check. They save
+  to providers that only stream (refusing read-write access, or returning a pipe for it), check that such a provider's existing files are
+  never opened for writing, and that a failed automatic backup leaves no file. With one of Android's proxy descriptors, which cannot be
+  truncated, partial plaintext is deleted at once. Pipe-backed aliases are refused without changing the source, and a failed journal
+  callback writes no plaintext.
 - `FileRecoveryInstrumentedTest` checks that a fresh instance finds and removes pending plaintext, that the journal hides names and
-  contents, that failed cleanup remains durable until acknowledged, and that tampered journals refuse new output tracking.
+  contents, that failed cleanup remains durable until acknowledged, that a file another app changed is kept even if the journal could not record
+  that at first, and that tampered journals refuse new output tracking.
 - iOS security checks cover both age key encodings, replacement and colliding-id imports, equivalent secrets under different ids,
   invalid encodings, retention across lock/unlock, and creation stamps surviving edits.
 

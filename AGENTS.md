@@ -49,7 +49,7 @@ with the maintainer's other Android projects:
 ```bash
 T=/private/tmp/android-tools
 export JAVA_HOME=$(echo $T/jdk-17*/Contents/Home) ANDROID_HOME=$T/android-sdk GRADLE_USER_HOME=$T/gradle-home
-export GO=$T/go/bin/go GOPATH=$T/go-path GOCACHE=$T/go-cache
+export GO=$T/go/bin/go GOPATH=$T/go-path GOCACHE=$T/go-cache GO_HOME=$T/go-home
 cd android && ./gradlew --console=plain :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
 ```
 
@@ -61,7 +61,8 @@ cd android && ./gradlew --console=plain :app:testDebugUnitTest :app:assembleDebu
   `yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=$ANDROID_HOME --licenses` and
   `sdkmanager --sdk_root=$ANDROID_HOME 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' "$(agelib/build-android.sh --ndk)"`.
 - Go: the darwin-arm64 archive from `https://go.dev/dl/`, checked against the SHA-256 listed there and extracted into `$T` (it makes
-  `$T/go`). `GOPATH` and `GOCACHE` above keep its files out of the home folder.
+  `$T/go`). `GOPATH`, `GOCACHE` and `GO_HOME` above keep its files out of the home folder. Go also keeps usage counters under
+  `~/Library`, so when running it by hand, set `HOME` for it: `cd agelib && HOME=$GO_HOME $GO test ./...`.
 - Gradle: the wrapper downloads it into `$GRADLE_USER_HOME` by itself. A half-wiped Gradle cache fails with
   "Could not read workspace metadata": delete `$GRADLE_USER_HOME/caches` and build again.
 

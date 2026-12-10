@@ -3,6 +3,8 @@ package app.passvault
 import android.content.ContentResolver
 import android.net.Uri
 import android.os.CancellationSignal
+import android.os.OperationCanceledException
+import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
@@ -144,11 +146,14 @@ object FileCrypt {
         }
     }.getOrNull() ?: Picked(uri, null, null)
 
-    /** Cancels a provider request and closes an open source stream to wake a read already in progress. */
+    /** Cancels a provider request and closes the streams it has open, which wakes a read or write already in progress. */
     class ReadCancellation {
         internal val signal = CancellationSignal()
         private val stopped = AtomicBoolean()
+        private val streams = mutableListOf<AutoCloseable>()
         val cancelled: Boolean get() = stopped.get()
+
+        init { signal.setOnCancelListener { synchronized(streams) { streams.forEach { runCatching { it.close() } } } } }
 
         fun cancel() {
             if (stopped.compareAndSet(false, true)) {
@@ -158,6 +163,13 @@ object FileCrypt {
         }
 
         fun check() { if (cancelled) throw Cancelled() }
+
+        /** Runs [body], closing [stream] if cancelled meanwhile. Returns only after such a close has finished. */
+        internal fun <T> closing(stream: AutoCloseable, body: () -> T): T {
+            synchronized(streams) { streams += stream }
+            // A cancellation that came before the line above did not close it.
+            try { check(); return body() } finally { synchronized(streams) { streams -= stream } }
+        }
     }
 
     /** Encrypts to the public key of [identity]. A classic key is refused before touching the destination. */
@@ -187,19 +199,14 @@ object FileCrypt {
             try {
                 val input = asset.createInputStream()
                 try {
-                    cancellation?.signal?.setOnCancelListener { runCatching { input.close() } }
-                    cancellation?.check()
-                    return body(input, asset.fileDescriptor)
-                } finally {
-                    cancellation?.signal?.setOnCancelListener(null)
-                    runCatching { input.close() }
-                }
+                    val read = { body(input, asset.fileDescriptor) }
+                    return if (cancellation == null) read() else cancellation.closing(input, read)
+                } finally { runCatching { input.close() } }
             } finally {
                 // Source I/O errors surface on read. A close failure must not undo an already completed output.
                 runCatching { asset.close() }
             }
         } catch (e: Exception) {
-            if (e is LeftBehind) throw e
             cancellation?.check()
             throw e
         }
@@ -208,67 +215,118 @@ object FileCrypt {
     private fun write(resolver: ContentResolver, from: Uri, to: Uri, cancelled: () -> Boolean, onOpened: () -> Unit,
         readCancellation: ReadCancellation?, body: (InputStream, OutputStream) -> Unit) {
         if (sameDocument(from, to)) throw SameFile()
-        if (cancelled()) throw Cancelled()
-        withSource(resolver, from, readCancellation) { input, source ->
-            // Record the source identity before cancellation can close its descriptor.
-            writeEmptyTarget(resolver, to, Os.fstat(source), cancelled, onOpened, readCancellation) { output -> body(input, output) }
+        toDestination(resolver, to) { destination ->
+            if (cancelled()) throw Cancelled()
+            withSource(resolver, from, readCancellation) { input, source ->
+                // Record the source identity before cancellation can close its descriptor.
+                destination.write(Os.fstat(source), cancelled, onOpened, readCancellation) { output -> body(input, output) }
+            }
         }
     }
 
-    /** Writes a backup or transfer through the same checked destination handle used by file encryption. */
+    /**
+     * Writes [bytes] as the whole of [uri] (a backup or transfer), under the same checks and clean-up as file encryption: a failure
+     * leaves neither a partial file nor an empty one that looks like a backup.
+     */
     fun writeWhole(resolver: ContentResolver, uri: Uri, bytes: ByteArray, onOpened: () -> Unit = {}) =
-        writeEmptyTarget(resolver, uri, null, { false }, onOpened, null) { it.write(bytes) }
+        toDestination(resolver, uri) { it.write(null, { false }, onOpened, null) { output -> output.write(bytes) } }
 
-    private fun writeEmptyTarget(resolver: ContentResolver, uri: Uri, source: StructStat?, cancelled: () -> Boolean,
-        onOpened: () -> Unit, cancellation: ReadCancellation?, body: (OutputStream) -> Unit) {
-        if (cancelled()) throw Cancelled()
-        // A truncating open would destroy bytes written after a separate emptiness check.
-        val target = resolver.openFileDescriptor(uri, "rw", cancellation?.signal) ?: throw FileNotFoundException()
-        var output: EmptyTarget? = null
-        try {
-            target.use {
-                val fd = target.fileDescriptor
-                val stat = Os.fstat(fd)
-                if (source != null && OsConstants.S_ISREG(source.st_mode) && source.st_dev == stat.st_dev && source.st_ino == stat.st_ino) throw SameFile()
-                if (!OsConstants.S_ISREG(stat.st_mode) || stat.st_size != 0L) throw UnsafeTarget()
+    /** Runs [job] and, when it fails at any point, cleans up [uri]. Throws [LeftBehind] when written content could not be removed. */
+    private fun toDestination(resolver: ContentResolver, uri: Uri, job: (Destination) -> Unit) {
+        val destination = Destination(resolver, uri)
+        try { job(destination) } catch (e: Exception) { throw destination.cleanUp(e) }
+    }
+
+    /** A save target, and what is there to clean up if the job fails. */
+    private class Destination(private val resolver: ContentResolver, private val uri: Uri) {
+        private var output: TargetOutput? = null
+        private var isSource = false
+
+        fun write(source: StructStat?, cancelled: () -> Boolean, onOpened: () -> Unit, cancellation: ReadCancellation?, body: (OutputStream) -> Unit) {
+            // Before any open for writing: some providers replace a document as soon as it is opened or closed, whatever the mode.
+            val empty = isEmpty(resolver, uri, cancellation) { refuseSource(source, it) }
+            if (empty == false) throw UnsafeTarget()
+            cancellation?.check()
+            val target = open(empty == true, cancellation)
+            try {
+                val fd = target.fileDescriptor; val stat = Os.fstat(fd)
+                refuseSource(source, stat)
+                // Only a regular file's own descriptor tells its size. A stream relies on the check above having read the document.
+                val regular = OsConstants.S_ISREG(stat.st_mode)
+                if (if (regular) stat.st_size != 0L else empty != true) throw UnsafeTarget()
                 // Even if a concurrent writer changes the file after a size check, our writes only append.
-                val flags = Os.fcntlInt(fd, OsConstants.F_GETFL, 0)
-                Os.fcntlInt(fd, OsConstants.F_SETFL, flags or OsConstants.O_APPEND)
-                val checked = EmptyTarget(fd, cancelled)
-                output = checked
-                try {
+                if (regular) Os.fcntlInt(fd, OsConstants.F_SETFL, Os.fcntlInt(fd, OsConstants.F_GETFL, 0) or OsConstants.O_APPEND)
+                val checked = TargetOutput(fd, regular, cancelled).also { output = it }
+                val write = {
                     checked.checkSize()
                     onOpened()
                     body(checked)
                     checked.checkSize()
                     if (cancelled()) throw Cancelled()
-                } catch (e: Exception) {
-                    if (checked.written != 0L) {
-                        if (e is UnsafeTarget) throw LeftBehind(e, changedTarget = true)
-                        if (!checked.empty()) throw LeftBehind(e, changedTarget = !checked.hasExpectedSize())
-                    }
-                    throw e
                 }
+                // A provider that stopped reading blocks a write for good. A regular file never does, and stays open to be emptied.
+                if (regular || cancellation == null) write() else cancellation.closing({ target.closeWithError("Cancelled.") }, write)
+            } catch (e: Exception) {
+                output?.empty()
+                // Tells a provider that can listen not to keep what it received as a complete file.
+                runCatching { target.closeWithError("Not finished.") }
+                throw e
             }
-        } catch (e: Exception) {
-            // Closing a provider descriptor can fail after writing data. Keep the recovery record in that case.
-            if ((output?.written ?: 0L) != 0L && e !is LeftBehind) throw LeftBehind(e)
-            throw e
+            target.close()
+        }
+
+        /** "rw" does not truncate. Providers may refuse it, since it implies a file on disk: those that stream get "w", once known empty. */
+        private fun open(knownEmpty: Boolean, cancellation: ReadCancellation?): ParcelFileDescriptor {
+            try { resolver.openFileDescriptor(uri, "rw", cancellation?.signal)?.let { return it } }
+            catch (e: OperationCanceledException) { throw e }
+            catch (e: Exception) { if (!knownEmpty) throw e }
+            if (!knownEmpty) throw FileNotFoundException()
+            cancellation?.check()
+            return resolver.openFileDescriptor(uri, "w", cancellation?.signal) ?: throw FileNotFoundException()
+        }
+
+        private fun refuseSource(source: StructStat?, target: StructStat) {
+            if (source != null && OsConstants.S_ISREG(source.st_mode) && source.st_dev == target.st_dev && source.st_ino == target.st_ino) {
+                isSource = true
+                throw SameFile()
+            }
+        }
+
+        /** Cleans up after [e] and returns what to throw: [e], or [LeftBehind] when content remains. */
+        fun cleanUp(e: Exception): Exception {
+            val output = output
+            return when {
+                isSource -> e
+                output == null || !output.dirty -> { discardUnwritten(resolver, uri); e }
+                output.changed -> LeftBehind(e, changedTarget = true)
+                discard(resolver, uri) -> e
+                else -> LeftBehind(e)
+            }
         }
     }
 
-    private class EmptyTarget(private val fd: FileDescriptor, private val cancelled: () -> Boolean) : OutputStream() {
-        var written = 0L
+    /** Writes to a destination that was empty. For a regular file, checks on each write that nobody else is writing to it. */
+    private class TargetOutput(private val fd: FileDescriptor, private val regular: Boolean, private val cancelled: () -> Boolean) : OutputStream() {
+        private var written = 0L
+        /** Whether it may hold bytes written here. */
+        var dirty = false
+            private set
+        /** Another writer changed it: it may hold their data, so it must not be removed. */
+        var changed = false
             private set
 
-        fun hasExpectedSize() = runCatching { Os.fstat(fd).st_size == written }.getOrDefault(false)
-        fun checkSize() { if (Os.fstat(fd).st_size != written) throw UnsafeTarget() }
-        fun empty(): Boolean = runCatching {
-            checkSize()
-            Os.ftruncate(fd, 0)
-            written = 0
-            Os.fstat(fd).st_size == 0L
-        }.getOrDefault(false)
+        fun checkSize() { if (regular && Os.fstat(fd).st_size != written) { changed = true; throw UnsafeTarget() } }
+
+        /** Empties a regular file after a failure, unless someone else changed it. Otherwise it stays [dirty]. */
+        fun empty() {
+            if (!dirty || !regular || changed) return
+            try {
+                checkSize()
+                Os.ftruncate(fd, 0)
+                val size = Os.fstat(fd).st_size
+                if (size == 0L) dirty = false else if (size != written) changed = true
+            } catch (_: Exception) { /* Not emptied: it stays dirty, and the document is removed instead. */ }
+        }
 
         override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
         override fun write(b: ByteArray, off: Int, len: Int) {
@@ -277,6 +335,8 @@ object FileCrypt {
             while (remaining > 0) {
                 if (cancelled()) throw Cancelled()
                 checkSize()
+                // Before the write: one that fails can still have passed on some bytes.
+                dirty = true
                 val count = Os.write(fd, b, offset, remaining)
                 if (count <= 0) throw IOException("Could not write the destination.")
                 written += count
@@ -284,6 +344,26 @@ object FileCrypt {
                 remaining -= count
             }
         }
+    }
+
+    /** Whether [uri] has no content, or null when that cannot be told. [opened] gets its status once it is open for reading. */
+    private fun isEmpty(resolver: ContentResolver, uri: Uri, cancellation: ReadCancellation? = null, opened: (StructStat) -> Unit = {}): Boolean? = try {
+        resolver.openAssetFileDescriptor(uri, "r", cancellation?.signal)?.use { asset ->
+            opened(Os.fstat(asset.fileDescriptor))
+            asset.createInputStream().use { input ->
+                val read = { input.read() == -1 }
+                // A provider that cannot fetch the content may stream nothing. Believe that only if it does not report a size either.
+                (if (cancellation == null) read() else cancellation.closing(input, read)) && (describe(resolver, uri, cancellation).size ?: 0L) <= 0L
+            }
+        }
+    } catch (e: Exception) { if (e is SameFile || e is Cancelled || e is OperationCanceledException) throw e else null }
+
+    /**
+     * Deletes [uri], a save picker's result nothing was written to, but only while it is empty: the picker usually creates a new, empty
+     * document, which would otherwise look like a finished file. The user may also have picked an existing file, which must be kept.
+     */
+    fun discardUnwritten(resolver: ContentResolver, uri: Uri) {
+        if (isEmpty(resolver, uri) == true) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
     }
 
     /** Empties and deletes [uri]; true when no content is left (it was emptied, deleted, or both). */

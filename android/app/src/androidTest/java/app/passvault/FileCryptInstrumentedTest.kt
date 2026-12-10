@@ -50,8 +50,27 @@ class FileCryptInstrumentedTest {
         assertThrows(FileCrypt.SameFile::class.java) {
             FileCrypt.encrypt(resolver, from, to, Age.generateIdentity(), { false }) {}
         }
-        assertEquals(1, provider.writeAttempts)
+        // Refused before it was opened for writing, which some providers take as replacing it.
+        assertEquals(0, provider.writeAttempts)
         assertArrayEquals(byteArrayOf(1, 2, 3), source.readBytes())
+        // An empty source is not mistaken for an unused save target.
+        source.writeBytes(byteArrayOf())
+        assertThrows(FileCrypt.SameFile::class.java) { FileCrypt.encrypt(resolver, from, to, Age.generateIdentity(), { false }) {} }
+        assertTrue(source.exists()); assertEquals(0, provider.deletions)
+    }
+
+    @Test fun anUnwrittenSaveTargetIsKeptWhenItHasContent() {
+        // The user picked an existing file to replace, then the job never started: the file must survive.
+        val existing = File(directory, "backup.pvault").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val provider = WriteRefusingProvider(existing, existing, false)
+        val authority = "app.passvault.test.unwritten"
+        provider.attachInfo(context, ProviderInfo().apply { this.authority = authority })
+        val resolver = ContentResolver.wrap(provider); val uri = DocumentsContract.buildDocumentUri(authority, "existing")
+        FileCrypt.discardUnwritten(resolver, uri)
+        assertArrayEquals(byteArrayOf(1, 2, 3), existing.readBytes())
+        existing.writeBytes(byteArrayOf())
+        FileCrypt.discardUnwritten(resolver, uri)
+        assertFalse(existing.exists())
     }
 
     @Test fun aFileWrittenAfterTheDestinationWasCheckedIsPreserved() {
@@ -73,7 +92,7 @@ class FileCryptInstrumentedTest {
             val provider = object : TestDocumentProvider() {
                 override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
                     if (DocumentsContract.getDocumentId(uri) == "target") {
-                        assertEquals("rw", mode)
+                        assertTrue(mode == "r" || mode == "rw")
                         return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE)
                     }
                     assertEquals("r", mode)
@@ -144,22 +163,122 @@ class FileCryptInstrumentedTest {
                 if (decrypting) FileCrypt.decrypt(resolver, sourceUri, uri, listOf(identity), { false }) {}
                 else FileCrypt.encrypt(resolver, sourceUri, uri, identity, { false }) {}
             }
-            assertThrows(FileNotFoundException::class.java) { process() }
-            assertEquals(1, provider.writeAttempts)
+            assertThrows(FileCrypt.UnsafeTarget::class.java) { process() }
+            assertEquals(0, provider.writeAttempts)
             assertEquals(0, provider.deletions)
             assertArrayEquals(original, target.readBytes())
             // Deletion is supported even though opening for writing is refused: the old cleanup would have destroyed this file.
             assertTrue(FileCrypt.delete(resolver, uri))
             assertEquals(1, provider.deletions)
             assertFalse(target.exists())
-            // Leave the empty picker document if writing never started. Deleting it after a separate check could race another writer.
+            // A new, empty document created by the save picker is removed when neither way of opening it works.
             target.writeBytes(byteArrayOf())
             assertThrows(FileNotFoundException::class.java) { process() }
             assertEquals(2, provider.writeAttempts)
-            assertEquals(1, provider.deletions)
-            assertTrue(target.exists())
-            assertEquals(0L, target.length())
+            assertEquals(2, provider.deletions)
+            assertFalse(target.exists())
         }
+    }
+
+    @Test fun savesToProvidersThatOnlyStream() {
+        val identity = Age.generateIdentity()
+        val content = ByteArray(5 * CHUNK + 7) { (it * 7).toByte() }
+        val plain = File(directory, "stream-plain.bin").apply { writeBytes(content) }
+        // Storage apps either refuse "rw", as Android tells them to, or look only for a "w" and return a pipe for it.
+        for (refuseReadWrite in listOf(true, false)) {
+            val provider = StreamProvider(refuseReadWrite); val resolver = provider.resolver(context)
+            val backup = provider.add("backup.pvault")
+            FileCrypt.writeWhole(resolver, backup, content)
+            assertArrayEquals(content, provider.stored("backup.pvault"))
+            val sealed = provider.add("plain.age"); val opened = provider.add("plain.bin")
+            FileCrypt.encrypt(resolver, Uri.fromFile(plain), sealed, identity, { false }, readCancellation = FileCrypt.ReadCancellation()) {}
+            provider.stored("plain.age")
+            FileCrypt.decrypt(resolver, sealed, opened, listOf(identity), { false }, readCancellation = FileCrypt.ReadCancellation()) {}
+            assertArrayEquals(content, provider.stored("plain.bin"))
+        }
+    }
+
+    @Test fun aStreamingProvidersExistingFileIsNeverOpenedForWriting() {
+        for (refuseReadWrite in listOf(true, false)) {
+            val provider = StreamProvider(refuseReadWrite); val resolver = provider.resolver(context)
+            val existing = provider.add("existing.pvault", byteArrayOf(1, 2, 3))
+            assertThrows(FileCrypt.UnsafeTarget::class.java) { FileCrypt.writeWhole(resolver, existing, byteArrayOf(9)) }
+            // Its content cannot be fetched now, so reading it gives nothing. The size it reports says it is not empty.
+            val offline = provider.add("offline.pvault", byteArrayOf(1, 2, 3)); provider.offline += "offline.pvault"
+            assertThrows(FileCrypt.UnsafeTarget::class.java) { FileCrypt.writeWhole(resolver, offline, byteArrayOf(9)) }
+            assertEquals(0, provider.writeAttempts)
+            assertArrayEquals(byteArrayOf(1, 2, 3), provider.files["existing.pvault"])
+            assertArrayEquals(byteArrayOf(1, 2, 3), provider.files["offline.pvault"])
+        }
+    }
+
+    @Test fun aFailedOrCancelledStreamLeavesNothing() {
+        val identity = Age.generateIdentity()
+        val plain = File(directory, "stream-source.bin").apply { writeBytes(ByteArray(8 * CHUNK) { it.toByte() }) }
+        val sealed = File(directory, "stream-source.age")
+        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity, { false }) {}
+        val damaged = File(directory, "stream-damaged.age").apply { writeBytes(sealed.readBytes().also { it[it.size - 5] = (it[it.size - 5].toInt() xor 1).toByte() }) }
+        val provider = StreamProvider(true); val resolver = provider.resolver(context)
+        assertThrows(AgeException::class.java) { FileCrypt.decrypt(resolver, Uri.fromFile(damaged), provider.add("damaged.bin"), listOf(identity), { false }) {} }
+        assertFalse("damaged.bin" in provider.files)
+        assertTrue("the provider is told the stream is not a whole file", provider.failed.await(5, TimeUnit.SECONDS))
+        // One that stops reading blocks the write. Only closing the output can wake it.
+        provider.stalled = true
+        val target = provider.add("stalled.bin"); val cancellation = FileCrypt.ReadCancellation(); val worker = Executors.newSingleThreadExecutor()
+        try {
+            val result = worker.submit { assertThrows(FileCrypt.Cancelled::class.java) {
+                FileCrypt.decrypt(resolver, Uri.fromFile(sealed), target, listOf(identity), { cancellation.cancelled }, readCancellation = cancellation) {}
+            } }
+            assertThrows(java.util.concurrent.TimeoutException::class.java) { result.get(500, TimeUnit.MILLISECONDS) }
+            cancellation.cancel()
+            result.get(5, TimeUnit.SECONDS)
+        } finally { worker.shutdownNow() }
+        assertFalse("stalled.bin" in provider.files)
+    }
+
+    @Test fun plaintextThatCannotBeEmptiedIsDeletedAtOnce() {
+        val identity = Age.generateIdentity()
+        val plain = File(directory, "proxy-plain.bin").apply { writeBytes(ByteArray(3 * CHUNK) { it.toByte() }) }
+        val sealed = File(directory, "proxy.age")
+        FileCrypt.encrypt(context.contentResolver, Uri.fromFile(plain), Uri.fromFile(sealed), identity, { false }) {}
+        val damaged = File(directory, "proxy-damaged.age").apply { writeBytes(sealed.readBytes().also { it[it.size - 5] = (it[it.size - 5].toInt() xor 1).toByte() }) }
+        // Android's proxy descriptors, which network storage apps use, are regular files that cannot be truncated.
+        val provider = ProxyProvider(context, File(directory, "proxy-target.bin")); val resolver = provider.resolver(context)
+        try {
+            FileCrypt.decrypt(resolver, Uri.fromFile(sealed), provider.create(), listOf(identity), { false }) {}
+            assertArrayEquals(plain.readBytes(), provider.file.readBytes())
+            assertThrows(AgeException::class.java) { FileCrypt.decrypt(resolver, Uri.fromFile(damaged), provider.create(), listOf(identity), { false }) {} }
+            assertTrue("plaintext reached the provider before the damage was found", provider.peak > 0)
+            assertFalse(provider.file.exists())
+            // If it cannot be deleted either, the user is told, and the next start may try again.
+            provider.deletable = false
+            val e = assertThrows(FileCrypt.LeftBehind::class.java) { FileCrypt.decrypt(resolver, Uri.fromFile(damaged), provider.create(), listOf(identity), { false }) {} }
+            assertFalse(e.changedTarget); assertTrue(e.cause is AgeException)
+        } finally { provider.close() }
+    }
+
+    @Test fun aFailedAutomaticBackupLeavesNoFileInTheFolder() {
+        val now = java.time.Instant.parse("2026-12-10T10:00:00Z")
+        val provider = StreamProvider(true); val resolver = provider.resolver(context)
+        val folder = AutoBackupFiles.folder(resolver, DocumentsContract.buildTreeDocumentUri(StreamProvider.AUTHORITY, "folder"))
+        val name = AutoBackupFiles.writeToFolder(folder, byteArrayOf(1, 2, 3), now)
+        assertArrayEquals(byteArrayOf(1, 2, 3), provider.stored(name))
+        // Each retry would otherwise add an empty file that Settings lists as a recent backup.
+        provider.refuseWrites = true
+        for (second in 1L..3L) assertThrows(FileNotFoundException::class.java) { AutoBackupFiles.writeToFolder(folder, byteArrayOf(4), now.plusSeconds(second)) }
+        assertEquals(setOf(name), provider.files.keys.toSet())
+        assertEquals(4, provider.created)
+    }
+
+    @Test fun aJobCancelledBeforeItStartsRemovesTheNewEmptyFile() {
+        val provider = StreamProvider(true); val resolver = provider.resolver(context)
+        assertThrows(FileCrypt.Cancelled::class.java) {
+            FileCrypt.encrypt(resolver, Uri.fromFile(File(directory, "unused.bin")), provider.add("new.age"), Age.generateIdentity(), { true }) {}
+        }
+        assertThrows(FileNotFoundException::class.java) {
+            FileCrypt.encrypt(resolver, Uri.fromFile(File(directory, "missing.bin")), provider.add("new.age"), Age.generateIdentity(), { false }) {}
+        }
+        assertTrue(provider.files.isEmpty()); assertEquals(0, provider.writeAttempts)
     }
 
     @Test fun cancellingBeforeOpeningKeepsAnExistingTarget() {
@@ -323,7 +442,97 @@ class FileCryptInstrumentedTest {
         }
     }
 
+    /** Keeps files in memory and passes them through pipes, as an app for a cloud drive does. A file is stored once its stream ends well. */
+    private class StreamProvider(private val refuseReadWrite: Boolean) : TestDocumentProvider() {
+        val files: MutableMap<String, ByteArray> = java.util.concurrent.ConcurrentHashMap()
+        val offline = mutableSetOf<String>()
+        val failed = CountDownLatch(1)
+        @Volatile var stalled = false
+        var refuseWrites = false
+        var writeAttempts = 0
+        var created = 0
+        private val uploads = java.util.concurrent.ConcurrentHashMap<String, Thread>()
+
+        fun resolver(context: android.content.Context): ContentResolver {
+            attachInfo(context, ProviderInfo().apply { authority = AUTHORITY })
+            return ContentResolver.wrap(this)
+        }
+        fun add(name: String, content: ByteArray = byteArrayOf()): Uri { files[name] = content; return DocumentsContract.buildDocumentUri(AUTHORITY, name) }
+        /** What is stored once the upload is over. */
+        fun stored(name: String): ByteArray? { uploads[name]?.join(5000); return files[name] }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            localFile(uri, mode)?.let { return it }
+            val name = DocumentsContract.getDocumentId(uri); val content = files[name] ?: throw FileNotFoundException(name)
+            val pipe = ParcelFileDescriptor.createReliablePipe()
+            if (mode == "r") {
+                Thread { runCatching { ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use { if (name !in offline) it.write(content) } } }.start()
+                return pipe[0]
+            }
+            if (refuseReadWrite && mode.startsWith("rw")) throw UnsupportedOperationException("Mode $mode is not supported")
+            writeAttempts++
+            if (refuseWrites) throw FileNotFoundException("The drive is full.")
+            if (stalled) return pipe[1]
+            uploads[name] = Thread {
+                // Reading to the end throws if the writer reported an error.
+                try { val all = ParcelFileDescriptor.AutoCloseInputStream(pipe[0]).use { it.readBytes() }; files.computeIfPresent(name) { _, _ -> all } }
+                catch (_: java.io.IOException) { failed.countDown() }
+            }.apply { start() }
+            return pipe[1]
+        }
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
+            val name = DocumentsContract.getDocumentId(uri)
+            return android.database.MatrixCursor(projection).apply { files[name]?.let { addRow(arrayOf<Any>(name, it.size.toLong())) } }
+        }
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+            @Suppress("DEPRECATION") val uri = extras!!.getParcelable<Uri>("uri")!!
+            if (method == "android:createDocument") {
+                created++
+                return Bundle().apply { putParcelable("uri", add(extras.getString(DocumentsContract.Document.COLUMN_DISPLAY_NAME)!!)) }
+            }
+            check(method == "android:deleteDocument"); files.remove(DocumentsContract.getDocumentId(uri))
+            return Bundle()
+        }
+        companion object { const val AUTHORITY = "app.passvault.test.stream" }
+    }
+
+    /** Serves one file through [android.os.storage.StorageManager.openProxyFileDescriptor]. */
+    private class ProxyProvider(private val context: android.content.Context, val file: File) : TestDocumentProvider() {
+        var deletable = true
+        @Volatile var peak = 0L
+        private val thread = android.os.HandlerThread("proxy").apply { start() }
+        fun close() { thread.quitSafely() }
+        fun resolver(context: android.content.Context): ContentResolver {
+            attachInfo(context, ProviderInfo().apply { authority = AUTHORITY })
+            return ContentResolver.wrap(this)
+        }
+        fun create(): Uri { file.writeBytes(byteArrayOf()); peak = 0; return DocumentsContract.buildDocumentUri(AUTHORITY, "proxied") }
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            localFile(uri, mode)?.let { return it }
+            if (mode == "r") return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            if (mode != "rw") throw FileNotFoundException("Only rw")
+            val access = java.io.RandomAccessFile(file, "rw")
+            return context.getSystemService(android.os.storage.StorageManager::class.java).openProxyFileDescriptor(ParcelFileDescriptor.MODE_READ_WRITE,
+                object : android.os.ProxyFileDescriptorCallback() {
+                    override fun onGetSize() = access.length()
+                    override fun onRead(offset: Long, size: Int, data: ByteArray): Int { access.seek(offset); return access.read(data, 0, size).coerceAtLeast(0) }
+                    override fun onWrite(offset: Long, size: Int, data: ByteArray): Int { access.seek(offset); access.write(data, 0, size); peak = access.length(); return size }
+                    override fun onFsync() {}
+                    override fun onRelease() { access.close() }
+                }, android.os.Handler(thread.looper))
+        }
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+            if (!deletable) throw UnsupportedOperationException("Deletion is not supported")
+            check(method == "android:deleteDocument" && file.delete())
+            return Bundle()
+        }
+        companion object { const val AUTHORITY = "app.passvault.test.proxy" }
+    }
+
     private abstract class TestDocumentProvider : ContentProvider() {
+        /** A wrapped resolver sends file URIs to its provider too. */
+        protected fun localFile(uri: Uri, mode: String): ParcelFileDescriptor? =
+            if (uri.scheme == "file") ParcelFileDescriptor.open(File(uri.path!!), ParcelFileDescriptor.parseMode(mode)) else null
         override fun onCreate() = true
         override fun getType(uri: Uri) = "application/octet-stream"
         override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null

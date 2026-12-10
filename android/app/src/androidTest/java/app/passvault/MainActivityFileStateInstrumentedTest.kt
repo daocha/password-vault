@@ -60,6 +60,27 @@ class MainActivityFileStateInstrumentedTest {
         } finally { FileJobs.shared.finish(ticket); scenario?.close(); app.unregisterActivityLifecycleCallbacks(windows) }
     }
 
+    @Test fun theLeftBehindWarningDoesNotDependOnTheJournal() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val journal = java.io.File(context.noBackupFilesDir, "passvault/file-recovery")
+        FileRecovery(context).pending().forEach { FileRecovery(context).finish(it.id) }
+        val source = FileVault(false, Long.MAX_VALUE); val output = java.io.File(context.cacheDir, "left-behind-test.txt").apply { writeText("synthetic plaintext") }
+        val uri = android.net.Uri.fromFile(output)
+        val id = FileRecovery(context).begin(uri, source, true); val original = journal.readBytes()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                journal.writeBytes(original.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() })
+                MainActivity::class.java.getDeclaredMethod("queueLeftBehind", FileVault::class.java, android.net.Uri::class.java, Boolean::class.javaPrimitiveType, String::class.java, Boolean::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(activity, source, uri, true, id, true)
+            }
+            assertTrue(FileNotices.shared.pending.value.any { it.source == source && it.recoveryId == id })
+        } finally {
+            journal.writeBytes(original); FileRecovery(context).finish(id); scenario.close(); output.delete()
+            FileNotices.shared.pending.value.filter { it.source == source }.forEach(FileNotices.shared::acknowledge)
+        }
+    }
+
     private fun set(activity: MainActivity, name: String, type: Class<*>, value: Any) {
         MainActivity::class.java.getDeclaredMethod("set$name", type).apply { isAccessible = true }.invoke(activity, value)
     }
