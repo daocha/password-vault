@@ -213,6 +213,7 @@
     "files_left_behind": "Le fichier n'a pas pu être terminé et le fichier chiffré incomplet « {0} » n'a pas pu être supprimé. Supprimez-le vous-même.",
     "files_left_behind_plain": "L’écriture du fichier a échoué et « {0} » n’a pas pu être supprimé. Il peut contenir des données déchiffrées. Supprimez-le manuellement dès maintenant.",
     "files_unknown_name": "le fichier choisi pour l'enregistrement",
+    "files_unwritten": "PassVault s'est verrouillé avant l'enregistrement du fichier. Si vous trouvez un fichier vide laissé par cet enregistrement, vous pouvez le supprimer et réessayer.",
     "files_same_file": "Le fichier ne peut pas être enregistré sur lui-même. Choisissez un autre nom ou dossier.",
     "files_busy": "Un autre fichier est toujours en cours de traitement. Veuillez réessayer dans quelques instants.",
     "files_encrypted_backup_warning": "Votre clé n'est pas encore dans une sauvegarde. Si ce téléphone est perdu avant que vous ne l'ayez sauvegardée, le fichier chiffré ne pourra être ouvert nulle part. Sauvegardez d'abord, ou conservez l'original.",

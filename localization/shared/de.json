@@ -213,6 +213,7 @@
     "files_left_behind": "Die Datei konnte nicht fertiggestellt werden, und die unvollständige verschlüsselte Datei „{0}“ konnte nicht entfernt werden. Löschen Sie sie selbst.",
     "files_left_behind_plain": "Die Datei konnte nicht fertig geschrieben und „{0}“ nicht gelöscht werden. Sie kann entschlüsselte Daten enthalten. Löschen Sie sie jetzt manuell.",
     "files_unknown_name": "die Datei, in die Sie speichern wollten",
+    "files_unwritten": "PassVault wurde gesperrt, bevor die Datei gespeichert war. Falls Sie eine leere Datei von diesem Speichervorgang finden, können Sie sie entfernen und es erneut versuchen.",
     "files_same_file": "Die Datei kann nicht über sich selbst gespeichert werden. Wählen Sie einen anderen Namen oder Ordner.",
     "files_busy": "Eine andere Datei wird noch verarbeitet. Versuchen Sie es in einem Moment erneut.",
     "files_encrypted_backup_warning": "Ihr Schlüssel befindet sich noch in keiner Sicherung. Wenn dieses Telefon verloren geht, bevor Sie eine Sicherung erstellt haben, lässt sich die verschlüsselte Datei nirgends mehr öffnen. Erstellen Sie zuerst eine Sicherung oder behalten Sie das Original.",

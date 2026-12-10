@@ -1103,6 +1103,9 @@
   "files_unknown_name": {
     "androidFile": "strings_files.xml"
   },
+  "files_unwritten": {
+    "androidFile": "strings_files.xml"
+  },
   "files_same_file": {
     "androidFile": "strings_files.xml"
   },

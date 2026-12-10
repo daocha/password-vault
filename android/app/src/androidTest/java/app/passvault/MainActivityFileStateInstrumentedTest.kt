@@ -71,12 +71,34 @@ class MainActivityFileStateInstrumentedTest {
         try {
             scenario.onActivity { activity ->
                 journal.writeBytes(original.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() })
-                MainActivity::class.java.getDeclaredMethod("queueLeftBehind", FileVault::class.java, android.net.Uri::class.java, Boolean::class.javaPrimitiveType, String::class.java, Boolean::class.javaPrimitiveType)
-                    .apply { isAccessible = true }.invoke(activity, source, uri, true, id, true)
+                MainActivity::class.java.getDeclaredMethod("queueLeftBehind", FileVault::class.java, Boolean::class.javaPrimitiveType, String::class.java, Boolean::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(activity, source, true, id, true)
             }
             assertTrue(FileNotices.shared.pending.value.any { it.source == source && it.recoveryId == id })
+            assertTrue("kept on disk, whatever happens to this process", java.io.File(context.noBackupFilesDir, "passvault-kept-outputs/$id").exists())
         } finally {
             journal.writeBytes(original); FileRecovery(context).finish(id); scenario.close(); output.delete()
+            FileNotices.shared.pending.value.filter { it.source == source }.forEach(FileNotices.shared::acknowledge)
+        }
+    }
+
+    @Test fun lockingWhileTheSavePickerIsOpenIsExplainedAndDeletesNothing() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val chosen = java.io.File(context.cacheDir, "chosen-backup.pvault").apply { writeBytes(byteArrayOf()) }
+        val source = FileVault(true, Long.MAX_VALUE)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                fun export(uri: android.net.Uri?) = MainActivity::class.java.getDeclaredMethod("writeExport", android.net.Uri::class.java).apply { isAccessible = true }.invoke(activity, uri)
+                MainActivity::class.java.getDeclaredField("pickerVault").apply { isAccessible = true }.set(activity, source)
+                // The lock dropped the prepared export. Leaving the picker without a file needs no word.
+                export(null); assertTrue(FileNotices.shared.pending.value.none { it.source == source })
+                export(android.net.Uri.fromFile(chosen))
+                assertEquals(activity.getString(R.string.files_unwritten), FileNotices.shared.pending.value.single { it.source == source }.text)
+            }
+            assertTrue(chosen.exists())
+        } finally {
+            scenario.close(); chosen.delete()
             FileNotices.shared.pending.value.filter { it.source == source }.forEach(FileNotices.shared::acknowledge)
         }
     }

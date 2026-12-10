@@ -198,12 +198,12 @@ class MainActivity : FragmentActivity() {
         systemPickerOpen = false
         if (uri == null) return@registerForActivityResult
         // A copy: turning the screen off mid-write zeroes the pending transfer's own bytes.
-        val transfer = sending ?: run { discardUnwritten(uri); return@registerForActivityResult }
+        val transfer = sending ?: run { noteUnwritten(); return@registerForActivityResult }
         val bytes = transfer.bytes.copyOf(); val epoch = generation
         lifecycleScope.launch {
             // A transfer file is not a backup: its code is shown once and not kept, so it does not count toward the backup reminder.
             try { writeWholeFile(uri, bytes, transfer.source, plaintext = false); if (epoch == generation && unlocked) message = getString(R.string.transfer_saved) }
-            catch (e: kotlinx.coroutines.CancellationException) { discardUnwritten(uri); throw e }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: FileCrypt.LeftBehind) { /* Queued by the worker, even if the activity has gone. */ }
             catch (e: Exception) { if (epoch == generation && unlocked) { messageError = true; message = exportError(e) } }
             finally { bytes.fill(0) }
@@ -454,7 +454,7 @@ class MainActivity : FragmentActivity() {
         val source = fileSource; fileSource = null
         val identity = FileKeys.forEncryption(records)?.ageIdentity
         if (uri == null) return@registerForActivityResult
-        if (source == null || identity == null || !unlocked) { discardUnwritten(uri); return@registerForActivityResult }
+        if (source == null || identity == null || !unlocked) { noteUnwritten(); return@registerForActivityResult }
         if (FileCrypt.sameDocument(source.uri, uri)) { messageError = true; message = getString(R.string.files_same_file); return@registerForActivityResult }
         // The provider may have renamed the file (a name already taken); ask for its name on the worker, not the main thread.
         var savedAs: String? = null
@@ -509,7 +509,7 @@ class MainActivity : FragmentActivity() {
         val source = fileSource; fileSource = null
         val keys = fileKeys.mapNotNull { it.ageIdentity }
         if (uri == null) return@registerForActivityResult
-        if (source == null || !unlocked) { discardUnwritten(uri); return@registerForActivityResult }
+        if (source == null || !unlocked) { noteUnwritten(); return@registerForActivityResult }
         if (FileCrypt.sameDocument(source.uri, uri)) { messageError = true; message = getString(R.string.files_same_file); return@registerForActivityResult }
         runFileJob(true, source.size, uri, { cancelled, readCancellation, progress, opened ->
             FileCrypt.decrypt(contentResolver, source.uri, uri, keys, cancelled, opened, readCancellation, progress)
@@ -523,7 +523,7 @@ class MainActivity : FragmentActivity() {
      * once it is accepted on the main thread, where locking also runs, so nothing can lock between the last check and [done].
      */
     private fun runFileJob(decrypting: Boolean, total: Long?, output: android.net.Uri, job: (cancelled: () -> Boolean, readCancellation: FileCrypt.ReadCancellation, progress: (Long) -> Unit, opened: () -> Unit) -> Unit, done: () -> Unit) {
-        val ticket = fileJobs.start() ?: run { discardUnwritten(output); messageError = true; message = getString(R.string.files_busy); return }
+        val ticket = fileJobs.start() ?: run { messageError = true; message = getString(R.string.files_busy); return }
         val readCancellation = FileCrypt.ReadCancellation()
         fileReadCancellation = readCancellation
         val epoch = generation; val sourceVault = fileVault(); fileJob = ticket; fileProgress = FileProgress(decrypting, 0, total)
@@ -537,14 +537,14 @@ class MainActivity : FragmentActivity() {
             try {
                 FileCrypt.guarded(Dispatchers.IO, cancelled, {
                     FileCrypt.discard(contentResolver, output).also {
-                        if (it) fileRecovery.finish(recoveryId) else queueLeftBehind(sourceVault, output, decrypting, recoveryId)
+                        if (it) fileRecovery.finish(recoveryId) else queueLeftBehind(sourceVault, decrypting, recoveryId)
                     }
                 }, {
                     try { job(cancelled, readCancellation, { n -> if (n - shown >= 256 * 1024) { shown = n; runOnUiThread { if (fileJob === ticket && !ticket.cancelled && here()) fileProgress = FileProgress(decrypting, n, total) } } }, {
                         recoveryId = fileRecovery.begin(output, sourceVault, decrypting, readCancellation)
                     }) }
                     catch (e: FileCrypt.LeftBehind) {
-                        queueLeftBehind(sourceVault, output, decrypting, recoveryId, e.changedTarget)
+                        queueLeftBehind(sourceVault, decrypting, recoveryId, e.changedTarget)
                         throw e
                     }
                     catch (e: Exception) { fileRecovery.finish(recoveryId); throw e }
@@ -566,23 +566,23 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+    /** The vault that was open when a system picker was. Locking forgets which one it was. */
+    private var pickerVault: FileVault? = null
     /**
-     * The save picker has already created [uri] (empty) when it returns. When no job will write it (the vault locked while the picker was
-     * open, or another job is still running), remove it, so no empty file is left looking like a backup or an encrypted file. An existing
-     * file the user picked still has its content, and is kept.
+     * The vault locked while the save picker was open, so nothing is written to the file it returned. The picker usually made that file,
+     * empty, and it could be taken for a backup: say so in that vault once it is open. The file is not deleted, as it may be the user's own.
      */
-    private fun discardUnwritten(uri: android.net.Uri) {
-        lifecycleScope.launch(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { fileJobs.withOutput { FileCrypt.discardUnwritten(contentResolver, uri) } }
-    }
+    private fun noteUnwritten() { pickerVault?.let { fileNotices.add(it, getString(R.string.files_unwritten)) } }
     /**
      * Called on the worker before coroutine cancellation can discard a cleanup failure on its way back to the activity. [changed]: the
-     * file may hold another app's data, so the next start must not remove it. The warning comes first and does not depend on the journal.
+     * file may hold another app's data, so the next start must not remove it. That is recorded first, and nothing here asks the provider,
+     * which could stall until the process ends. The warning is queued even if the journal cannot be written.
      */
-    private fun queueLeftBehind(source: FileVault, uri: android.net.Uri, plaintext: Boolean, recoveryId: String? = null, changed: Boolean = false) {
-        val name = FileCrypt.describe(contentResolver, uri).name ?: getString(R.string.files_unknown_name)
-        fileNotices.add(source, getString(if (plaintext) R.string.files_left_behind_plain else R.string.files_left_behind, name), recoveryId)
+    private fun queueLeftBehind(source: FileVault, plaintext: Boolean, recoveryId: String?, changed: Boolean = false) {
         // Refused while the phone is locked: recoverFiles records it on resume.
         if (changed) try { fileRecovery.stopAutomaticCleanup(recoveryId) } catch (e: Exception) { runOnUiThread { recoveryRetry.failed(e) } }
+        val name = fileRecovery.nameOf(recoveryId) ?: getString(R.string.files_unknown_name)
+        fileNotices.add(source, getString(if (plaintext) R.string.files_left_behind_plain else R.string.files_left_behind, name), recoveryId)
     }
     private suspend fun writeWholeFile(uri: android.net.Uri, bytes: ByteArray, source: FileVault, plaintext: Boolean) = fileJobs.withOutput {
         withContext(Dispatchers.IO) {
@@ -591,7 +591,7 @@ class MainActivity : FragmentActivity() {
                 FileCrypt.writeWhole(contentResolver, uri, bytes) { recoveryId = fileRecovery.begin(uri, source, plaintext) }
                 completeFileOutput(recoveryId, uri, source, plaintext)
             } catch (e: FileCrypt.LeftBehind) {
-                queueLeftBehind(source, uri, plaintext, recoveryId, e.changedTarget)
+                queueLeftBehind(source, plaintext, recoveryId, e.changedTarget)
                 throw e
             }
             catch (e: Exception) { fileRecovery.finish(recoveryId); throw e }
@@ -601,7 +601,7 @@ class MainActivity : FragmentActivity() {
     private fun completeFileOutput(id: String?, uri: android.net.Uri, source: FileVault, plaintext: Boolean) {
         try { fileRecovery.finish(id) }
         catch (e: Exception) {
-            if (!FileCrypt.discard(contentResolver, uri)) { queueLeftBehind(source, uri, plaintext, id); throw FileCrypt.LeftBehind(e) }
+            if (!FileCrypt.discard(contentResolver, uri)) { queueLeftBehind(source, plaintext, id); throw FileCrypt.LeftBehind(e) }
             runCatching { fileRecovery.finish(id) }
             throw e
         }
@@ -1778,7 +1778,7 @@ class MainActivity : FragmentActivity() {
     }
     /** Opens one of the app's own system pickers under the picker auto-lock grace period; false (with a message) when none is available. */
     private fun launchPicker(launch: () -> Unit): Boolean {
-        systemPickerOpen = true
+        systemPickerOpen = true; pickerVault = fileVault()
         return try { launch(); true } catch (e: android.content.ActivityNotFoundException) { systemPickerOpen = false; messageError = true; message = getString(R.string.main_cannot_open_file); false }
     }
     /** e.g. passvault_2026-09-29_10_31.pvault, in local time. */
@@ -1989,8 +1989,8 @@ class MainActivity : FragmentActivity() {
     }
     private fun writeExport(uri: android.net.Uri?) {
         systemPickerOpen = false
-        // Locked while the picker was open: the export is gone, so remove the empty file the picker created.
-        val snapshot = pendingExport ?: run { uri?.let(::discardUnwritten); return }; pendingExport = null
+        // Locked while the picker was open: the export is gone, and the picker may have made an empty file.
+        val snapshot = pendingExport ?: run { if (uri != null) noteUnwritten(); return }; pendingExport = null
         val epoch = generation
         lifecycleScope.launch {
             try {
@@ -2002,7 +2002,7 @@ class MainActivity : FragmentActivity() {
                     messageError = uri != null && snapshot.weakPassword
                     message = if (uri == null) getString(R.string.main_export_cancelled) else if (snapshot.csv) getString(R.string.main_export_csv_done) else if (snapshot.weakPassword) getString(R.string.main_export_encrypted_done_weak) else getString(R.string.main_export_encrypted_done)
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) { uri?.let(::discardUnwritten); throw e }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: FileCrypt.LeftBehind) { /* Queued by the worker. */ }
             catch (e: Exception) { if (epoch == generation && unlocked) { messageError = true; message = exportError(e) } }
             finally { snapshot.clear() }

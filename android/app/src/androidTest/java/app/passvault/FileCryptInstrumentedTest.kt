@@ -59,20 +59,6 @@ class FileCryptInstrumentedTest {
         assertTrue(source.exists()); assertEquals(0, provider.deletions)
     }
 
-    @Test fun anUnwrittenSaveTargetIsKeptWhenItHasContent() {
-        // The user picked an existing file to replace, then the job never started: the file must survive.
-        val existing = File(directory, "backup.pvault").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-        val provider = WriteRefusingProvider(existing, existing, false)
-        val authority = "app.passvault.test.unwritten"
-        provider.attachInfo(context, ProviderInfo().apply { this.authority = authority })
-        val resolver = ContentResolver.wrap(provider); val uri = DocumentsContract.buildDocumentUri(authority, "existing")
-        FileCrypt.discardUnwritten(resolver, uri)
-        assertArrayEquals(byteArrayOf(1, 2, 3), existing.readBytes())
-        existing.writeBytes(byteArrayOf())
-        FileCrypt.discardUnwritten(resolver, uri)
-        assertFalse(existing.exists())
-    }
-
     @Test fun aFileWrittenAfterTheDestinationWasCheckedIsPreserved() {
         val target = File(directory, "growing.pvault").apply { createNewFile() }
         val original = byteArrayOf(4, 3, 2, 1)
@@ -171,12 +157,13 @@ class FileCryptInstrumentedTest {
             assertTrue(FileCrypt.delete(resolver, uri))
             assertEquals(1, provider.deletions)
             assertFalse(target.exists())
-            // A new, empty document created by the save picker is removed when neither way of opening it works.
+            // An unused empty document is left there: deleting it after a separate check could race another writer.
             target.writeBytes(byteArrayOf())
             assertThrows(FileNotFoundException::class.java) { process() }
             assertEquals(2, provider.writeAttempts)
-            assertEquals(2, provider.deletions)
-            assertFalse(target.exists())
+            assertEquals(1, provider.deletions)
+            assertTrue(target.exists())
+            assertEquals(0L, target.length())
         }
     }
 
@@ -210,6 +197,26 @@ class FileCryptInstrumentedTest {
             assertArrayEquals(byteArrayOf(1, 2, 3), provider.files["existing.pvault"])
             assertArrayEquals(byteArrayOf(1, 2, 3), provider.files["offline.pvault"])
         }
+    }
+
+    @Test fun aFileThatOnlySeemsEmptyIsNeverDeleted() {
+        // The provider is offline: an existing file streams nothing, and it reports no size either. It looks just like a new file.
+        val provider = StreamProvider(true, reportsSize = false); val resolver = provider.resolver(context)
+        val existing = provider.add("existing.bin", byteArrayOf(1, 2, 3)); provider.offline += "existing.bin"
+        assertThrows(FileCrypt.Cancelled::class.java) {
+            FileCrypt.encrypt(resolver, Uri.fromFile(File(directory, "unused.bin")), existing, Age.generateIdentity(), { true }) {}
+        }
+        provider.refuseWrites = true
+        assertThrows(FileNotFoundException::class.java) { FileCrypt.writeWhole(resolver, existing, byteArrayOf(9)) }
+        assertArrayEquals(byteArrayOf(1, 2, 3), provider.files["existing.bin"])
+        // A new file there can still be written, and an automatic backup removes the one it made itself when that fails.
+        provider.refuseWrites = false
+        FileCrypt.writeWhole(resolver, provider.add("new.pvault"), byteArrayOf(4, 5))
+        assertArrayEquals(byteArrayOf(4, 5), provider.stored("new.pvault"))
+        provider.refuseWrites = true
+        val folder = AutoBackupFiles.folder(resolver, DocumentsContract.buildTreeDocumentUri(StreamProvider.AUTHORITY, "folder"))
+        assertThrows(FileNotFoundException::class.java) { AutoBackupFiles.writeToFolder(folder, byteArrayOf(4), java.time.Instant.parse("2026-12-11T10:00:00Z")) }
+        assertEquals(1, provider.created); assertEquals(setOf("existing.bin", "new.pvault"), provider.files.keys.toSet())
     }
 
     @Test fun aFailedOrCancelledStreamLeavesNothing() {
@@ -270,7 +277,7 @@ class FileCryptInstrumentedTest {
         assertEquals(4, provider.created)
     }
 
-    @Test fun aJobCancelledBeforeItStartsRemovesTheNewEmptyFile() {
+    @Test fun aJobThatNeverWritesLeavesTheChosenFileAlone() {
         val provider = StreamProvider(true); val resolver = provider.resolver(context)
         assertThrows(FileCrypt.Cancelled::class.java) {
             FileCrypt.encrypt(resolver, Uri.fromFile(File(directory, "unused.bin")), provider.add("new.age"), Age.generateIdentity(), { true }) {}
@@ -278,7 +285,7 @@ class FileCryptInstrumentedTest {
         assertThrows(FileNotFoundException::class.java) {
             FileCrypt.encrypt(resolver, Uri.fromFile(File(directory, "missing.bin")), provider.add("new.age"), Age.generateIdentity(), { false }) {}
         }
-        assertTrue(provider.files.isEmpty()); assertEquals(0, provider.writeAttempts)
+        assertEquals(0, provider.deletions); assertEquals(0, provider.writeAttempts)
     }
 
     @Test fun cancellingBeforeOpeningKeepsAnExistingTarget() {
@@ -443,7 +450,7 @@ class FileCryptInstrumentedTest {
     }
 
     /** Keeps files in memory and passes them through pipes, as an app for a cloud drive does. A file is stored once its stream ends well. */
-    private class StreamProvider(private val refuseReadWrite: Boolean) : TestDocumentProvider() {
+    private class StreamProvider(private val refuseReadWrite: Boolean, private val reportsSize: Boolean = true) : TestDocumentProvider() {
         val files: MutableMap<String, ByteArray> = java.util.concurrent.ConcurrentHashMap()
         val offline = mutableSetOf<String>()
         val failed = CountDownLatch(1)
@@ -451,6 +458,9 @@ class FileCryptInstrumentedTest {
         var refuseWrites = false
         var writeAttempts = 0
         var created = 0
+        var deletions = 0
+        /** Keeps the reading ends open: a collected one closes its pipe, and the blocked write would fail instead. */
+        private val unread = mutableListOf<ParcelFileDescriptor>()
         private val uploads = java.util.concurrent.ConcurrentHashMap<String, Thread>()
 
         fun resolver(context: android.content.Context): ContentResolver {
@@ -472,7 +482,7 @@ class FileCryptInstrumentedTest {
             if (refuseReadWrite && mode.startsWith("rw")) throw UnsupportedOperationException("Mode $mode is not supported")
             writeAttempts++
             if (refuseWrites) throw FileNotFoundException("The drive is full.")
-            if (stalled) return pipe[1]
+            if (stalled) { unread += pipe[0]; return pipe[1] }
             uploads[name] = Thread {
                 // Reading to the end throws if the writer reported an error.
                 try { val all = ParcelFileDescriptor.AutoCloseInputStream(pipe[0]).use { it.readBytes() }; files.computeIfPresent(name) { _, _ -> all } }
@@ -482,7 +492,7 @@ class FileCryptInstrumentedTest {
         }
         override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
             val name = DocumentsContract.getDocumentId(uri)
-            return android.database.MatrixCursor(projection).apply { files[name]?.let { addRow(arrayOf<Any>(name, it.size.toLong())) } }
+            return android.database.MatrixCursor(projection).apply { files[name]?.let { addRow(arrayOf<Any?>(name, if (reportsSize) it.size.toLong() else null)) } }
         }
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
             @Suppress("DEPRECATION") val uri = extras!!.getParcelable<Uri>("uri")!!
@@ -490,7 +500,7 @@ class FileCryptInstrumentedTest {
                 created++
                 return Bundle().apply { putParcelable("uri", add(extras.getString(DocumentsContract.Document.COLUMN_DISPLAY_NAME)!!)) }
             }
-            check(method == "android:deleteDocument"); files.remove(DocumentsContract.getDocumentId(uri))
+            check(method == "android:deleteDocument"); deletions++; files.remove(DocumentsContract.getDocumentId(uri))
             return Bundle()
         }
         companion object { const val AUTHORITY = "app.passvault.test.stream" }

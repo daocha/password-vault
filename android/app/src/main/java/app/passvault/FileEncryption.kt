@@ -226,19 +226,20 @@ object FileCrypt {
 
     /**
      * Writes [bytes] as the whole of [uri] (a backup or transfer), under the same checks and clean-up as file encryption: a failure
-     * leaves neither a partial file nor an empty one that looks like a backup.
+     * leaves no partial file. [created]: the app made [uri] itself just now, so after a failure it is removed even if nothing was written,
+     * rather than left looking like a backup.
      */
-    fun writeWhole(resolver: ContentResolver, uri: Uri, bytes: ByteArray, onOpened: () -> Unit = {}) =
-        toDestination(resolver, uri) { it.write(null, { false }, onOpened, null) { output -> output.write(bytes) } }
+    fun writeWhole(resolver: ContentResolver, uri: Uri, bytes: ByteArray, created: Boolean = false, onOpened: () -> Unit = {}) =
+        toDestination(resolver, uri, created) { it.write(null, { false }, onOpened, null) { output -> output.write(bytes) } }
 
     /** Runs [job] and, when it fails at any point, cleans up [uri]. Throws [LeftBehind] when written content could not be removed. */
-    private fun toDestination(resolver: ContentResolver, uri: Uri, job: (Destination) -> Unit) {
-        val destination = Destination(resolver, uri)
+    private fun toDestination(resolver: ContentResolver, uri: Uri, created: Boolean = false, job: (Destination) -> Unit) {
+        val destination = Destination(resolver, uri, created)
         try { job(destination) } catch (e: Exception) { throw destination.cleanUp(e) }
     }
 
     /** A save target, and what is there to clean up if the job fails. */
-    private class Destination(private val resolver: ContentResolver, private val uri: Uri) {
+    private class Destination(private val resolver: ContentResolver, private val uri: Uri, private val created: Boolean) {
         private var output: TargetOutput? = null
         private var isSource = false
 
@@ -275,7 +276,10 @@ object FileCrypt {
             target.close()
         }
 
-        /** "rw" does not truncate. Providers may refuse it, since it implies a file on disk: those that stream get "w", once known empty. */
+        /**
+         * "rw" does not truncate. Providers may refuse it, since it implies a file on disk: those that stream get "w", once known empty.
+         * Opening "w" can replace what another app wrote since that check: Android has no call that checks and opens in one step.
+         */
         private fun open(knownEmpty: Boolean, cancellation: ReadCancellation?): ParcelFileDescriptor {
             try { resolver.openFileDescriptor(uri, "rw", cancellation?.signal)?.let { return it } }
             catch (e: OperationCanceledException) { throw e }
@@ -292,16 +296,25 @@ object FileCrypt {
             }
         }
 
-        /** Cleans up after [e] and returns what to throw: [e], or [LeftBehind] when content remains. */
+        /**
+         * Cleans up after [e] and returns what to throw: [e], or [LeftBehind] when content remains. A file the user chose stays if nothing
+         * was written to it, or if it could be emptied: it may have been theirs. Otherwise it is deleted by its URI, which cannot prove
+         * that it still holds only this job's output: a change is noticed in a regular file, never in a stream.
+         */
         fun cleanUp(e: Exception): Exception {
             val output = output
             return when {
                 isSource -> e
-                output == null || !output.dirty -> { discardUnwritten(resolver, uri); e }
+                output == null || !output.dirty -> { if (created) removeUnused(); e }
                 output.changed -> LeftBehind(e, changedTarget = true)
                 discard(resolver, uri) -> e
                 else -> LeftBehind(e)
             }
+        }
+
+        /** Deletes a file the app made and did not write to, unless it has content after all. */
+        private fun removeUnused() {
+            if (isEmpty(resolver, uri) != false) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
         }
     }
 
@@ -346,27 +359,24 @@ object FileCrypt {
         }
     }
 
-    /** Whether [uri] has no content, or null when that cannot be told. [opened] gets its status once it is open for reading. */
+    /**
+     * Whether [uri] has no content, or null when it cannot be read. [opened] gets its status once it is open for reading. A document that
+     * streams nothing and reports no size counts as empty, since new ones in some storage apps look like that; so does an existing one whose
+     * content its provider cannot fetch, without saying so.
+     */
     private fun isEmpty(resolver: ContentResolver, uri: Uri, cancellation: ReadCancellation? = null, opened: (StructStat) -> Unit = {}): Boolean? = try {
         resolver.openAssetFileDescriptor(uri, "r", cancellation?.signal)?.use { asset ->
-            opened(Os.fstat(asset.fileDescriptor))
-            asset.createInputStream().use { input ->
+            val stat = Os.fstat(asset.fileDescriptor)
+            opened(stat)
+            if (OsConstants.S_ISREG(stat.st_mode) && stat.st_size > 0L) false
+            else asset.createInputStream().use { input ->
                 val read = { input.read() == -1 }
-                // A provider that cannot fetch the content may stream nothing. Believe that only if it does not report a size either.
                 (if (cancellation == null) read() else cancellation.closing(input, read)) && (describe(resolver, uri, cancellation).size ?: 0L) <= 0L
             }
         }
     } catch (e: Exception) { if (e is SameFile || e is Cancelled || e is OperationCanceledException) throw e else null }
 
-    /**
-     * Deletes [uri], a save picker's result nothing was written to, but only while it is empty: the picker usually creates a new, empty
-     * document, which would otherwise look like a finished file. The user may also have picked an existing file, which must be kept.
-     */
-    fun discardUnwritten(resolver: ContentResolver, uri: Uri) {
-        if (isEmpty(resolver, uri) == true) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-    }
-
-    /** Empties and deletes [uri]; true when no content is left (it was emptied, deleted, or both). */
+    /** Empties and deletes [uri], whatever it holds by now; true when no content is left (it was emptied, deleted, or both). */
     fun discard(resolver: ContentResolver, uri: Uri): Boolean {
         val deleted = runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
         if (deleted) return true

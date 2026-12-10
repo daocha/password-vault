@@ -16,10 +16,19 @@ internal class FileRecovery(private val context: Context) {
     data class Pending(val id: String, val source: FileVault, val uri: Uri, val name: String, val plaintext: Boolean, val grant: Int, val automatic: Boolean = true)
     private val resolver = context.contentResolver
     private val storage = ProtectedStorage(context)
-    private companion object {
-        /** Outputs [stopAutomaticCleanup] was called for in this process, in case the journal could not record it then. */
+    /**
+     * Empty files named after outputs [stopAutomaticCleanup] was called for. Unlike the journal they need no key, which Keystore refuses
+     * while the phone is locked, and they outlive the process. The name is the output's random id and says nothing about it.
+     */
+    private val marks = java.io.File(context.noBackupFilesDir, "passvault-kept-outputs")
+    internal companion object {
+        /** The same ids for this process, in case no mark could be made either. */
         val kept: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
     }
+
+    /** The names of outputs begun here. A warning must not wait for a provider, or for the journal's key, to name one. */
+    private val names = java.util.concurrent.ConcurrentHashMap<String, String>()
+    fun nameOf(id: String?): String? = id?.let(names::get)?.ifEmpty { null }
 
     fun pending(): List<Pending> {
         val bytes = storage.readFileRecovery() ?: return emptyList()
@@ -49,31 +58,40 @@ internal class FileRecovery(private val context: Context) {
         val acquired = runCatching { resolver.takePersistableUriPermission(uri, wanted); wanted and previous.inv() }.getOrDefault(0)
         val entry = Pending(UUID.randomUUID().toString(), source, uri, FileCrypt.describe(resolver, uri, cancellation).name.orEmpty(), plaintext, acquired)
         try { save(entries + entry) } catch (e: Exception) { release(entry); throw e }
+        names[entry.id] = entry.name
         return entry.id
     }
     fun finish(id: String?) {
         if (id == null) return
         val entries = pending(); val entry = entries.firstOrNull { it.id == id } ?: return
         save(entries.filterNot { it.id == id })
-        kept -= id
+        unmark(id); names -= id
         release(entry)
     }
     /** A concurrently modified destination may contain someone else's data. Keep its warning without deleting the document. */
     fun stopAutomaticCleanup(id: String?) {
         if (id == null) return
         kept += id
+        runCatching { marks.mkdirs(); java.io.File(marks, id).createNewFile() }
         save(pending())
     }
-    private fun marked(entry: Pending) = if (entry.automatic && entry.id in kept) entry.copy(automatic = false) else entry
+    private fun marked(entry: Pending) =
+        if (entry.automatic && (entry.id in kept || java.io.File(marks, entry.id).exists())) entry.copy(automatic = false) else entry
+    private fun unmark(id: String) { kept -= id; java.io.File(marks, id).delete() }
 
     private fun release(entry: Pending) {
         if (entry.grant != 0) runCatching { resolver.releasePersistableUriPermission(entry.uri, entry.grant) }
     }
-    /** Only called under FileJobs ownership on startup, before another output can be opened. Failed cleanup stays durable until OK. */
+    /**
+     * Only called under FileJobs ownership on startup, before another output can be opened. Failed cleanup stays durable until OK. Deletes
+     * by URI: a change another app made that was not noticed while writing, or came after the app ended, is lost with the file.
+     */
     fun recover(discard: (Uri) -> Boolean = { FileCrypt.discard(resolver, it) }): List<Pending> {
         val stored = pending(); val entries = stored.map(::marked)
         // A mark the journal could not record earlier (no space, or the phone was locked) must outlive this process.
         if (entries != stored) save(entries)
+        // The journal holds every mark now. One without an entry belongs to an output that was acknowledged.
+        marks.list()?.forEach(::unmark)
         for (entry in entries) if (entry.automatic && discard(entry.uri)) finish(entry.id)
         return pending()
     }

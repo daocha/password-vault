@@ -213,6 +213,7 @@
     "files_left_behind": "The file could not be finished, and the incomplete encrypted file \"{0}\" could not be removed. Delete it yourself.",
     "files_left_behind_plain": "The file could not be finished, and \"{0}\" could not be removed. It may contain decrypted data: delete it yourself now.",
     "files_unknown_name": "the file you chose to save to",
+    "files_unwritten": "PassVault locked before the file was saved. If you find an empty placeholder from this save, you can remove it and try again.",
     "files_same_file": "The file cannot be saved over itself. Choose another name or folder.",
     "files_busy": "Another file is still being processed. Try again in a moment.",
     "files_encrypted_backup_warning": "Your key is not in a backup yet. If this phone is lost before you back it up, the encrypted file cannot be opened anywhere. Back up first, or keep the original.",

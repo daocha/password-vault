@@ -213,6 +213,7 @@
     "files_left_behind": "No se pudo terminar el archivo y no se pudo eliminar el archivo cifrado incompleto \"{0}\". Elimínalo tú mismo.",
     "files_left_behind_plain": "No se pudo completar el archivo ni eliminar «{0}». Puede contener datos descifrados. Elimínalo ahora manualmente.",
     "files_unknown_name": "el archivo en el que elegiste guardar",
+    "files_unwritten": "PassVault se bloqueó antes de guardar el archivo. Si encuentras un archivo vacío que haya quedado de este intento, puedes eliminarlo e intentarlo de nuevo.",
     "files_same_file": "El archivo no se puede guardar sobre sí mismo. Elige otro nombre o carpeta.",
     "files_busy": "Todavía se está procesando otro archivo. Inténtalo de nuevo en un momento.",
     "files_encrypted_backup_warning": "Tu clave aún no está en ninguna copia de seguridad. Si pierdes este teléfono antes de hacer una copia, el archivo cifrado no se podrá abrir en ningún sitio. Haz primero una copia de seguridad o conserva el original.",
