@@ -68,7 +68,7 @@ class FileKeyImportInstrumentedTest {
             // A classic key: it opens files, but the vault still has nothing to encrypt to.
             act(R.string.files_key_added_needs_pq) { import(classic) }
             assertEquals(listOf(classic), FileKeys.of(onMain { records(activity) }).map { it.ageIdentity }); assertNull(FileKeys.forEncryption(onMain { records(activity) }))
-            act(R.string.files_key_exists) { import(classic.lowercase()) }
+            act(R.string.files_key_exists) { import("\u0085${classic.lowercase()}\u200B") }
 
             // A post-quantum key made in the app is the one for new files.
             act(R.string.files_key_created) { MainActivity::class.java.getDeclaredMethod("createFileKey").apply { isAccessible = true }.invoke(activity) }

@@ -13,6 +13,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"unicode"
 
 	"filippo.io/age"
 	"filippo.io/age/armor"
@@ -73,6 +74,7 @@ func Encrypt(src Source, dst Sink, recipient string) (err error) {
 		return err
 	}
 	in, out := &reader{src: src}, &writer{dst: dst}
+	defer in.wipeRest()
 	// Gathers the header's small writes. It only ever holds encrypted data.
 	buffered := bufio.NewWriterSize(out, chunkSize)
 	w, err := age.Encrypt(buffered, to)
@@ -91,7 +93,9 @@ func Encrypt(src Source, dst Sink, recipient string) (err error) {
 // Check reads only the header of src and reports what Decrypt would make of it. identities has one secret key on each line.
 func Check(src Source, identities string) (outcome int, err error) {
 	defer recoverTo(&err)
-	_, outcome, err = open(&reader{src: src}, identities)
+	in := &reader{src: src}
+	defer in.wipeRest()
+	_, outcome, err = open(in, identities, true)
 	return outcome, err
 }
 
@@ -100,7 +104,8 @@ func Check(src Source, identities string) (outcome int, err error) {
 func Decrypt(src Source, dst Sink, identities string) (outcome int, err error) {
 	defer recoverTo(&err)
 	in, out := &reader{src: src}, &writer{dst: dst}
-	r, outcome, err := open(in, identities)
+	defer in.wipeRest()
+	r, outcome, err := open(in, identities, false)
 	if err != nil || outcome != Opened {
 		return outcome, err
 	}
@@ -113,25 +118,34 @@ func Decrypt(src Source, dst Sink, identities string) (outcome int, err error) {
 	return Opened, nil
 }
 
-// open follows decrypt in filippo.io/age/cmd/age: it detects armor the same way, and parses the header by itself first.
-func open(in *reader, identities string) (io.Reader, int, error) {
+// open reads and authenticates the header. A check does not initialize a payload reader or read the nonce.
+func open(in *reader, identities string, checkOnly bool) (io.Reader, int, error) {
 	ids, err := age.ParseIdentities(strings.NewReader(identities))
 	if err != nil {
 		return nil, NoMatch, err
 	}
-	const maxWhitespace = 1024
-	file := bufio.NewReader(in)
-	var src io.Reader = file
-	start, _ := file.Peek(maxWhitespace + len(armor.Header))
-	if bytes.HasPrefix(bytes.TrimSpace(start), []byte(armor.Header)) {
-		src = armor.NewReader(file)
-	}
-	// Keeps what was read of the header, to give it to Decrypt again.
-	parsed := &bytes.Buffer{}
-	if _, err := age.ExtractHeader(io.TeeReader(src, parsed)); err != nil {
+	src := ageInput(in, checkOnly)
+	if src == nil {
 		return nil, NotAge, in.err
 	}
-	r, err := age.Decrypt(io.MultiReader(parsed, src), ids...)
+	// When decrypting, keep the original bytes consumed by ExtractHeader, including its read-ahead.
+	var parsed bytes.Buffer
+	headerInput := src
+	if !checkOnly {
+		headerInput = io.TeeReader(src, &parsed)
+	}
+	header, err := age.ExtractHeader(headerInput)
+	if err != nil {
+		return nil, NotAge, in.err
+	}
+	var r io.Reader
+	if checkOnly {
+		var key []byte
+		key, err = age.DecryptHeader(header, fileIdentities(ids))
+		clear(key)
+	} else {
+		r, err = age.Decrypt(io.MultiReader(&parsed, src), fileIdentities(ids))
+	}
 	if in.err != nil {
 		return nil, Damaged, in.err
 	}
@@ -145,6 +159,105 @@ func open(in *reader, identities string) (io.Reader, int, error) {
 		return nil, Damaged, nil
 	}
 	return r, Opened, nil
+}
+
+// fileIdentities checks the format rule for scrypt before any vault identity can unwrap the header.
+type fileIdentities []age.Identity
+
+func (ids fileIdentities) Unwrap(stanzas []*age.Stanza) ([]byte, error) {
+	if len(stanzas) > 1 {
+		for _, stanza := range stanzas {
+			if stanza.Type == "scrypt" {
+				return nil, errors.New("an scrypt recipient must be the only one")
+			}
+		}
+	}
+	for _, id := range ids {
+		key, err := id.Unwrap(stanzas)
+		if !errors.Is(err, age.ErrIncorrectIdentity) {
+			return key, err
+		}
+	}
+	return nil, age.ErrIncorrectIdentity
+}
+
+// ageInput leaves binary files intact and skips exterior armor whitespace in bounded space, as earlier PassVault versions did.
+func ageInput(in io.Reader, checkOnly bool) io.Reader {
+	file := bufio.NewReader(in)
+	skipped := false
+	for {
+		c, _, err := file.ReadRune()
+		if err != nil {
+			return nil
+		}
+		if unicode.IsSpace(c) {
+			skipped = true
+			continue
+		}
+		// ReadRune just succeeded, so UnreadRune leaves the stream at its first non-whitespace byte.
+		_ = file.UnreadRune()
+		if c == '-' {
+			return armor.NewReader(&armorInput{file: file, checkOnly: checkOnly})
+		}
+		if skipped {
+			return nil
+		}
+		return file
+	}
+}
+
+// armorInput passes whole armor lines through unchanged. After the exact footer line, Decrypt verifies the
+// rest of the stream is whitespace and gives the decoder EOF. Check has no reason to read beyond the footer.
+type armorInput struct {
+	file      *bufio.Reader
+	checkOnly bool
+	pending   []byte
+	partial   bool
+	footer    bool
+	err       error
+}
+
+func (r *armorInput) Read(p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	if len(r.pending) == 0 && r.err == nil {
+		if r.footer {
+			r.err = io.EOF
+			if !r.checkOnly {
+				r.err = r.readTail()
+			}
+		} else {
+			line, err := r.file.ReadSlice('\n')
+			if !r.partial && err != bufio.ErrBufferFull {
+				text := bytes.TrimSuffix(bytes.TrimSuffix(line, []byte("\n")), []byte("\r"))
+				r.footer = bytes.Equal(text, []byte(armor.Footer))
+			}
+			r.pending = line
+			r.partial = err == bufio.ErrBufferFull
+			if !r.partial {
+				r.err = err
+			}
+		}
+	}
+	if len(r.pending) == 0 {
+		return 0, r.err
+	}
+	n := copy(p, r.pending)
+	r.pending = r.pending[n:]
+	return n, nil
+}
+
+func (r *armorInput) readTail() error {
+	for {
+		c, _, err := r.file.ReadRune()
+		if err != nil {
+			return err
+		}
+		if !unicode.IsSpace(c) {
+			return errors.New("trailing data after armored file")
+		}
+	}
 }
 
 // pipe is io.Copy with a buffer that is wiped afterwards, since it holds the contents of the file.
@@ -182,6 +295,9 @@ func (r *reader) Read(p []byte) (int, error) {
 	r.rest = r.rest[n:]
 	return n, nil
 }
+
+// wipeRest clears a source part that was only partly consumed, for example after a header check.
+func (r *reader) wipeRest() { clear(r.rest) }
 
 // writer is a Sink as an io.Writer.
 type writer struct {

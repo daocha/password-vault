@@ -9,14 +9,14 @@ class AgeKeyTest {
     private val postQuantum = File("../../fixtures/age-spec/hybrid-key.txt").readLines().first()
 
     @Test fun recognisesBothTypesOfKey() {
-        for (key in listOf(classic, postQuantum) + List(8) { TestAgeKeys.postQuantum() }) for (text in listOf(key, key.lowercase(), " $key\n")) {
+        for (key in listOf(classic, postQuantum) + List(8) { TestAgeKeys.postQuantum() }) for (text in listOf(key, key.lowercase(), " $key\n", "\u001C\u0085$key\u200B")) {
             assertTrue(text, AgeKey.isIdentity(text)); assertEquals(text, key != classic, AgeKey.isPostQuantum(text))
         }
     }
 
     @Test fun refusesEverythingElse() {
         val recipient = File("../../fixtures/age-spec/hybrid-key.txt").readLines()[1]
-        for (bad in listOf("", "1", "AGE-SECRET-KEY-1", "AGE-SECRET-KEY-PQ-1", "not a key", recipient, "age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj", "$classic\n$postQuantum", "$classic $classic")) {
+        for (bad in listOf("", "1", "AGE-SECRET-KEY-1", "AGE-SECRET-KEY-PQ-1", "not a key", recipient, "age1zvkyg2lqzraa2lnjvqej32nkuu0ues2s82hzrye869xeexvn73equnujwj", "$classic\n$postQuantum", "$classic $classic", classic.substring(0, 20) + "\u0085" + classic.substring(20))) {
             assertFalse(bad, AgeKey.isIdentity(bad)); assertFalse(bad, AgeKey.isPostQuantum(bad))
         }
         for (key in listOf(classic, postQuantum)) {

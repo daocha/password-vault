@@ -98,9 +98,10 @@ Settings › Security › File encryption.
   original (`DocumentsContract.deleteDocument`; if its provider refuses, the user is told to delete it there).
 - **Decrypt.** Pick a file → its header is checked first, so "not an age file" or "not for any key in this vault" is reported before
   anything is saved → choose where to save (`name.age` → `name`; otherwise `name.decrypted`) → decrypt → reminder that the copy is not
-  protected. ASCII-armored files (`age -a`) are decoded line by line as they are read, so their size is not limited by memory. Leading
-  whitespace is skipped while detecting armor, without keeping the prefix in memory. A
-  passphrase file (`age -p`) is reported as such, not as "not for any key in this vault".
+  protected. The check authenticates the header as soon as the provider supplies it, before requiring any payload bytes. ASCII-armored
+  files (`age -a`) are decoded line by line, with surrounding whitespace skipped in bounded memory. Non-whitespace after the armor
+  footer is rejected. A file with a single passphrase recipient (`age -p`) is reported as such, and a header mixing a passphrase
+  stanza with any other stanza is rejected.
 - **Failure.** age authenticates each chunk, so a damaged file is found only where the damage is. Once the destination has been opened for
   writing, exception and cancellation cleanup deletes or verifies that it emptied the output. If opening fails or the job is cancelled
   before opening, existing destination content is kept; only an empty save target is removed. Cancellation is checked before opening, on every write and again after the file is closed (a small file is read in full
@@ -149,7 +150,7 @@ PassVault has no age implementation of its own. All cryptography and all reading
   it opens, and opening a vault must not depend on a native library. iOS recognises keys the same way.
 - **Memory.** The arrays that carry a file's contents between the app and the library are wiped, also after a failure. The library and the
   Go runtime keep copies of keys and contents that cannot be wiped, as the Java runtime does; they go when the memory is reused or the app
-  ends. The output file is written unbuffered, so no stream buffer keeps a copy.
+  ends. Header checks wipe the file key returned by age. The app writes the output without adding a stream buffer of its own.
 - `FileEncryption.kt`: the key entry, naming, the backup check, and streaming between document URIs.
 - `FileEncryptionUi.kt`: the screen and progress dialog.
 

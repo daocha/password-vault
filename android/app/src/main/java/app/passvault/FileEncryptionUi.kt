@@ -144,7 +144,7 @@ fun FileEncryptionScreen(keys: List<VaultRecord>, backupNeeded: Boolean, onBack:
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
                     isError = text.isNotBlank() && !valid, supportingText = { if (text.isNotBlank() && !valid) Text(stringResource(R.string.files_import_invalid)) })
             } },
-            confirmButton = { TextButton(onClick = { val value = text.trim(); text = ""; importing = false; onImportKey(value) }, enabled = valid) { Text(stringResource(R.string.files_import_action)) } },
+            confirmButton = { TextButton(onClick = { val value = text; text = ""; importing = false; onImportKey(value) }, enabled = valid) { Text(stringResource(R.string.files_import_action)) } },
             dismissButton = { TextButton(onClick = { importing = false }) { Text(stringResource(R.string.main_cancel)) } })
     }
 }

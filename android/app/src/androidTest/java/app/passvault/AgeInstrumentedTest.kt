@@ -74,7 +74,7 @@ class AgeInstrumentedTest {
     /** Every key the app takes for one must be one for the library, or a single odd entry would keep all other keys from opening files. */
     @Test fun theLibraryTakesEveryKeyTheAppRecognises() {
         val key = Age.generateIdentity(); val sealed = seal(plain(5), key)
-        val odd = listOf(classic, classic.lowercase(), "\t$classic \r\n", key.lowercase(), assets.open("hybrid-key.txt").use { String(it.readBytes()) }.lines().first())
+        val odd = listOf(classic, classic.lowercase(), "\t\u0085$classic\u200B \r\n", key.lowercase(), assets.open("hybrid-key.txt").use { String(it.readBytes()) }.lines().first())
         for (other in odd) { assertTrue(other, AgeKey.isIdentity(other)); assertArrayEquals(plain(5), open(sealed, other, key)) }
     }
 
@@ -92,6 +92,28 @@ class AgeInstrumentedTest {
             override fun read(b: ByteArray, off: Int, len: Int) = all.read(b, off, minOf(len, 1 + n++ % 977))
         }
         val out = ByteArrayOutputStream(); Age.decrypt(uneven, out, listOf(key)); assertArrayEquals(plain(2 * CHUNK + 5), out.toByteArray())
+    }
+
+    @Test fun headerCheckDoesNotWaitForThePayload() {
+        val key = Age.generateIdentity()
+        val encrypted = seal(plain(CHUNK + 5), key)
+        val text = String(encrypted, Charsets.ISO_8859_1)
+        val headerEnd = text.indexOf('\n', text.indexOf("\n--- ") + 1) + 1
+        val stream = object : InputStream() {
+            private var position = 0
+            override fun read(): Int {
+                check(position < headerEnd) { "The provider has only delivered the header." }
+                return encrypted[position++].toInt() and 0xFF
+            }
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                check(position < headerEnd) { "The provider has only delivered the header." }
+                val size = minOf(11, len, headerEnd - position)
+                encrypted.copyInto(b, off, position, position + size)
+                position += size
+                return size
+            }
+        }
+        Age.checkHeader(stream, listOf(key))
     }
 
     @Test fun eachFailureIsToldApart() {

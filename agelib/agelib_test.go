@@ -144,6 +144,11 @@ func TestOfficialTestKit(t *testing.T) {
 		expected := fields["expect"][0]
 		var want []int
 		switch {
+		case name == "scrypt_and_x25519" || name == "scrypt_double":
+			want = []int{Damaged}
+			if checked, err := Check(source(body), identities); checked != Damaged || err != nil || out.Len() != 0 {
+				t.Errorf("%s: check gave %d, %v; decrypt wrote %d bytes", name, checked, err, out.Len())
+			}
 		case fields["passphrase"] != nil:
 			// Whatever is wrong with a passphrase file, it must not open.
 			want = []int{NotAge, NoMatch, Passphrase, Damaged}
@@ -263,7 +268,13 @@ func TestOutcomes(t *testing.T) {
 	}
 
 	flip := func(at int) []byte { b := bytes.Clone(sealed); b[at] ^= 1; return b }
-	expect(t, "header MAC changed", flip(headerEnd-10), pq.String(), Damaged, nil)
+	changedMAC := bytes.Clone(sealed)
+	if changedMAC[headerEnd-10] == 'A' {
+		changedMAC[headerEnd-10] = 'B'
+	} else {
+		changedMAC[headerEnd-10] = 'A'
+	}
+	expect(t, "header MAC changed", changedMAC, pq.String(), Damaged, nil)
 	expect(t, "nonce changed", flip(headerEnd+1), pq.String(), Damaged, nil)
 	expect(t, "first chunk changed", flip(headerEnd+100), pq.String(), Damaged, nil)
 	expect(t, "last chunk changed", flip(len(sealed)-1), pq.String(), Damaged, nil)
@@ -328,7 +339,7 @@ func TestStreamFailures(t *testing.T) {
 			if got, err := Decrypt(&file{data: bytes.Clone(whole[:at]), part: part, err: boom}, &output{}, identity); !errors.Is(err, boom) {
 				t.Errorf("decrypt, read fails at %d in parts of %d: %d, %v", at, part, got, err)
 			}
-			if got, err := Check(&file{data: bytes.Clone(whole[:at]), part: part, err: boom}, identity); !errors.Is(err, boom) && !(got == Opened && err == nil && at >= headerEnd+16) {
+			if got, err := Check(&file{data: bytes.Clone(whole[:at]), part: part, err: boom}, identity); !errors.Is(err, boom) && !(got == Opened && err == nil && at >= headerEnd) {
 				t.Errorf("check, read fails at %d in parts of %d: %d, %v", at, part, got, err)
 			}
 		}
@@ -369,6 +380,61 @@ func TestCheckReadsOnlyTheHeader(t *testing.T) {
 			t.Errorf("%d, %v, read %d", got, err, in.read)
 		}
 	}
+}
+
+// A provider may send only the header at first. Check needs neither payload bytes nor an EOF.
+func TestCheckWithOnlyTheHeaderAvailable(t *testing.T) {
+	classic := must[*age.X25519Identity](t)(age.GenerateX25519Identity())
+	sealed := seal(t, random(2*chunkSize), classic.Recipient())
+	headerEnd := bytes.Index(sealed, []byte("\n--- ")) + 5 + 43 + 1
+
+	armoredFile := armored(t, sealed)
+	armorHeaderEnd := len(armor.Header) + 1 + ((headerEnd+47)/48)*65 // full armor lines: 48 decoded bytes each
+	for _, data := range [][]byte{sealed[:headerEnd], armoredFile[:armorHeaderEnd]} {
+		for _, part := range []int{1, 11, chunkSize} {
+			in := &file{data: data, part: part, err: errors.New("provider has only sent the header")}
+			if got, err := Check(in, classic.String()); got != Opened || err != nil {
+				t.Errorf("header (%d bytes, in parts of %d): got %d, %v", len(data), part, got, err)
+			}
+		}
+	}
+}
+
+type sourceFunc func() ([]byte, error)
+
+func (f sourceFunc) Next() ([]byte, error) { return f() }
+
+func TestCheckWipesTheUnreadPart(t *testing.T) {
+	key := must[*age.X25519Identity](t)(age.GenerateX25519Identity())
+	part := seal(t, random(32*1024), key.Recipient())
+	src := sourceFunc(func() ([]byte, error) { return part, nil })
+	if got, err := Check(src, key.String()); got != Opened || err != nil {
+		t.Fatalf("check gave %d, %v", got, err)
+	}
+	if !bytes.Equal(part, make([]byte, len(part))) {
+		t.Fatal("the source part still holds unread bytes")
+	}
+}
+
+func TestMixedPassphraseStanzasAreRejectedBeforeUnwrap(t *testing.T) {
+	ids := fileIdentities{age.NewInjectedFileKeyIdentity(random(16))}
+	stanzas := []*age.Stanza{{Type: "X25519"}, {Type: "scrypt"}}
+	if key, err := ids.Unwrap(stanzas); err == nil || key != nil {
+		t.Fatal("a mixed header reached a vault identity")
+	}
+}
+
+func TestLongExteriorArmorWhitespace(t *testing.T) {
+	key := must[*age.HybridIdentity](t)(age.GenerateHybridIdentity())
+	plain := random(chunkSize + 17)
+	sealed := seal(t, plain, key.Recipient())
+	text := armored(t, sealed)
+	prefix := []byte(strings.Repeat(" ", 2*chunkSize) + "\r\n\t")
+	tail := []byte(strings.Repeat(" ", 2*chunkSize) + "\r\n")
+	padded := bytes.Join([][]byte{prefix, text, tail}, nil)
+	expect(t, "with exterior whitespace", padded, key.String(), Opened, plain)
+	expect(t, "with non-whitespace after a long tail", append(bytes.Clone(padded), '!'), key.String(), Damaged, nil)
+	expect(t, "with whitespace before a binary header", append([]byte(" \n"), sealed...), key.String(), NotAge, nil)
 }
 
 // Whatever the bytes, an answer and no panic; and a changed file never opens to other contents.

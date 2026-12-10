@@ -596,7 +596,8 @@ class MainActivity : FragmentActivity() {
             saveRecord(FileKeys.newKey(getString(R.string.files_key_name), identity, getString(R.string.files_key_note), fileKeys)) { message = getString(R.string.files_key_created) }
         }
     }
-    private fun importFileKey(identity: String) {
+    private fun importFileKey(text: String) {
+        val identity = AgeKey.trim(text)
         val epoch = generation
         lifecycleScope.launch {
             // Another change may still be saving: wait for it rather than have work() drop the key without a word.

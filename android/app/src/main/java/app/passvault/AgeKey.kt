@@ -12,11 +12,16 @@ object AgeKey {
     /** Whether [text] is a post-quantum key (`AGE-SECRET-KEY-PQ-1…`). */
     fun isPostQuantum(text: String) = prefix(text) == POST_QUANTUM
 
+    /** Match iOS, keeping surrounding whitespace previously accepted by either app. Never trim inside a key. */
+    fun trim(text: String): String = text.trim { it in '\t'..'\r' || it in '\u001C'..' ' ||
+        it == '\u0085' || it == '\u00A0' || it == '\u1680' || it in '\u2000'..'\u200B' ||
+        it == '\u2028' || it == '\u2029' || it == '\u202F' || it == '\u205F' || it == '\u3000' }
+
     private const val CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
     private val GENERATOR = intArrayOf(0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3)
     /** The key's prefix in lower case, or null when [text] is not a key. */
     private fun prefix(text: String): String? {
-        val key = text.trim(); val lower = key.lowercase()
+        val key = trim(text); val lower = key.lowercase()
         // Some other characters turn into ASCII letters in lower case (the Kelvin sign into k).
         if (key.any { it.code > 0x7F }) return null
         if (key != lower && key != key.uppercase()) return null

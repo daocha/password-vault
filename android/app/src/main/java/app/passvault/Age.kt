@@ -42,7 +42,7 @@ object Age {
     fun decrypt(input: InputStream, output: OutputStream, identities: List<String>) =
         streams(input, output) { source, sink -> opened(Agelib.decrypt(source, sink, lines(identities))) }
     /** Reads only the header: throws as [decrypt] would when the file is not age, is for other keys, or its header was changed. */
-    fun checkHeader(input: InputStream, identities: List<String>) = streams(input, null) { source, _ -> opened(Agelib.check(source, lines(identities))) }
+    fun checkHeader(input: InputStream, identities: List<String>) = streams(input, null, fillPart = false) { source, _ -> opened(Agelib.check(source, lines(identities))) }
 
     /** Throws unless [outcome] is that the file opened. */
     private fun opened(outcome: Long) = when (outcome) {
@@ -53,27 +53,41 @@ object Age {
         else -> throw AgeException(AgeException.Kind.damaged)
     }
     /** Bech32 allows a key in lower case; the official library reads only the upper case it writes. */
-    private fun canonical(identity: String) = identity.trim().uppercase()
+    private fun canonical(identity: String) = AgeKey.trim(identity).uppercase()
     /** One key on each line. The library takes having none for a mistake; here it means that nothing in the vault opens the file. */
     private fun lines(identities: List<String>) =
         if (identities.isEmpty()) throw AgeException(AgeException.Kind.noMatch) else identities.joinToString("\n", transform = ::canonical)
 
     /** Runs [body] with the two streams as the library takes them. What a stream throws (a full drive, a cancelled job) is thrown here as it was. */
-    private fun streams(input: InputStream, output: OutputStream?, body: (Source, Sink) -> Unit) {
+    private fun streams(input: InputStream, output: OutputStream?, fillPart: Boolean = true, body: (Source, Sink) -> Unit) {
         var failure: Throwable? = null
         // Go only needs to know that a call failed, not why: an exception of the app's own is kept here instead of crossing over.
         fun <T> kept(call: () -> T): T = try { call() } catch (e: Throwable) { failure = failure ?: e; throw IOException("The app's stream failed.") }
         // The library copies the array it is given, so the same one is used for each full part, and wiped: it holds the file's contents.
-        val part = ByteArray(PART); var last = part
+        val part = ByteArray(PART)
+        var lastShortPart: ByteArray? = null
         val source = Source { kept {
+            lastShortPart?.fill(0)
+            lastShortPart = null
             var size = 0
-            while (size < part.size) { val n = input.read(part, size, part.size - size); if (n < 0) break; size += n }
-            if (size == part.size) part else part.copyOf(size).also { last = it }
+            // A header check hands over each read as it arrives, even when the rest of the file is still downloading.
+            do {
+                val n = input.read(part, size, part.size - size)
+                if (n < 0) break
+                if (n == 0) {
+                    val byte = input.read()
+                    if (byte < 0) break
+                    part[size++] = byte.toByte()
+                } else {
+                    size += n
+                }
+            } while (fillPart && size < part.size)
+            if (size == part.size) part else part.copyOf(size).also { lastShortPart = it }
         } }
         val sink = Sink { bytes -> kept { try { output!!.write(bytes) } finally { bytes.fill(0) } } }
         try { native { body(source, sink) } }
         catch (e: Throwable) { throw failure ?: e }
-        finally { part.fill(0); last.fill(0) }
+        finally { part.fill(0); lastShortPart?.fill(0) }
         // The library reports every failure of a stream; should it ever miss one, the file must still not count as done.
         failure?.let { throw it }
     }

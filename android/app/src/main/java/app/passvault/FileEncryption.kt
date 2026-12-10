@@ -18,7 +18,7 @@ const val AGE_KEY_LABEL = "age secret key"
  * with backups and phone transfers like any entry, and other PassVault apps (iOS, older Android) keep and show it as a note.
  */
 val VaultRecord.ageIdentity: String? get() =
-    if (type != RecordType.note) null else fields.firstOrNull { it.kind == FieldKind.password && it.label == AGE_KEY_LABEL }?.value?.takeIf(AgeKey::isIdentity)?.trim()
+    if (type != RecordType.note) null else fields.firstOrNull { it.kind == FieldKind.password && it.label == AGE_KEY_LABEL }?.value?.let(AgeKey::trim)?.takeIf(AgeKey::isIdentity)
 
 object FileKeys {
     /** Hidden metadata (kept by backups, transfers and iOS) holding when the key was added. */
@@ -48,7 +48,7 @@ object FileKeys {
      */
     fun created(record: VaultRecord): Instant = (record.legacy[CREATED] ?: record.updatedAt).let { runCatching { Instant.parse(it) }.getOrDefault(Instant.EPOCH) }
     fun record(name: String, identity: String, notes: String, now: Instant = Instant.now()) = VaultRecord(name = name, type = RecordType.note, updatedAt = now.toString(),
-        fields = listOf(VaultField(kind = FieldKind.password, label = AGE_KEY_LABEL, value = identity.trim()), VaultField(kind = FieldKind.note, label = "Notes", value = notes)),
+        fields = listOf(VaultField(kind = FieldKind.password, label = AGE_KEY_LABEL, value = AgeKey.trim(identity)), VaultField(kind = FieldKind.note, label = "Notes", value = notes)),
         legacy = mapOf(CREATED to now.toString()))
     /**
      * A key created to encrypt new files. It is stamped after the newest of [existing] even when the clock is behind it (set back, or a
@@ -91,7 +91,7 @@ object FileKeys {
      * The secret is 256 random bits, so its hash cannot be reversed or guessed.
      */
     fun fingerprint(identity: String): String = java.security.MessageDigest.getInstance("SHA-256")
-        .digest("PassVault/file-key/v1\n${identity.trim().uppercase()}".toByteArray()).take(16).joinToString("") { "%02x".format(it) }
+        .digest("PassVault/file-key/v1\n${AgeKey.trim(identity).uppercase()}".toByteArray()).take(16).joinToString("") { "%02x".format(it) }
     /**
      * Whether a key is not in the last encrypted backup, so it exists only on this phone. [backedUp] holds the fingerprints of the keys
      * that backup contained; it compares the secrets themselves, so a key whose secret was replaced (on iOS, say) counts as new. A
