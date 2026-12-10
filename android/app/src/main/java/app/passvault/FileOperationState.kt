@@ -28,7 +28,7 @@ internal class FileJobs {
         if (active === ticket) { active = null; state.value = false }
     }
 
-    /** Backups, transfers, original deletion and unwritten-target cleanup share ownership with streaming jobs. */
+    /** Backups, transfers, original deletion and recovery share ownership with streaming jobs. */
     suspend fun <T> withOutput(action: suspend () -> T): T {
         while (true) {
             currentCoroutineContext().ensureActive()

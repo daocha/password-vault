@@ -2,13 +2,22 @@ package app.passvault
 
 import android.content.ContentResolver
 import android.net.Uri
+import android.os.CancellationSignal
+import android.system.Os
+import android.system.OsConstants
+import android.system.StructStat
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.FilterInputStream
-import java.io.FilterOutputStream
+import kotlinx.coroutines.Dispatchers
+import java.io.FileDescriptor
+import java.io.FileNotFoundException
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** The stored label of the field that holds a file-encryption key (an age identity). Kept in English, shown translated. */
 const val AGE_KEY_LABEL = "age secret key"
@@ -118,7 +127,7 @@ object FileCrypt {
     class Picked(val uri: Uri, val name: String?, val size: Long?)
     class Cancelled : Exception("Cancelled.")
     /** The job failed or was cancelled and its partial output could not be emptied or deleted: the user must remove it. */
-    class LeftBehind(cause: Exception) : Exception("Partial output could not be removed.", cause)
+    class LeftBehind(cause: Exception, val changedTarget: Boolean = false) : Exception("Partial output could not be removed.", cause)
     /**
      * Whether two URIs name the same document, so a job never writes over its own source (truncating it before it is read). The save
      * picker normally creates a new document, but a provider may let the user pick the existing one.
@@ -126,89 +135,163 @@ object FileCrypt {
     fun sameDocument(a: Uri, b: Uri): Boolean = a == b || (a.authority == b.authority && runCatching {
         DocumentsContract.getDocumentId(a) == DocumentsContract.getDocumentId(b)
     }.getOrDefault(false))
-    /**
-     * Whether [a] and [b] are the same file on the device, however they were reached: the same file through two providers (Recent or
-     * Images and the storage provider, say) has unrelated URIs. Compares the open files' device and inode; false when either cannot be
-     * opened as a regular file. A pipe can still be an alias: callers must also refuse nonempty destinations.
-     */
-    fun sameFile(resolver: ContentResolver, a: Uri, b: Uri): Boolean = runCatching {
-        resolver.openFileDescriptor(a, "r")!!.use { fa -> resolver.openFileDescriptor(b, "r")!!.use { fb ->
-            val sa = android.system.Os.fstat(fa.fileDescriptor); val sb = android.system.Os.fstat(fb.fileDescriptor)
-            android.system.OsConstants.S_ISREG(sa.st_mode) && sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino
-        } }
-    }.getOrDefault(false)
-    /** The target is the source itself (see [sameFile]): nothing was written, and it must not be discarded. */
+    /** The target is the source itself: nothing was written, and it must not be discarded. */
     class SameFile : Exception("The target is the source.")
     class UnsafeTarget : Exception("Choose a new, empty destination file.")
-    fun describe(resolver: ContentResolver, uri: Uri): Picked = runCatching {
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+    fun describe(resolver: ContentResolver, uri: Uri, cancellation: ReadCancellation? = null): Picked = runCatching {
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null, cancellation?.signal)?.use { c ->
             if (!c.moveToFirst()) null else Picked(uri, c.getString(0), if (c.isNull(1)) null else c.getLong(1))
         }
     }.getOrNull() ?: Picked(uri, null, null)
 
-    /** Encrypts to the public key of [identity]. Refuses a classic key before touching [to]: new files are post-quantum ([FileKeys.forEncryption]). */
-    fun encrypt(resolver: ContentResolver, from: Uri, to: Uri, identity: String, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) {
+    /** Cancels a provider request and closes an open source stream to wake a read already in progress. */
+    class ReadCancellation {
+        internal val signal = CancellationSignal()
+        private val stopped = AtomicBoolean()
+        val cancelled: Boolean get() = stopped.get()
+
+        fun cancel() {
+            if (stopped.compareAndSet(false, true)) {
+                // Closing a provider stream and notifying the provider may involve IPC.
+                Dispatchers.IO.dispatch(EmptyCoroutineContext) { signal.cancel() }
+            }
+        }
+
+        fun check() { if (cancelled) throw Cancelled() }
+    }
+
+    /** Encrypts to the public key of [identity]. A classic key is refused before touching the destination. */
+    fun encrypt(resolver: ContentResolver, from: Uri, to: Uri, identity: String, cancelled: () -> Boolean, onOpened: () -> Unit = {},
+        readCancellation: ReadCancellation? = null, progress: (Long) -> Unit) {
         require(AgeKey.isPostQuantum(identity)) { "New files need a post-quantum key." }
-        write(resolver, from, to, cancelled, onOpened) { output ->
-            open(resolver, from).use { input -> Age.encrypt(Counting(input, cancelled, progress), output, Age.recipient(identity)) }
+        write(resolver, from, to, cancelled, onOpened, readCancellation) { input, output ->
+            Age.encrypt(Counting(input, cancelled, progress), output, Age.recipient(identity))
         }
     }
-    /** Throws [AgeException] (not an age file, not for these keys, changed header) before any output is chosen. */
-    fun check(resolver: ContentResolver, uri: Uri, identities: List<String>) = open(resolver, uri).use { Age.checkHeader(it, identities) }
-    fun decrypt(resolver: ContentResolver, from: Uri, to: Uri, identities: List<String>, cancelled: () -> Boolean, onOpened: () -> Unit = {}, progress: (Long) -> Unit) = write(resolver, from, to, cancelled, onOpened) { output ->
-        open(resolver, from).use { input -> Age.decrypt(Counting(input, cancelled, progress), output, identities) }
-    }
-    private fun open(resolver: ContentResolver, uri: Uri): InputStream = resolver.openInputStream(uri) ?: throw java.io.FileNotFoundException()
-    /**
-     * Once [to] has been opened for writing, any failure or cancellation empties and deletes it: a damaged file is only noticed at its
-     * end, and the part already written must not be left behind as plaintext (or as a file that looks complete). If opening fails, keep
-     * any existing content and remove only an empty save target. Cancellation is checked before opening, on every write and once more
-     * after the file is closed, since a small file is read in full before anything is written. Throws [LeftBehind] when written output
-     * could be neither emptied nor deleted.
-     */
-    private fun write(resolver: ContentResolver, from: Uri, to: Uri, cancelled: () -> Boolean, onOpened: () -> Unit, body: (OutputStream) -> Unit) {
-        // Before "wt" truncates it: writing over the source would destroy it before it is read. Not discarded: it is the user's file.
-        if (sameDocument(from, to) || sameFile(resolver, from, to)) throw SameFile()
-        if (cancelled()) { discardUnwritten(resolver, to); throw Cancelled() }
-        // SAF providers can expose the source through a pipe and the target through a regular descriptor. Inode comparison cannot
-        // establish that these differ. Never truncate existing content, even when the picker offered to replace it.
-        requireEmptyTarget(resolver, to)
-        val output = try {
-            if (cancelled()) throw Cancelled()
-            resolver.openOutputStream(to, "wt") ?: throw java.io.FileNotFoundException()
-        } catch (e: Exception) { discardUnwritten(resolver, to); throw e }
+
+    /** Authenticates the header before any output is chosen. */
+    fun check(resolver: ContentResolver, uri: Uri, identities: List<String>, cancellation: ReadCancellation? = null) =
+        withSource(resolver, uri, cancellation) { input, _ -> Age.checkHeader(input, identities) }
+
+    fun decrypt(resolver: ContentResolver, from: Uri, to: Uri, identities: List<String>, cancelled: () -> Boolean, onOpened: () -> Unit = {},
+        readCancellation: ReadCancellation? = null, progress: (Long) -> Unit) =
+        write(resolver, from, to, cancelled, onOpened, readCancellation) { input, output ->
+            Age.decrypt(Counting(input, cancelled, progress), output, identities)
+        }
+
+    private fun <T> withSource(resolver: ContentResolver, uri: Uri, cancellation: ReadCancellation?,
+        body: (InputStream, FileDescriptor) -> T): T {
         try {
-            // Durable recovery must be committed before the first plaintext byte. If recording fails, discard only this empty target.
-            // Unbuffered: Age already writes whole chunks, and a BufferedOutputStream would keep a copy of the last, short chunk of
-            // plaintext (all of a small file) in a buffer nobody wipes.
-            Checked(output, cancelled).use { onOpened(); body(it) }
-            if (cancelled()) throw Cancelled()
-        } catch (e: Exception) { if (!discard(resolver, to)) throw LeftBehind(e); throw e }
+            cancellation?.check()
+            val asset = resolver.openAssetFileDescriptor(uri, "r", cancellation?.signal) ?: throw FileNotFoundException()
+            try {
+                val input = asset.createInputStream()
+                try {
+                    cancellation?.signal?.setOnCancelListener { runCatching { input.close() } }
+                    cancellation?.check()
+                    return body(input, asset.fileDescriptor)
+                } finally {
+                    cancellation?.signal?.setOnCancelListener(null)
+                    runCatching { input.close() }
+                }
+            } finally {
+                // Source I/O errors surface on read. A close failure must not undo an already completed output.
+                runCatching { asset.close() }
+            }
+        } catch (e: Exception) {
+            if (e is LeftBehind) throw e
+            cancellation?.check()
+            throw e
+        }
     }
-    /**
-     * Writes [bytes] as the whole of [uri] (a backup or transfer file the user chose). If writing fails part way, the partial file is
-     * emptied and deleted, so it is never left looking like a complete backup; if it cannot even be opened, only an empty save target is
-     * removed. Throws [LeftBehind] when the partial file could be neither emptied nor deleted.
-     */
-    fun writeWhole(resolver: ContentResolver, uri: Uri, bytes: ByteArray, onOpened: () -> Unit = {}) {
-        requireEmptyTarget(resolver, uri)
-        val output = try { resolver.openOutputStream(uri, "wt") ?: throw java.io.FileNotFoundException() } catch (e: Exception) { discardUnwritten(resolver, uri); throw e }
-        try { output.use { onOpened(); it.write(bytes) } } catch (e: Exception) { if (!discard(resolver, uri)) throw LeftBehind(e); throw e }
+
+    private fun write(resolver: ContentResolver, from: Uri, to: Uri, cancelled: () -> Boolean, onOpened: () -> Unit,
+        readCancellation: ReadCancellation?, body: (InputStream, OutputStream) -> Unit) {
+        if (sameDocument(from, to)) throw SameFile()
+        if (cancelled()) throw Cancelled()
+        withSource(resolver, from, readCancellation) { input, source ->
+            // Record the source identity before cancellation can close its descriptor.
+            writeEmptyTarget(resolver, to, Os.fstat(source), cancelled, onOpened, readCancellation) { output -> body(input, output) }
+        }
     }
-    private fun requireEmptyTarget(resolver: ContentResolver, uri: Uri) {
-        val empty = try { open(resolver, uri).use { it.read() == -1 } }
-        catch (_: java.io.FileNotFoundException) {
-            // Local file URIs in tests do not have a save picker to create the destination first.
-            uri.scheme == "file" && uri.path?.let { !java.io.File(it).exists() } == true
-        } catch (_: Exception) { false }
-        if (!empty) throw UnsafeTarget()
+
+    /** Writes a backup or transfer through the same checked destination handle used by file encryption. */
+    fun writeWhole(resolver: ContentResolver, uri: Uri, bytes: ByteArray, onOpened: () -> Unit = {}) =
+        writeEmptyTarget(resolver, uri, null, { false }, onOpened, null) { it.write(bytes) }
+
+    private fun writeEmptyTarget(resolver: ContentResolver, uri: Uri, source: StructStat?, cancelled: () -> Boolean,
+        onOpened: () -> Unit, cancellation: ReadCancellation?, body: (OutputStream) -> Unit) {
+        if (cancelled()) throw Cancelled()
+        // A truncating open would destroy bytes written after a separate emptiness check.
+        val target = resolver.openFileDescriptor(uri, "rw", cancellation?.signal) ?: throw FileNotFoundException()
+        var output: EmptyTarget? = null
+        try {
+            target.use {
+                val fd = target.fileDescriptor
+                val stat = Os.fstat(fd)
+                if (source != null && OsConstants.S_ISREG(source.st_mode) && source.st_dev == stat.st_dev && source.st_ino == stat.st_ino) throw SameFile()
+                if (!OsConstants.S_ISREG(stat.st_mode) || stat.st_size != 0L) throw UnsafeTarget()
+                // Even if a concurrent writer changes the file after a size check, our writes only append.
+                val flags = Os.fcntlInt(fd, OsConstants.F_GETFL, 0)
+                Os.fcntlInt(fd, OsConstants.F_SETFL, flags or OsConstants.O_APPEND)
+                val checked = EmptyTarget(fd, cancelled)
+                output = checked
+                try {
+                    checked.checkSize()
+                    onOpened()
+                    body(checked)
+                    checked.checkSize()
+                    if (cancelled()) throw Cancelled()
+                } catch (e: Exception) {
+                    if (checked.written != 0L) {
+                        if (e is UnsafeTarget) throw LeftBehind(e, changedTarget = true)
+                        if (!checked.empty()) throw LeftBehind(e, changedTarget = !checked.hasExpectedSize())
+                    }
+                    throw e
+                }
+            }
+        } catch (e: Exception) {
+            // Closing a provider descriptor can fail after writing data. Keep the recovery record in that case.
+            if ((output?.written ?: 0L) != 0L && e !is LeftBehind) throw LeftBehind(e)
+            throw e
+        }
     }
+
+    private class EmptyTarget(private val fd: FileDescriptor, private val cancelled: () -> Boolean) : OutputStream() {
+        var written = 0L
+            private set
+
+        fun hasExpectedSize() = runCatching { Os.fstat(fd).st_size == written }.getOrDefault(false)
+        fun checkSize() { if (Os.fstat(fd).st_size != written) throw UnsafeTarget() }
+        fun empty(): Boolean = runCatching {
+            checkSize()
+            Os.ftruncate(fd, 0)
+            written = 0
+            Os.fstat(fd).st_size == 0L
+        }.getOrDefault(false)
+
+        override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            var offset = off
+            var remaining = len
+            while (remaining > 0) {
+                if (cancelled()) throw Cancelled()
+                checkSize()
+                val count = Os.write(fd, b, offset, remaining)
+                if (count <= 0) throw IOException("Could not write the destination.")
+                written += count
+                offset += count
+                remaining -= count
+            }
+        }
+    }
+
     /** Empties and deletes [uri]; true when no content is left (it was emptied, deleted, or both). */
     fun discard(resolver: ContentResolver, uri: Uri): Boolean {
         val deleted = runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
         if (deleted) return true
         return runCatching {
-            resolver.openOutputStream(uri, "wt")?.use {} != null && open(resolver, uri).use { it.read() == -1 }
+            resolver.openOutputStream(uri, "wt")?.use {} != null && (resolver.openInputStream(uri)?.use { it.read() == -1 } == true)
         }.getOrDefault(false)
     }
     /**
@@ -230,23 +313,9 @@ object FileCrypt {
             throw e
         }
     }
-    /**
-     * Deletes [uri], a save picker's result nothing was written to, but only while it is empty: the picker usually creates a new, empty
-     * document, but the user may have picked an existing file to replace, and that must not be deleted when the job never starts.
-     */
-    fun discardUnwritten(resolver: ContentResolver, uri: Uri) {
-        val empty = runCatching { open(resolver, uri).use { it.read() == -1 } }.getOrDefault(false)
-        if (empty) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-    }
     /** Deletes a file the user chose (the original of a file just encrypted); false when its app does not allow it. */
     fun delete(resolver: ContentResolver, uri: Uri) = runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
 
-    private class Checked(output: OutputStream, private val cancelled: () -> Boolean) : FilterOutputStream(output) {
-        override fun write(b: Int) { check(); out.write(b) }
-        // FilterOutputStream would otherwise write byte by byte.
-        override fun write(b: ByteArray, off: Int, len: Int) { check(); out.write(b, off, len) }
-        private fun check() { if (cancelled()) throw Cancelled() }
-    }
     private class Counting(input: InputStream, private val cancelled: () -> Boolean, private val progress: (Long) -> Unit) : FilterInputStream(input) {
         private var count = 0L
         override fun read(): Int = super.read().also { if (it >= 0) advance(1) }

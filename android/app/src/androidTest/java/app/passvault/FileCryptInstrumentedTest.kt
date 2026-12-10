@@ -9,12 +9,16 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** File encryption through ContentResolver streams, with the official age library on Android. */
 class FileCryptInstrumentedTest {
@@ -39,26 +43,88 @@ class FileCryptInstrumentedTest {
         val from = DocumentsContract.buildDocumentUri(firstAuthority, "source")
         val to = DocumentsContract.buildDocumentUri(otherAuthority, "existing")
         // Two authorities and document ids open the same underlying file. No hard links (which Android's app policy can prohibit).
-        val provider = WriteRefusingProvider(source, source, false)
+        val provider = WriteRefusingProvider(source, source, false, allowWrites = true)
         provider.attachInfo(context, ProviderInfo().apply { authority = "$firstAuthority;$otherAuthority" })
         val resolver = ContentResolver.wrap(provider)
-        assertFalse(FileCrypt.sameDocument(from, to)); assertTrue(FileCrypt.sameFile(resolver, from, to))
-        val distinct = WriteRefusingProvider(source, File(directory, "other.pdf").apply { writeBytes(byteArrayOf(1)) }, false)
-        distinct.attachInfo(context, ProviderInfo().apply { authority = "$firstAuthority;$otherAuthority" })
-        assertFalse(FileCrypt.sameFile(ContentResolver.wrap(distinct), from, to))
-        // Encrypting onto it refuses before truncating: the source is untouched.
+        assertFalse(FileCrypt.sameDocument(from, to))
         assertThrows(FileCrypt.SameFile::class.java) {
             FileCrypt.encrypt(resolver, from, to, Age.generateIdentity(), { false }) {}
         }
-        assertEquals(0, provider.writeAttempts)
+        assertEquals(1, provider.writeAttempts)
         assertArrayEquals(byteArrayOf(1, 2, 3), source.readBytes())
     }
 
-    @Test fun anUnwrittenSaveTargetIsKeptWhenItHasContent() {
-        // The user picked an existing file to replace, then the job never started: the file must survive.
-        val existing = File(directory, "backup.pvault").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-        FileCrypt.discardUnwritten(context.contentResolver, Uri.fromFile(existing))
-        assertArrayEquals(byteArrayOf(1, 2, 3), existing.readBytes())
+    @Test fun aFileWrittenAfterTheDestinationWasCheckedIsPreserved() {
+        val target = File(directory, "growing.pvault").apply { createNewFile() }
+        val original = byteArrayOf(4, 3, 2, 1)
+        assertThrows(FileCrypt.UnsafeTarget::class.java) {
+            // Another app writes after PassVault has opened and checked the destination.
+            FileCrypt.writeWhole(context.contentResolver, Uri.fromFile(target), byteArrayOf(9, 8)) { target.writeBytes(original) }
+        }
+        assertArrayEquals(original, target.readBytes())
+    }
+
+    @Test fun cancellationWakesAProviderPipeWithNoData() {
+        val key = Age.generateIdentity()
+        for (checking in listOf(true, false)) {
+            val pipe = ParcelFileDescriptor.createPipe()
+            val opened = CountDownLatch(1)
+            val target = File(directory, "cancelled-provider.bin")
+            val provider = object : TestDocumentProvider() {
+                override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+                    if (DocumentsContract.getDocumentId(uri) == "target") {
+                        assertEquals("rw", mode)
+                        return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_WRITE or ParcelFileDescriptor.MODE_CREATE)
+                    }
+                    assertEquals("r", mode)
+                    opened.countDown()
+                    return pipe[0]
+                }
+            }
+            val authority = "app.passvault.test.cancel-read"
+            provider.attachInfo(context, ProviderInfo().apply { this.authority = authority })
+            val resolver = ContentResolver.wrap(provider)
+            val uri = DocumentsContract.buildDocumentUri(authority, "source")
+            val targetUri = DocumentsContract.buildDocumentUri(authority, "target")
+            val cancellation = FileCrypt.ReadCancellation()
+            val worker = Executors.newSingleThreadExecutor()
+            try {
+                val result = worker.submit {
+                    assertThrows(FileCrypt.Cancelled::class.java) {
+                        if (checking) FileCrypt.check(resolver, uri, listOf(key), cancellation)
+                        else FileCrypt.decrypt(resolver, uri, targetUri, listOf(key),
+                            { cancellation.cancelled }, readCancellation = cancellation) {}
+                    }
+                }
+                assertTrue(opened.await(5, TimeUnit.SECONDS))
+                // Keep the writer open. Only closing the read stream can wake the pending read.
+                assertThrows(java.util.concurrent.TimeoutException::class.java) { result.get(200, TimeUnit.MILLISECONDS) }
+                cancellation.cancel()
+                result.get(5, TimeUnit.SECONDS)
+                assertTrue(!target.exists() || target.length() == 0L)
+            } finally {
+                pipe[1].close()
+                worker.shutdownNow()
+            }
+        }
+    }
+
+    @Test fun writesToAndroidDownloadsUsingACheckedDescriptor() {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, "passvault-test-${java.util.UUID.randomUUID()}.bin")
+            put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+        }
+        val uri = checkNotNull(resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values))
+        try {
+            val expected = byteArrayOf(1, 2, 3, 4)
+            FileCrypt.writeWhole(resolver, uri, expected)
+            assertArrayEquals(expected, resolver.openInputStream(uri)?.use { it.readBytes() })
+            assertThrows(FileCrypt.UnsafeTarget::class.java) { FileCrypt.writeWhole(resolver, uri, byteArrayOf(5)) }
+            assertArrayEquals(expected, resolver.openInputStream(uri)?.use { it.readBytes() })
+        } finally {
+            resolver.delete(uri, null, null)
+        }
     }
 
     @Test fun failingToOpenAnExistingTargetDoesNotDeleteIt() {
@@ -78,20 +144,21 @@ class FileCryptInstrumentedTest {
                 if (decrypting) FileCrypt.decrypt(resolver, sourceUri, uri, listOf(identity), { false }) {}
                 else FileCrypt.encrypt(resolver, sourceUri, uri, identity, { false }) {}
             }
-            assertThrows(FileCrypt.UnsafeTarget::class.java) { process() }
-            assertEquals(0, provider.writeAttempts)
+            assertThrows(FileNotFoundException::class.java) { process() }
+            assertEquals(1, provider.writeAttempts)
             assertEquals(0, provider.deletions)
             assertArrayEquals(original, target.readBytes())
             // Deletion is supported even though opening for writing is refused: the old cleanup would have destroyed this file.
             assertTrue(FileCrypt.delete(resolver, uri))
             assertEquals(1, provider.deletions)
             assertFalse(target.exists())
-            // A new, empty document created by the save picker still gets cleaned up when opening fails.
+            // Leave the empty picker document if writing never started. Deleting it after a separate check could race another writer.
             target.writeBytes(byteArrayOf())
             assertThrows(FileNotFoundException::class.java) { process() }
-            assertEquals(1, provider.writeAttempts)
-            assertEquals(2, provider.deletions)
-            assertFalse(target.exists())
+            assertEquals(2, provider.writeAttempts)
+            assertEquals(1, provider.deletions)
+            assertTrue(target.exists())
+            assertEquals(0L, target.length())
         }
     }
 
@@ -213,7 +280,6 @@ class FileCryptInstrumentedTest {
             val source = DocumentsContract.buildDocumentUri(first, "streamed-source")
             val target = DocumentsContract.buildDocumentUri(second, "local-target")
             assertFalse(FileCrypt.sameDocument(source, target))
-            assertFalse(FileCrypt.sameFile(resolver, source, target))
             val identity = Age.generateIdentity()
             assertThrows(FileCrypt.UnsafeTarget::class.java) {
                 FileCrypt.encrypt(resolver, source, target, identity, { false }) {}
@@ -227,7 +293,8 @@ class FileCryptInstrumentedTest {
     }
 
     /** A provider that can read and delete its document, but cannot open it for writing (permissions, quota or a transient failure). */
-    private class WriteRefusingProvider(private val source: File, private val file: File, private val nullOnWrite: Boolean, private val ignoreTruncation: Boolean = false) : ContentProvider() {
+    private class WriteRefusingProvider(private val source: File, private val file: File, private val nullOnWrite: Boolean, private val ignoreTruncation: Boolean = false,
+        private val allowWrites: Boolean = false) : TestDocumentProvider() {
         var writeAttempts = 0
         var deletions = 0
         override fun onCreate() = true
@@ -238,6 +305,10 @@ class FileCryptInstrumentedTest {
             }
             if (mode != "r") {
                 writeAttempts++
+                if (allowWrites) {
+                    assertEquals("rw", mode)
+                    return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_WRITE)
+                }
                 if (ignoreTruncation) return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_WRITE_ONLY)
                 if (nullOnWrite) return null
                 throw FileNotFoundException("Cannot open destination for writing.")
@@ -250,6 +321,10 @@ class FileCryptInstrumentedTest {
             deletions++; check(file.delete())
             return Bundle()
         }
+    }
+
+    private abstract class TestDocumentProvider : ContentProvider() {
+        override fun onCreate() = true
         override fun getType(uri: Uri) = "application/octet-stream"
         override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
         override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException()

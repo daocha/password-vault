@@ -39,6 +39,17 @@ class FileRecoveryInstrumentedTest {
         assertTrue(FileRecovery(context).recover().isEmpty())
         assertEquals("synthetic plaintext", output.readText())
     }
+    @Test fun aKnownChangedDestinationIsLeftForTheUser() {
+        val first = FileRecovery(context)
+        val id = first.begin(Uri.fromFile(output), source, true)
+        output.writeText("concurrent provider data")
+        first.stopAutomaticCleanup(id)
+
+        val restarted = FileRecovery(context)
+        assertEquals(id, restarted.recover { fail("must not delete a changed destination"); false }.single().id)
+        assertEquals("concurrent provider data", output.readText())
+    }
+
     @Test fun malformedJournalRefusesNewOutputInsteadOfForgettingPendingCleanup() {
         val recovery = FileRecovery(context)
         recovery.begin(Uri.fromFile(output), source, true)
