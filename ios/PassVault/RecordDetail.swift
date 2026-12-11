@@ -71,7 +71,7 @@ struct RecordDetail: View {
                     VStack(spacing: 16) {
                         header(record)
                         if record.isFileKey {
-                            Label(L.ios_file_encryption_unsupported, systemImage: "exclamationmark.triangle")
+                            Label(L.files_record_hint, systemImage: "key")
                                 .font(.subheadline).foregroundStyle(Color.aOnSurfaceVariant)
                         }
                         fieldsCard(record)
@@ -111,7 +111,7 @@ struct RecordDetail: View {
                         model.run({ try $0.save(updated); return updated }, done: { close() })
                     }
                     Button(L.main_cancel, role: .cancel) {}
-                } message: { Text(record.isFileKey ? L.files_delete_body_keys : L.main_delete_this_entry_body(record.name)) }
+                } message: { Text(record.isFileKey ? L.files_delete_key_body(record.name) : L.main_delete_this_entry_body(record.name)) }
             }
         }
     }

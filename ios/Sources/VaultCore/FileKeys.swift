@@ -1,16 +1,20 @@
 import Foundation
+import CryptoKit
 
 /// The label of the field that holds a file encryption key (an age identity), stored in English as on Android.
 public let ageKeyLabel = "age secret key"
 
-/// Imported keys are retained for Android backups/transfers; iOS cannot encrypt or decrypt files.
-enum FileKeys {
+/// File keys use the same secure-note representation and ordering as Android.
+public enum FileKeys {
     static let created = "fileKeyCreated"
     // Match Android, keeping surrounding whitespace previously accepted by either app.
     private static let surroundingWhitespace = CharacterSet(charactersIn: "\t\n\u{B}\u{C}\r\u{1C}\u{1D}\u{1E}\u{1F} \u{85}\u{A0}\u{1680}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}")
         .union(CharacterSet(charactersIn: "\u{2000}"..."\u{200B}"))
     static func identity(_ record: VaultRecord) -> String? {
         guard record.isNote, let value = record.fields.first(where: { $0.kind == .password && $0.label == ageKeyLabel })?.value else { return nil }
+        return normalizedIdentity(value)
+    }
+    public static func normalizedIdentity(_ value: String) -> String? {
         let text = value.trimmingCharacters(in: surroundingWhitespace)
         guard text.utf8.allSatisfy({ (33...126).contains($0) }), text == text.lowercased() || text == text.uppercased() else { return nil }
         let lower = text.lowercased()
@@ -33,6 +37,46 @@ enum FileKeys {
         }
         return checksum == 1 ? text.uppercased() : nil
     }
+
+    public static func isPostQuantum(_ identity: String) -> Bool { identity.hasPrefix("AGE-SECRET-KEY-PQ-") }
+
+    private static func date(_ record: VaultRecord) -> Date {
+        BackupReminder.parse(record.legacy[created] ?? record.updatedAt) ?? Date(timeIntervalSince1970: 0)
+    }
+
+    public static func ordered(_ records: [VaultRecord]) -> [VaultRecord] {
+        records.filter(\.isFileKey).sorted { date($0) > date($1) }
+    }
+
+    public static func forEncryption(_ records: [VaultRecord]) -> VaultRecord? {
+        ordered(records).first { $0.ageIdentity.map(isPostQuantum) ?? false }
+    }
+
+    static func record(name: String, identity: String, notes: String, importing: Bool, existing: [VaultRecord], now: Date = Date()) -> VaultRecord {
+        let dates = existing.filter(\.isFileKey).map(date)
+        let added: Date
+        if importing {
+            added = dates.min()?.addingTimeInterval(-0.001) ?? now
+        } else {
+            added = max(now, dates.max()?.addingTimeInterval(0.001) ?? now)
+        }
+        var record = VaultRecord()
+        record.name = name
+        record.type = "note"
+        record.fields = [
+            VaultField(kind: .password, label: ageKeyLabel, value: identity),
+            VaultField(kind: .note, label: "Notes", value: notes)
+        ]
+        record.updatedAt = VaultTimestamp.format(now)
+        record.legacy[created] = VaultTimestamp.format(added)
+        return record
+    }
+
+    public static func fingerprints(_ records: [VaultRecord]) -> Set<String> {
+        Set(records.compactMap(identity).map {
+            SHA256.hash(data: Data("PassVault/file-key/v1\n\($0)".utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
+        })
+    }
     static func stamp(_ records: [VaultRecord]) -> [VaultRecord] {
         records.map { record in
             guard identity(record) != nil, record.legacy[created] == nil else { return record }
@@ -54,4 +98,5 @@ enum FileKeys {
 
 extension VaultRecord {
     public var isFileKey: Bool { FileKeys.identity(self) != nil }
+    public var ageIdentity: String? { FileKeys.identity(self) }
 }

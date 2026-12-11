@@ -67,7 +67,7 @@ The dotted "never connects" line is deliberate: PassVault has no network feature
 | 🔢 **2FA authenticator** | Built-in time-based one-time codes (TOTP), like Google Authenticator. Add an account by scanning the site's QR code with the camera, reading it from a screenshot, or typing the setup key. Codes are generated offline on your phone. |
 | 🎲 **Password generator** | Create strong passwords with adjustable length and character types. |
 | 📤 **Backup and restore** | Export as CSV or as an encrypted file, and import them back after confirming. Exporting asks for your password first. 2FA setup keys (and seed phrases) are only ever included in the encrypted file, never in CSV. |
-| 🗝️ **File encryption (Android)** | Encrypt any file so only your vault can open it. The file stays wherever you save it; only the key lives in the vault, so it moves with your backups. Uses the open [age](https://age-encryption.org) format with post-quantum keys, so the `age` tool on a computer can open it too (age 1.3.0 or later, needed for post-quantum keys). |
+| 🗝️ **File encryption** | Encrypt any file so only your vault can open it. The file stays wherever you save it; only the key lives in the vault, so it moves with your backups. Uses the open [age](https://age-encryption.org) format with post-quantum keys, so the `age` tool on a computer can open it too (age 1.3.0 or later, needed for post-quantum keys). |
 | 🔄 **Change master password** | Update it any time from settings. |
 | 📋 **Careful clipboard** | Copied passwords are handled with care so they don't linger. |
 | ⌨️ **Autofill (Android)** | Fill logins into other apps and browsers. PassVault asks for your password or fingerprint each time, suggests the logins saved for that app or site, and locks again as soon as it has filled. |
@@ -253,20 +253,20 @@ Check that the code shown matches what the site expects, then save. Tap a code i
 
 ---
 
-## 🗝️ Encrypting files (Android)
+## 🗝️ Encrypting files
 
-Lock any file (a passport scan, a tax return, a photo) so only your vault can open it. Open **Settings → Security → File encryption**, or tap the encrypted-file icon in the vault's top bar.
+Lock any file (a passport scan, a tax return, a photo) so only your vault can open it. Tap the encrypted-file icon in the vault's top bar, or open **File encryption** in Settings.
 
 1. **Create a key** the first time. It is saved in the vault as a secure note, so it moves with encrypted backups and phone transfers. **Back up your vault right after:** if you lose the phone without a backup, files encrypted to that key can never be opened, not even by you.
-2. **Encrypt**: pick a file, choose where to save `name.age`, and optionally delete the original.
+2. **Encrypt**: pick a file, choose where to save `name.age`, and keep the original or remove it once you have a backup of your vault. Android offers to remove it after saving.
 3. **Decrypt**: pick a `.age` file and choose where to save the copy. The decrypted copy is not protected, so delete it when you are done.
 
 **Good to know**
 
-- PassVault never keeps the encrypted file. It stays wherever you save it (Downloads, a USB drive, cloud storage), and a vault backup stays small however many files you encrypt.
+- PassVault keeps no permanent copy of the encrypted file. It stays wherever you save it (Downloads, a USB drive, cloud storage), and a vault backup stays small however many files you encrypt.
 - Files use the open [age](https://age-encryption.org) format with post-quantum keys. On a computer, **age 1.3.0 or later** opens them, and files encrypted there to the vault's public key open in PassVault.
 - Already use age? Import an existing key to open files encrypted to it. New files are only ever encrypted with a post-quantum key: a classic `AGE-SECRET-KEY-1…` key just opens files, and PassVault asks you to create a post-quantum one before encrypting.
-- Not on iOS yet. The key shows up there as a secure note, so you can still reveal it and use it with age on a computer.
+- The iPad app installed on an Apple silicon Mac supports file encryption and can unlock with enrolled Touch ID.
 
 📖 See [docs/FILE-ENCRYPTION.md](docs/FILE-ENCRYPTION.md) for the `age` commands to use on a computer, how keys are chosen and protected, and how it is tested.
 

@@ -24,6 +24,12 @@ public enum BiometricAvailability: Equatable, Sendable {
         return BiometricAvailability(laErrorCode: ok ? nil : (error?.code ?? LAError.Code.biometryNotAvailable.rawValue), hasSensor: context.biometryType != .none)
     }
 
+    public static var systemImage: String {
+        let context = LAContext()
+        _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+        return context.biometryType == .touchID || ProcessInfo.processInfo.isiOSAppOnMac ? "touchid" : "faceid"
+    }
+
     /// The switch can always turn biometric unlock off; turning it on needs Face ID or Touch ID ready to use.
     public func canToggle(enabled: Bool) -> Bool { enabled || self == .available }
 }

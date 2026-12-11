@@ -666,7 +666,6 @@
     "ios_wallet_unrecoverable": "Sin otra copia de seguridad, esta billetera no se puede recuperar.",
     "ios_word_count": "Recuento de palabras",
     "ios_delete_private_key": "Eliminar clave privada",
-    "ios_file_encryption_unsupported": "El cifrado de archivos no es compatible con iOS, pero esta clave se conserva para las copias de seguridad y transferencias cifradas a Android. Usa PassVault en Android para cifrar o descifrar archivos.",
     "ios_delete_includes_totp": "Esto incluye {0} códigos 2FA. Sin otra copia de sus claves de configuración o de los códigos de recuperación de los sitios, podrías perder el acceso a esas cuentas.",
     "ios_discard_title": "¿Descartar cambios no guardados?",
     "ios_discard": "Descartar",
@@ -765,7 +764,10 @@
       "auto_backup_body": "Por defecto, PassVault guarda una copia de seguridad cifrada después de cada cambio en una carpeta que eliges una vez. También puedes elegir copias diarias, semanales o mensuales. Cada copia es un archivo nuevo y se abre con la contraseña de tu app. Elige una carpeta que otra app copie fuera de este teléfono, como una carpeta en una unidad en la nube de confianza (iCloud Drive, Google Drive o OneDrive) o en tu NAS. PassVault nunca se conecta a internet.",
       "totp_tab": "Códigos 2FA",
       "totp_empty_body": "Toca Agregar código 2FA y escanea el código QR que muestra un sitio cuando activas la autenticación de dos factores, o introduce su clave de configuración. Los códigos se generan sin conexión en este dispositivo. Para pasar de Google Authenticator, exporta allí y escanea su código QR aquí.",
-      "totp_camera_denied": "Se necesita acceso a la cámara para escanear. Permítelo en Ajustes, elige una captura de pantalla o introduce la clave de configuración."
+      "totp_camera_denied": "Se necesita acceso a la cámara para escanear. Permítelo en Ajustes, elige una captura de pantalla o introduce la clave de configuración.",
+      "files_intro": "Los archivos cifrados se quedan donde los guardes: en este dispositivo, en una unidad USB o en el almacenamiento en la nube. Solo la clave se guarda en la bóveda, así que viaja con tus copias de seguridad cifradas y las transferencias entre dispositivos. Los archivos usan el formato abierto age, así que la herramienta age de un ordenador también puede abrirlos (age 1.3.0 o posterior: las claves de PassVault son poscuánticas).",
+      "files_backup_needed": "Tu clave de archivos solo está en este dispositivo. Haz una copia de seguridad de la bóveda para poder abrir tus archivos aunque pierdas el dispositivo.",
+      "files_create_body": "PassVault añade una entrada de «Clave de cifrado de archivos» a tu bóveda. Los archivos que cifres solo se podrán abrir con esa clave. Si pierdes el dispositivo y careces de una copia de seguridad cifrada o de una copia transferida de la bóveda, nadie podrá abrir esos archivos, ni siquiera tú. En la copia de seguridad, la clave solo está protegida por la contraseña de la app. Quien consiga el archivo de copia puede intentar adivinar esa contraseña en un ordenador sin límite de intentos."
     },
     "AutoFill": {
       "autofill_confirm_title": "¿Rellenar estas credenciales?",

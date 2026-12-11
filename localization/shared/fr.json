@@ -666,7 +666,6 @@
     "ios_wallet_unrecoverable": "Sans une autre sauvegarde, ce portefeuille ne peut pas être récupéré.",
     "ios_word_count": "Nombre de mots",
     "ios_delete_private_key": "Supprimer la clé privée",
-    "ios_file_encryption_unsupported": "Le chiffrement des fichiers n’est pas pris en charge sur iOS, mais cette clé est conservée pour les sauvegardes et les transferts chiffrés vers Android. Utilisez PassVault sur Android pour chiffrer ou déchiffrer des fichiers.",
     "ios_delete_includes_totp": "Cela comprend {0} codes 2FA. Sans autre copie de leurs clés de configuration ni codes de récupération des sites, vous risquez de perdre l’accès à ces comptes.",
     "ios_discard_title": "Abandonner les modifications non enregistrées ?",
     "ios_discard": "Abandonner",
@@ -765,7 +764,10 @@
       "totp_tab": "Codes 2FA",
       "totp_empty_body": "Appuyez sur Ajouter un code 2FA et scannez le code QR affiché par un site lorsque vous activez l'authentification à deux facteurs, ou saisissez sa clé de configuration. Les codes sont générés hors ligne sur cet appareil. Pour passer de Google Authenticator, exportez depuis cette app et scannez son code QR ici.",
       "totp_camera_denied": "L'accès à l'appareil photo est nécessaire pour scanner. Autorisez-le dans Réglages, choisissez une capture d'écran ou entrez la clé de configuration à la place.",
-      "main_keeper_backup_body": "Entrez le mot de passe que vous avez choisi lors de l'exportation de ce fichier .pkb2 depuis Password Keeper."
+      "main_keeper_backup_body": "Entrez le mot de passe que vous avez choisi lors de l'exportation de ce fichier .pkb2 depuis Password Keeper.",
+      "files_intro": "Les fichiers chiffrés restent là où vous les enregistrez : sur cet appareil, une clé USB ou un stockage dans le cloud. Seule la clé est conservée dans le coffre-fort, elle suit donc vos sauvegardes chiffrées et vos transferts entre appareils. Les fichiers utilisent le format ouvert age : l'outil age d'un ordinateur peut donc aussi les ouvrir (age 1.3.0 ou ultérieur : les clés PassVault sont post-quantiques).",
+      "files_backup_needed": "Votre clé de fichiers n'existe que sur cet appareil. Sauvegardez le coffre-fort pour pouvoir encore ouvrir vos fichiers si vous perdez l’appareil.",
+      "files_create_body": "PassVault ajoute une entrée « Clé de chiffrement de fichiers » dans votre coffre-fort. Seule cette clé permet d’ouvrir les fichiers que vous chiffrez. Si vous perdez cet appareil sans sauvegarde chiffrée ni copie transférée du coffre-fort, personne ne pourra ouvrir ces fichiers, pas même vous. Dans la sauvegarde, la clé est protégée uniquement par le mot de passe de l’app. Quiconque obtient ce fichier peut tenter de deviner ce mot de passe sur un ordinateur, sans limite de tentatives."
     },
     "AutoFill": {
       "autofill_confirm_title": "Remplir ces identifiants ?",

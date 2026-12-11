@@ -14,7 +14,7 @@ func fileKeyChecks() throws {
         r.updatedAt = "2026-01-01T00:00:00Z"; return r
     }
     let keys = [key(classic), key(hybrid)]
-    try check(keys.allSatisfy(\.isFileKey), "iOS recognizes classic and post-quantum keys for unsupported-feature warnings")
+    try check(keys.allSatisfy(\.isFileKey), "iOS recognizes classic and post-quantum keys")
     try engine.save(keys)
     var imported = VaultRecord(); imported.name = "Old backup login"
     let restored = try engine.replaceAll([imported])
@@ -48,4 +48,31 @@ func fileKeyChecks() throws {
     }
     var wrongType = key(classic); wrongType.type = nil
     try engine.save([wrongType]); try check(try engine.replaceAll([]).isEmpty, "only note fields identify file keys")
+
+    let otherHybrid = try String(contentsOf: root.appendingPathComponent("fixtures/age-before-go/keys.txt"), encoding: .utf8)
+        .components(separatedBy: .newlines)[0]
+    let importedClassic = try engine.addFileKey(classic, name: "Classic", notes: "", importing: true)
+    try check(FileKeys.forEncryption(importedClassic) == nil, "classic keys only decrypt files")
+    var future = key(hybrid)
+    future.updatedAt = "2099-01-01T00:00:00.000Z"
+    try engine.save(importedClassic + [future])
+    let importedPQ = try engine.addFileKey(otherHybrid, name: "Imported", notes: "", importing: true)
+    try check(FileKeys.forEncryption(importedPQ)?.id == future.id, "an imported key does not rotate encryption")
+    do {
+        _ = try engine.addFileKey(otherHybrid.lowercased(), name: "Duplicate", notes: "", importing: true)
+        try check(false, "equivalent keys cannot be added twice")
+    } catch VaultEngine.FileKeyProblem.duplicate {}
+    try engine.save(importedPQ.filter { $0.ageIdentity != otherHybrid })
+    let rotated = try engine.addFileKey(otherHybrid, name: "New", notes: "", importing: false)
+    try check(FileKeys.forEncryption(rotated)?.ageIdentity == otherHybrid, "creating a key rotates even past a future stamp")
+
+    let suite = "PassVault.FileKeyChecks.\(UUID())"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let snapshot = try engine.prepareExport(password: password, csv: false)
+    try engine.save(rotated.filter { $0.ageIdentity != otherHybrid })
+    snapshot.recordBackup(defaults: defaults)
+    try check(BackupStatus(defaults: defaults).fileKeyFingerprints == FileKeys.fingerprints(rotated),
+              "backup coverage follows the snapshot, including keys edited before save completes")
+    try check(BackupStatus(defaults: defaults, decoy: true).fileKeyFingerprints.isEmpty, "backup coverage belongs to its source vault")
 }

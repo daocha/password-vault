@@ -903,121 +903,232 @@
     ]
   },
   "files_title": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_attention_title": {
     "androidFile": "strings_files.xml"
   },
   "files_settings_summary": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_intro": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_no_key_title": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_no_key_body": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_pq_needed_title": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_pq_needed_body": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_create_key": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_import_key": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_new_key": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_encrypt": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_decrypt": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_names_visible": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_public_key": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_public_key_body": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_share": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_keys": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_pq": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_x25519": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_current": {
     "androidFile": "strings_files.xml",
     "arguments": [
       "text"
+    ],
+    "apple": [
+      "PassVault"
     ]
   },
   "files_keys_body": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_classic_note": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_backup_needed": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_create_title": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_create_body": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_create_another_body": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_create_understand": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_create_action": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_name": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_imported_name": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_note": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_created": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_added": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_added_for_opening": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_added_needs_pq": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_key_exists": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_import_body": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_import_label": {
     "androidFile": "strings_files.xml",
@@ -1026,7 +1137,10 @@
     ]
   },
   "files_import_invalid": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_import_action": {
     "androidFile": "strings_files.xml",
@@ -1035,10 +1149,16 @@
     ]
   },
   "files_encrypting": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_encrypted_title": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_encrypted_body": {
     "androidFile": "strings_files.xml",
@@ -1059,33 +1179,60 @@
     "androidFile": "strings_files.xml"
   },
   "files_decrypted": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_cancelled": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_failed": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_not_age": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_no_match": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_passphrase": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_damaged": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_record_hint": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_delete_key_body": {
     "androidFile": "strings_files.xml",
     "arguments": [
       "text"
+    ],
+    "apple": [
+      "PassVault"
     ]
   },
   "files_left_behind": {
@@ -1110,7 +1257,10 @@
     "androidFile": "strings_files.xml"
   },
   "files_busy": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_encrypted_backup_warning": {
     "androidFile": "strings_files.xml"
@@ -1635,7 +1785,10 @@
     ]
   },
   "main_copied": {
-    "androidFile": "strings_main.xml"
+    "androidFile": "strings_main.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "main_copied_clears_in": {
     "androidFile": "strings_main.xml",
@@ -3679,11 +3832,6 @@
     ]
   },
   "ios_delete_private_key": {
-    "apple": [
-      "PassVault"
-    ]
-  },
-  "ios_file_encryption_unsupported": {
     "apple": [
       "PassVault"
     ]

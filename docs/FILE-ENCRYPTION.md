@@ -1,12 +1,12 @@
 # File encryption
 
-Status: Android, with the official age library. Not on iOS yet (see "iOS" below).
+Available on Android, iOS, and in the iPad app on Apple silicon Macs. All use the official Go age library.
 
 ## What it does
 
-PassVault encrypts any file to a key kept in the vault. The encrypted file is written wherever the user chooses (Downloads, a USB
-drive, cloud storage) and is never stored by PassVault. Only the key is in the vault, so it moves with what already moves the vault:
-encrypted `.pvault` backups and phone-to-phone transfers. A vault backup stays small however many files are encrypted.
+PassVault encrypts any file to a key kept in the vault. The encrypted file is saved wherever the user chooses, such as Downloads, a USB
+drive or cloud storage. PassVault keeps no permanent copy. The key travels with encrypted `.pvault` backups and device transfers.
+A vault backup stays small however many files are encrypted.
 
 Files use [age v1](https://c2sp.org/age), an open format with a published specification and test vectors. Files PassVault encrypts open
 with the official `age` command-line tool, and files encrypted there to the vault's public key open in PassVault (see "On a computer").
@@ -37,14 +37,13 @@ The app uses the same library as the `age` tool, so the two agree by constructio
   post-quantum key before it encrypts. The choice is `FileKeys.forEncryption`, and `FileCrypt.encrypt` refuses a classic recipient as
   well. The screen suggests encrypting old files again; that cannot protect copies someone already has.
 - **Where it lives.** A key is an ordinary secure note: one password-kind field labelled `age secret key` holding the identity string,
-  plus a notes field. Nothing in the vault format changes, so backups, transfers, iOS and older Android builds keep the entry as a note
-  (iOS shows it as a note with a hidden field). Android recognises it by that label and a valid identity, hides its Edit button, gives
-  it a key icon and warns before it is deleted.
+  plus a notes field. Backups, transfers and older builds keep the entry as a note. Both apps recognise it by that label and a valid
+  identity, hide its Edit button, give it a key icon and warn before it is deleted.
 - **Several keys.** Every key in the vault is tried when decrypting. New files are encrypted to the most recently added post-quantum key
   only; age's rule is not to mix post-quantum and classic recipients in one file. "Added" is a `fileKeyCreated` timestamp in the record's
   hidden `legacy` metadata (kept by backups, transfers and iOS), not `updatedAt`: moving an old key into a group must not make it
   active again after the user rotated away from it. An entry without the stamp (from the first test build, or made by
-  hand on iOS) is stamped from its `updatedAt` by `VaultEngine` as soon as it is loaded (in memory) or saved, before an edit can change that.
+  hand on an older build) is stamped from its `updatedAt` by `VaultEngine` when it is loaded or saved, before an edit can change that.
   A key created in the app is stamped after the newest existing key even if the clock is behind it (set back, or a restored key stamped
   in the future), so creating a key always makes it the active one.
 - **Imported keys.** Importing a key is for opening files encrypted to it (old archives, say), so it must not silently become the key new
@@ -52,7 +51,7 @@ The app uses the same library as the `age` tool, so the two agree by constructio
   the current key. Only a post-quantum key imported into a vault that has none becomes the key for new files. After importing a classic key
   into such a vault, the app says a post-quantum key is needed to encrypt.
 - **Public key.** Derived from the secret key when the screen opens; never stored. It can be copied (not marked sensitive, not
-  auto-cleared: it is not a secret) or shared through Android's share sheet so a computer can encrypt for the vault.
+  auto-cleared: it is not a secret) or shared through the system share sheet so a computer can encrypt for the vault.
 
 ## Strength
 
@@ -86,8 +85,7 @@ Like any private key, losing it loses the files. PassVault reduces the chance:
 - Deleting a key entry (alone or in a bulk delete) shows a specific warning.
 - Importing never deletes a key. A full replacement from a backup made before a key was created keeps that key (still the one new files
   use if it is the newest), and an import reusing a key's entry id for something else keeps both, the old key under a new id.
-  iOS applies the same preservation rule to the secure-note keys, validates their age encoding/checksum, and stamps older keys before
-  an edit can change their creation order on return to Android.
+  Both apps validate the age encoding and checksum, and stamp older keys before an edit can change their creation order.
 - Changing the app password keeps the key: it is vault content, re-encrypted with the vault.
 
 ## Flows (Android)
@@ -160,6 +158,8 @@ PassVault has no age implementation of its own. All cryptography and all reading
   JNI. Gradle runs it when something in `agelib/` changes. gomobile chooses module versions by itself, so the script then reads from each
   finished library what it was built from, and fails unless every module's version and checksum is in `go.sum` and the Go version is the
   one in `go.mod`. All libraries have the 16 KB pages Google Play requires.
+- `agelib/build-apple.sh`: builds a static archive from the same pinned Go module for the iOS device and simulator SDKs. The iPad app
+  on Apple silicon Macs uses the iOS device archive. The Swift bridge supplies bounded reads and writes using file descriptors.
 - `Age.kt`: connects the app's streams to it, in parts of 64 KiB, so a file's size is not limited by memory. What a stream throws (a full
   drive, a cancelled job) comes out unchanged. A native library that does not load is an ordinary failure of the file job.
 - `AgeKey.kt`: recognises a key by its standard encoding, Bech32 with its checksum, in plain Kotlin. Every vault is searched for keys when
@@ -222,12 +222,21 @@ known vulnerability that applies to it. To upgrade:
    itself, set `toolchain` in `go.mod` to the fixed version.
 3. Build the app. If the build says a module is not in `go.sum`, run the `go get` it names.
 4. If the test kit changed, copy it to `fixtures/age-testkit` (`fixtures/age.md`).
-5. Open a pull request: CI runs the Android tests with the new library. Users get it with the next release of the app.
+5. Open a pull request: CI builds both apps with the new library and runs their platform tests. Users get it with the next release of the app.
 
 The encrypted format is versioned apart from the library (`age-encryption.org/v1`), so files and keys stay valid across upgrades.
 
-## iOS
+## Flows on iOS and Apple silicon Macs
 
-The key entry already travels to iOS as a secure note, and its secret key can be revealed there and used with any age tool, so files
-are never stranded on Android. To encrypt on iOS, `agelib/` can be bound for it with `gomobile bind -target=ios`, so both apps would use the
-same library.
+Open **File encryption** from the vault toolbar or from Settings. The iPad app installed on an Apple silicon Mac has the same feature.
+
+- **Encrypt or decrypt.** The app reads the source through the system picker with security-scoped access and file coordination. It streams
+  into a private temporary file, with complete file protection requested before writing. The system save picker receives only a completed
+  file. For decryption, Go age must authenticate the entire payload and accept the end of the stream before export is offered.
+- **Save.** The system manages the destination, filename changes and conflicts. The Apple app does not offer to delete the original.
+  The decrypted copy is plaintext, wherever it is saved.
+- **Cancellation.** Cancelling or locking prevents the app from offering the worker's output and removes its private staging file. If a file
+  provider has blocked a read, the worker finishes cleanup when the read returns. The next launch sweeps temporary output left by an
+  abruptly stopped process. Once the user confirms export, the system and the selected provider control the copy.
+- **Tests.** The iOS app tests open classic and post-quantum files from older Android builds, round-trip a new hybrid key, and check ASCII
+  armor, a wrong key, truncation, cancellation and temporary file cleanup through the Swift bridge.

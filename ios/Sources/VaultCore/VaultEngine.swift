@@ -320,6 +320,16 @@ public final class VaultEngine: @unchecked Sendable {
         records = updated
         try storage.removeBlobs(keeping: liveBlobs(value))
     } }
+    public enum FileKeyProblem: Error { case invalid, duplicate }
+
+    /// Adds a key against the current vault snapshot, including its creation order.
+    public func addFileKey(_ value: String, name: String, notes: String, importing: Bool) throws -> [VaultRecord] { try stored {
+        guard key != nil else { throw VaultError.locked }
+        guard let identity = FileKeys.normalizedIdentity(value), importing || FileKeys.isPostQuantum(identity) else { throw FileKeyProblem.invalid }
+        guard !records.contains(where: { $0.ageIdentity == identity }) else { throw FileKeyProblem.duplicate }
+        try save(records + [FileKeys.record(name: name, identity: identity, notes: notes, importing: importing, existing: records)])
+        return records
+    } }
     /// Changes the open vault's password: the decoy vault's when the decoy is open. Also replaces the data key and re-encrypts the vault, so
     /// nothing derived from the old password or old state can open future data.
     ///
@@ -430,7 +440,8 @@ public final class VaultEngine: @unchecked Sendable {
         var candidate = try authenticate(password).key; defer { candidate.resetBytes(in: 0..<candidate.count) }
         let snapshotAt = Date(), sourceInstance = instance(activeDecoy)
         let data = csv ? Data(try VaultCSV.exportRecords(records).utf8) : try VaultCrypto.exportBackup(records, password: password)
-        return VaultExport(data: data, csv: csv, decoy: activeDecoy, instance: sourceInstance, snapshotAt: snapshotAt)
+        return VaultExport(data: data, csv: csv, decoy: activeDecoy, instance: sourceInstance, snapshotAt: snapshotAt,
+                           fileKeyFingerprints: csv ? [] : FileKeys.fingerprints(records))
     } }
     /// Turning on automatic backups: verifies the open vault's password (a counted attempt) and returns a backup key
     /// (`VaultCrypto.backupKey`) sealed under the open vault's data key, to keep in ordinary preferences. Only this vault, unlocked, can
@@ -450,7 +461,8 @@ public final class VaultEngine: @unchecked Sendable {
         if !force, let lastDigest, lastDigest == digest { return .unchanged }
         let snapshotAt = Date(), sourceInstance = instance(activeDecoy)
         let data = try VaultCrypto.exportBackup(records, backupKey: backupKey)
-        return .ready(VaultExport(data: data, csv: false, decoy: activeDecoy, instance: sourceInstance, snapshotAt: snapshotAt), digest: digest)
+        return .ready(VaultExport(data: data, csv: false, decoy: activeDecoy, instance: sourceInstance, snapshotAt: snapshotAt,
+                                  fileKeyFingerprints: FileKeys.fingerprints(records)), digest: digest)
     } }
     /// Verifies the open vault's password (a counted attempt) and seals its records for another phone under a new one-time code.
     public func exportTransfer(password: String) throws -> (code: String, data: Data) { try stored {

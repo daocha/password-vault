@@ -42,6 +42,7 @@ public struct BackupStatus {
     public var lastBackup: Date? { serialized { defaults.object(forKey: prefix + "lastBackupAt") as? Date } }
     public var snapshotAt: Date? { serialized { defaults.object(forKey: prefix + "backupSnapshotAt") as? Date ?? lastBackup } }
     public var instance: Int { serialized { defaults.integer(forKey: prefix + "backupInstance") } }
+    public var fileKeyFingerprints: Set<String> { serialized { Set(defaults.stringArray(forKey: prefix + "backupFileKeys") ?? []) } }
     public var intervalDays: Int {
         get { serialized { defaults.object(forKey: prefix + "backupReminderDays") as? Int ?? 30 } }
         nonmutating set { serialized { defaults.set(newValue, forKey: prefix + "backupReminderDays") } }
@@ -50,18 +51,19 @@ public struct BackupStatus {
         get { serialized { defaults.object(forKey: prefix + "backupSnoozeUntil") as? Date } }
         nonmutating set { serialized { defaults.set(newValue, forKey: prefix + "backupSnoozeUntil") } }
     }
-    public func record(savedAt: Date, snapshotAt: Date, instance: Int) {
+    public func record(savedAt: Date, snapshotAt: Date, instance: Int, fileKeyFingerprints: Set<String> = []) {
         serialized {
             guard instance == self.instance else { return }
             defaults.set(savedAt, forKey: prefix + "lastBackupAt")
             defaults.set(snapshotAt, forKey: prefix + "backupSnapshotAt")
+            defaults.set(fileKeyFingerprints.sorted(), forKey: prefix + "backupFileKeys")
             defaults.removeObject(forKey: prefix + "backupSnoozeUntil")
         }
     }
     public func clear() {
         serialized {
             defaults.set(instance &+ 1, forKey: prefix + "backupInstance")
-            for key in ["lastBackupAt", "backupSnapshotAt", "backupReminderDays", "backupSnoozeUntil"] { defaults.removeObject(forKey: prefix + key) }
+            for key in ["lastBackupAt", "backupSnapshotAt", "backupReminderDays", "backupSnoozeUntil", "backupFileKeys"] { defaults.removeObject(forKey: prefix + key) }
         }
     }
 }
@@ -73,8 +75,9 @@ public struct VaultExport: Sendable {
     public let decoy: Bool
     public let instance: Int
     public let snapshotAt: Date
+    public let fileKeyFingerprints: Set<String>
     public func recordBackup(defaults: UserDefaults = .standard, savedAt: Date = Date()) {
         guard !csv else { return }
-        BackupStatus(defaults: defaults, decoy: decoy).record(savedAt: savedAt, snapshotAt: snapshotAt, instance: instance)
+        BackupStatus(defaults: defaults, decoy: decoy).record(savedAt: savedAt, snapshotAt: snapshotAt, instance: instance, fileKeyFingerprints: fileKeyFingerprints)
     }
 }
