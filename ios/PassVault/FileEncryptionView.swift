@@ -66,6 +66,7 @@ struct FileEncryptionView: View {
     var backUp: () -> Void
 
     @State private var opening = false
+    @State private var pickerGeneration: Int?
     @State private var decrypting = false
     @State private var keySheet: KeySheet?
     @State private var publicKey: String?
@@ -130,7 +131,10 @@ struct FileEncryptionView: View {
                 .interactiveDismissDisabled()
             }
         }
-        .onDisappear { session.cancel(owner: owner) }
+        .onDisappear {
+            pickerGeneration = nil
+            session.cancel(owner: owner)
+        }
     }
 
     private func operationsSection(hasKeys: Bool, canEncrypt: Bool) -> some View {
@@ -208,11 +212,13 @@ struct FileEncryptionView: View {
 
     private func pick(decrypting: Bool) {
         self.decrypting = decrypting
+        pickerGeneration = model.generation
         opening = true
     }
 
     private func picked(_ result: Result<URL, Error>) {
-        guard model.unlocked else { return }
+        defer { pickerGeneration = nil }
+        guard model.unlocked, pickerGeneration == model.generation else { return }
         do {
             let url = try result.get()
             let operation: AgeFiles.Operation

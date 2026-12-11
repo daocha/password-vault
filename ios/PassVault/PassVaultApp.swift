@@ -40,7 +40,7 @@ import AVFoundation
     @Published var sending: TransferPayload?
     private var backgroundedAt: Date?
     private(set) var engine: VaultEngine? = nil
-    private var generation = 0
+    private(set) var generation = 0
     private var pendingLock: Task<Bool, Never>?
     private var biometricAutoPrompted = false
     private var protectedDataAvailable = true
