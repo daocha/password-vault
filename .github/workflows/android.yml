@@ -39,14 +39,10 @@ jobs:
       - name: Release script tests
         run: python3 -m unittest discover -s scripts/tests -v
 
-      # The official age tools (filippo.io/age), so AgeInteropTest checks both directions against them. The version is pinned and Go
-      # verifies the module against its checksum database; the runner's Go fetches the toolchain the module needs.
-      - name: Official age tools for the interop test
-        run: |
-          go install filippo.io/age/cmd/...@v1.3.2
-          echo "AGE_BIN_DIR=$(go env GOPATH)/bin" >> "$GITHUB_ENV"
-          echo "AGE_INTEROP_REQUIRED=1" >> "$GITHUB_ENV"
-          "$(go env GOPATH)/bin/age" --version
+      # The age library is Go (agelib/). Gradle builds it for Android with the runner's Go, which fetches the version go.mod names.
+      - name: Age library tests
+        working-directory: agelib
+        run: go vet ./... && go test ./...
 
       - name: Build, unit tests and lint
         working-directory: android
@@ -56,14 +52,6 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging android/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/passvault-apk-badging.txt"
           python3 scripts/generate-localizations.py check --android-badging "$RUNNER_TEMP/passvault-apk-badging.txt"
-
-      # A skipped interop test would still leave the build green: require that all of it ran, against the official tools.
-      - name: Check the age interop test ran
-        run: |
-          result=android/app/build/test-results/testDebugUnitTest/TEST-app.passvault.AgeInteropTest.xml
-          grep -o '<testsuite [^>]*>' "$result"
-          grep -q 'skipped="0" failures="0" errors="0"' "$result"
-          ! grep -q 'tests="0"' "$result"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: PassVault-debug, path: android/app/build/outputs/apk/debug/app-debug.apk }

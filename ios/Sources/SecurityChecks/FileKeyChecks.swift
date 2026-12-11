@@ -32,7 +32,7 @@ func fileKeyChecks() throws {
     let reused = try engine.merge([imported])
     try check(reused.contains { $0.id == imported.id && !$0.isNote } && reused.contains { $0.isNote && $0.fields.first?.value == hybrid }, "same-id login cannot discard a file key")
     // Matching the same secret under a different id/case/whitespace does not create duplicates.
-    var matching = key(" \n" + classic.lowercased() + "\n")
+    var matching = key(" \n\u{1C}\u{85}" + classic.lowercased() + "\u{200B}\n")
     let matchingImport = try engine.replaceAll([matching])
     try check(matchingImport.count == 2, "equivalent imported secret is not retained twice")
     engine.lock(); loaded = try engine.unlock(password: password)
@@ -42,7 +42,7 @@ func fileKeyChecks() throws {
     engine.lock(); loaded = try engine.unlock(password: password)
     try check(loaded[0].legacy["fileKeyCreated"] == "2026-01-01T00:00:00Z", "editing does not rotate an old unstamped key")
     // Corrupted Bech32, mixed case and wrong record types are ordinary notes, not undeletable file keys.
-    for secret in [String(classic.dropLast()) + "Y", "AGE-secret-KEY-" + String(classic.dropFirst(15)), "AGE-SECRET-KEY-PQ-1invalid"] {
+    for secret in [String(classic.dropLast()) + "Y", "AGE-secret-KEY-" + String(classic.dropFirst(15)), "AGE-SECRET-KEY-PQ-1invalid", String(classic.prefix(20)) + "\u{85}" + String(classic.dropFirst(20))] {
         try engine.save([key(secret)])
         try check(try engine.replaceAll([]).isEmpty, "invalid age key is not preserved")
     }

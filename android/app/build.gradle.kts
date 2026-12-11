@@ -40,6 +40,13 @@ val devUpdateSecret = devUpdateHost?.let {
         require(Regex("[0-9a-f]{32}").matches(secret)) { "$file must hold a 32-digit hex secret; delete it to make a new one" }
     }
 }
+// The official age library (filippo.io/age), built from agelib/ by Go's own tool. Needs Go and the NDK; see agelib/build-android.sh.
+val ageLibrary = tasks.register<BuildAgeLibrary>("buildAgeLibrary") {
+    group = "build"; description = "Builds the age library for Android with gomobile."
+    sources.from(listOf("agelib.go", "go.mod", "go.sum", "build-android.sh").map { rootProject.layout.projectDirectory.file("../agelib/$it") })
+    aar.set(layout.buildDirectory.file("agelib/agelib.aar"))
+    sdk.set(androidComponents.sdkComponents.sdkDirectory.map { it.asFile.path })
+}
 // Interface text lives in localization/ (see its README). Each build generates the string resources from it.
 val localization = rootProject.layout.projectDirectory.dir("../localization")
 android {
@@ -104,8 +111,8 @@ android {
         create("qa") { initWith(getByName("debug")); applicationIdSuffix = ".qa"; versionNameSuffix = "-qa"; manifestPlaceholders["appLabel"] = "PassVault QA"; buildConfigField("boolean", "ALLOW_SOFTWARE_KEYSTORE", "true")
             buildConfigField("boolean", "REQUIRE_UNLOCKED_DEVICE", "false"); buildConfigField("String", "UPDATE_CHANNEL", "\"none\""); buildConfigField("String", "DEV_UPDATE_URL", "\"\"") }
     }
-    // Instrumented tests open transfers written by the iOS app (fixtures/transfer).
-    sourceSets.getByName("androidTest") { assets.srcDir("../../fixtures/transfer") }
+    // Instrumented tests open transfers written by the iOS app (fixtures/transfer) and age files (fixtures/age.md).
+    sourceSets.getByName("androidTest") { assets.srcDirs("../../fixtures/transfer", "../../fixtures/age-testkit", "../../fixtures/age-before-go", "../../fixtures/age-spec") }
     // Network, install permission and FileProvider exist in debug only when a LAN update server is set.
     if (devUpdateHost != null) sourceSets.getByName("debug") {
         manifest.srcFile("src/lanUpdate/AndroidManifest.xml")
@@ -164,6 +171,20 @@ class GeneratedStringsFolder(
     override fun asArguments() = listOf("-Dpassvault.generatedRes=${folder.get().asFile.path}")
 }
 
+/** Runs agelib/build-android.sh when the Go code, its pinned versions or the script changed. */
+abstract class BuildAgeLibrary : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val sources: ConfigurableFileCollection
+    @get:OutputFile abstract val aar: RegularFileProperty
+    @get:Internal abstract val sdk: Property<String>
+    @get:Inject abstract val exec: ExecOperations
+    @TaskAction fun build() {
+        exec.exec {
+            commandLine(sources.files.single { it.name == "build-android.sh" }.path, aar.get().asFile.path)
+            environment("ANDROID_HOME", sdk.get()); environment("JAVA_HOME", System.getProperty("java.home"))
+        }
+    }
+}
+
 /** Lets the debug app use plain HTTP to the LAN update host and nowhere else. */
 abstract class LanNetworkConfig : DefaultTask() {
     @get:Input abstract val host: Property<String>
@@ -215,8 +236,10 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")
     implementation("com.google.zxing:core:3.5.3")
+    // Encrypting files (age). Only Age.kt uses it.
+    implementation(files(ageLibrary.flatMap { it.aar }))
     // KeePass (.kdbx) import: Argon2d/Argon2id, ChaCha20 and Salsa20 (libsodium has Argon2id only). R8 keeps only the classes used.
-    implementation("org.bouncycastle:bcprov-jdk18on:1.81")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     // In-app updates: Google Play's update flow for Play installs (talks to the Play Store app, not the network).
     implementation("com.google.android.play:app-update:2.1.0")
     // App password guessability (zxcvbn): dictionaries, keyboard patterns, dates and l33t, all bundled in the jar; nothing is sent anywhere.
@@ -230,13 +253,4 @@ dependencies {
     // The empty activity Compose tests host their content in; only in the emulator-only qa build, never in a release.
     "qaImplementation"("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("org.json:json:20250517")
-}
-
-// AgeInteropTest runs against the official age tools when AGE_BIN_DIR points at them (CI); rerun the tests when that changes.
-tasks.withType<Test>().configureEach {
-    for (name in listOf("AGE_BIN_DIR", "AGE_INTEROP_REQUIRED")) {
-        val value = providers.environmentVariable(name).orElse("")
-        inputs.property(name, value)
-        environment(name, value.get())
-    }
 }

@@ -152,7 +152,7 @@ object AutoBackupFiles {
         override fun create(name: String, bytes: ByteArray) {
             val uri = DocumentsContract.createDocument(resolver, parent, NearbyShare.TYPE, name) ?: throw java.io.IOException("Cannot create the backup file.")
             // A partial file is emptied and deleted, so it never looks like a complete backup.
-            FileCrypt.writeWhole(resolver, uri, bytes)
+            FileCrypt.writeWhole(resolver, uri, bytes, created = true)
         }
     }
 }

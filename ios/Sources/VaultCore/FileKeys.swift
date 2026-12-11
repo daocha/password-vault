@@ -6,9 +6,12 @@ public let ageKeyLabel = "age secret key"
 /// Imported keys are retained for Android backups/transfers; iOS cannot encrypt or decrypt files.
 enum FileKeys {
     static let created = "fileKeyCreated"
+    // Match Android, keeping surrounding whitespace previously accepted by either app.
+    private static let surroundingWhitespace = CharacterSet(charactersIn: "\t\n\u{B}\u{C}\r\u{1C}\u{1D}\u{1E}\u{1F} \u{85}\u{A0}\u{1680}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}")
+        .union(CharacterSet(charactersIn: "\u{2000}"..."\u{200B}"))
     static func identity(_ record: VaultRecord) -> String? {
         guard record.isNote, let value = record.fields.first(where: { $0.kind == .password && $0.label == ageKeyLabel })?.value else { return nil }
-        let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = value.trimmingCharacters(in: surroundingWhitespace)
         guard text.utf8.allSatisfy({ (33...126).contains($0) }), text == text.lowercased() || text == text.uppercased() else { return nil }
         let lower = text.lowercased()
         guard let split = lower.lastIndex(of: "1") else { return nil }

@@ -146,11 +146,11 @@ class VaultStorageInstrumentedTest {
     }
 
     @Test fun restoringAnOlderBackupKeepsTheCurrentFileKeyAndItsFilesReadable() {
-        val older = FileKeys.record("older key", Age.generateIdentity().encoded, "", Instant.parse("2026-01-01T00:00:00Z"))
-        val current = FileKeys.newKey("current key", Age.generateIdentity().encoded, "", listOf(older), Instant.parse("2026-06-01T00:00:00Z"))
+        val older = FileKeys.record("older key", Age.generateIdentity(), "", Instant.parse("2026-01-01T00:00:00Z"))
+        val current = FileKeys.newKey("current key", Age.generateIdentity(), "", listOf(older), Instant.parse("2026-06-01T00:00:00Z"))
         val plain = "encrypted after the old backup".toByteArray()
         val encrypted = ByteArrayOutputStream().also {
-            Age.encrypt(ByteArrayInputStream(plain), it, listOf(Age.parseIdentity(current.ageIdentity!!).recipient))
+            Age.encrypt(ByteArrayInputStream(plain), it, Age.recipient(current.ageIdentity!!))
         }.toByteArray()
         engine.create(password); engine.save(listOf(record("new login"), older, current))
         val restored = engine.replaceAll(listOf(record("old login"), older))
@@ -160,16 +160,16 @@ class VaultStorageInstrumentedTest {
         val loaded = engine.unlock(password)
         assertEquals(current.ageIdentity, FileKeys.of(loaded).first().ageIdentity)
         val out = ByteArrayOutputStream()
-        Age.decrypt(ByteArrayInputStream(encrypted), out, FileKeys.of(loaded).map { Age.parseIdentity(it.ageIdentity!!) })
+        Age.decrypt(ByteArrayInputStream(encrypted), out, FileKeys.of(loaded).map { it.ageIdentity!! })
         assertArrayEquals(plain, out.toByteArray())
     }
 
     @Test fun mergingAFileKeyIdCollisionKeepsBothSecretsAfterUnlocking() {
-        val current = FileKeys.record("current", Age.generateIdentity().encoded, "")
-        val imported = FileKeys.record("imported", Age.generateIdentity().encoded, "").copy(id = current.id)
+        val current = FileKeys.record("current", Age.generateIdentity(), "")
+        val imported = FileKeys.record("imported", Age.generateIdentity(), "").copy(id = current.id)
         val plain = "files for each key".toByteArray()
         val encrypted = listOf(current, imported).map { key -> ByteArrayOutputStream().also {
-            Age.encrypt(ByteArrayInputStream(plain), it, listOf(Age.parseIdentity(key.ageIdentity!!).recipient))
+            Age.encrypt(ByteArrayInputStream(plain), it, Age.recipient(key.ageIdentity!!))
         }.toByteArray() }
         engine.create(password); engine.save(listOf(current))
         val merged = engine.merge(listOf(imported))
@@ -181,14 +181,14 @@ class VaultStorageInstrumentedTest {
         assertEquals(setOf(current.ageIdentity, imported.ageIdentity), FileKeys.of(loaded).map { it.ageIdentity }.toSet())
         for (file in encrypted) {
             val out = ByteArrayOutputStream()
-            Age.decrypt(ByteArrayInputStream(file), out, FileKeys.of(loaded).map { Age.parseIdentity(it.ageIdentity!!) })
+            Age.decrypt(ByteArrayInputStream(file), out, FileKeys.of(loaded).map { it.ageIdentity!! })
             assertArrayEquals(plain, out.toByteArray())
         }
     }
 
     @Test fun keyEntriesAreStampedByTheEngineWhenSavedOrLoaded() {
         // A key entry from another app or an earlier build: no creation stamp, only updatedAt.
-        val unstamped = FileKeys.record("key", Age.generateIdentity().encoded, "").copy(legacy = emptyMap(), updatedAt = "2026-01-01T00:00:00Z")
+        val unstamped = FileKeys.record("key", Age.generateIdentity(), "").copy(legacy = emptyMap(), updatedAt = "2026-01-01T00:00:00Z")
         engine.create(password)
         val saved = engine.save(listOf(unstamped, record("login")))
         assertEquals("2026-01-01T00:00:00Z", saved[0].legacy[FileKeys.CREATED]); assertEquals("login", saved[1].name)

@@ -10,7 +10,7 @@ import org.junit.Test
 
 class MainActivityFileStateInstrumentedTest {
     @Test fun recreationReleasesSecretsWhileTheOldWorkerStillOwnsItsOutput() {
-        val records = listOf(FileKeys.record("private file key", Age.generateIdentity().encoded, "private note"))
+        val records = listOf(FileKeys.record("private file key", Age.generateIdentity(), "private note"))
         val ticket = FileJobs.shared.start()!!
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
         // QA emulators keep a PIN and may remain locked. Change only this test's windows; no production lock-screen behavior changes.
@@ -58,6 +58,49 @@ class MainActivityFileStateInstrumentedTest {
                 assertNull("Recreation must not release an output whose cleanup is still running", FileJobs.shared.start())
             }
         } finally { FileJobs.shared.finish(ticket); scenario?.close(); app.unregisterActivityLifecycleCallbacks(windows) }
+    }
+
+    @Test fun theLeftBehindWarningDoesNotDependOnTheJournal() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val journal = java.io.File(context.noBackupFilesDir, "passvault/file-recovery")
+        FileRecovery(context).pending().forEach { FileRecovery(context).finish(it.id) }
+        val source = FileVault(false, Long.MAX_VALUE); val output = java.io.File(context.cacheDir, "left-behind-test.txt").apply { writeText("synthetic plaintext") }
+        val uri = android.net.Uri.fromFile(output)
+        val id = FileRecovery(context).begin(uri, source, true); val original = journal.readBytes()
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                journal.writeBytes(original.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() })
+                MainActivity::class.java.getDeclaredMethod("queueLeftBehind", FileVault::class.java, Boolean::class.javaPrimitiveType, String::class.java, Boolean::class.javaPrimitiveType)
+                    .apply { isAccessible = true }.invoke(activity, source, true, id, true)
+            }
+            assertTrue(FileNotices.shared.pending.value.any { it.source == source && it.recoveryId == id })
+            assertTrue("kept on disk, whatever happens to this process", java.io.File(context.noBackupFilesDir, "passvault-kept-outputs/$id").exists())
+        } finally {
+            journal.writeBytes(original); FileRecovery(context).finish(id); scenario.close(); output.delete()
+            FileNotices.shared.pending.value.filter { it.source == source }.forEach(FileNotices.shared::acknowledge)
+        }
+    }
+
+    @Test fun lockingWhileTheSavePickerIsOpenIsExplainedAndDeletesNothing() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val chosen = java.io.File(context.cacheDir, "chosen-backup.pvault").apply { writeBytes(byteArrayOf()) }
+        val source = FileVault(true, Long.MAX_VALUE)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                fun export(uri: android.net.Uri?) = MainActivity::class.java.getDeclaredMethod("writeExport", android.net.Uri::class.java).apply { isAccessible = true }.invoke(activity, uri)
+                MainActivity::class.java.getDeclaredField("pickerVault").apply { isAccessible = true }.set(activity, source)
+                // The lock dropped the prepared export. Leaving the picker without a file needs no word.
+                export(null); assertTrue(FileNotices.shared.pending.value.none { it.source == source })
+                export(android.net.Uri.fromFile(chosen))
+                assertEquals(activity.getString(R.string.files_unwritten), FileNotices.shared.pending.value.single { it.source == source }.text)
+            }
+            assertTrue(chosen.exists())
+        } finally {
+            scenario.close(); chosen.delete()
+            FileNotices.shared.pending.value.filter { it.source == source }.forEach(FileNotices.shared::acknowledge)
+        }
     }
 
     private fun set(activity: MainActivity, name: String, type: Class<*>, value: Any) {

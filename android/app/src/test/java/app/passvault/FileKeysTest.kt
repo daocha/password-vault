@@ -21,15 +21,15 @@ class FileKeysTest {
 
     @Test fun newestKeyComesFirst() {
         val old = FileKeys.record("old", identity, "", Instant.parse("2026-01-01T00:00:00Z"))
-        val new = FileKeys.record("new", Age.generateIdentity().encoded, "", Instant.parse("2026-06-01T00:00:00.5Z"))
+        val new = FileKeys.record("new", TestAgeKeys.postQuantum(), "", Instant.parse("2026-06-01T00:00:00.5Z"))
         // An entry without the stamp (made by hand on another app) falls back to updatedAt.
-        val unstamped = FileKeys.record("unstamped", Age.generateIdentity().encoded, "").copy(legacy = emptyMap(), updatedAt = "2026-03-01T00:00:00Z")
+        val unstamped = FileKeys.record("unstamped", TestAgeKeys.postQuantum(), "").copy(legacy = emptyMap(), updatedAt = "2026-03-01T00:00:00Z")
         assertEquals(listOf("new", "unstamped", "old"), FileKeys.of(listOf(old, VaultRecord(name = "x"), new, unstamped)).map { it.name })
     }
 
     @Test fun editingAnOldKeyDoesNotMakeItActive() {
         val old = FileKeys.record("old", identity, "", Instant.parse("2026-01-01T00:00:00Z"))
-        val new = FileKeys.record("new", Age.generateIdentity().encoded, "", Instant.parse("2026-06-01T00:00:00Z"))
+        val new = FileKeys.record("new", TestAgeKeys.postQuantum(), "", Instant.parse("2026-06-01T00:00:00Z"))
         // Moving the old key to a group (or any other edit) bumps updatedAt; the key added last stays active.
         val regrouped = old.copy(group = "Archive", updatedAt = "2026-09-01T00:00:00Z")
         assertEquals(listOf("new", "old"), FileKeys.of(listOf(regrouped, new)).map { it.name })
@@ -39,21 +39,59 @@ class FileKeysTest {
         assertFalse(FileKeys.needsBackup(listOf(regrouped, new), Instant.parse("2026-07-01T00:00:00Z"), backedUp))
     }
 
+    @Test fun newFilesOnlyEverUseAPostQuantumKey() {
+        fun classic(name: String, at: String) = FileKeys.record(name, identity, "", Instant.parse(at))
+        fun pq(name: String, at: String) = FileKeys.record(name, TestAgeKeys.postQuantum(), "", Instant.parse(at))
+        assertNull(FileKeys.forEncryption(emptyList()))
+        // A classic key is never used, not even as the vault's only key or its newest.
+        val old = classic("classic", "2026-01-01T00:00:00Z"); assertFalse(FileKeys.isPostQuantum(old))
+        assertNull(FileKeys.forEncryption(listOf(old, VaultRecord(name = "login"))))
+        val first = pq("first", "2026-02-01T00:00:00Z"); val second = pq("second", "2026-03-01T00:00:00Z"); val newest = classic("newest", "2026-04-01T00:00:00Z")
+        assertTrue(FileKeys.isPostQuantum(first))
+        assertEquals("second", FileKeys.forEncryption(listOf(old, first, newest, second))!!.name)
+        // Deleting the post-quantum keys does not fall back to a classic one.
+        assertNull(FileKeys.forEncryption(listOf(old, newest)))
+        // Every key, classic or not, still opens files.
+        assertEquals(listOf("newest", "second", "first", "classic"), FileKeys.of(listOf(old, first, newest, second)).map { it.name })
+        // A key typed in lower case is the same key; an entry that only looks like a key is none.
+        val lower = first.copy(fields = first.fields.map { if (it.label == AGE_KEY_LABEL) it.copy(value = " " + it.value.lowercase()) else it })
+        assertEquals("first", FileKeys.forEncryption(listOf(lower))!!.name)
+        assertFalse(FileKeys.isPostQuantum(first.copy(fields = first.fields.map { if (it.label == AGE_KEY_LABEL) it.copy(value = "AGE-SECRET-KEY-PQ-1NOTAKEY") else it })))
+    }
+
+    @Test fun addingAKeySaysWhatItIsUsedFor() {
+        val classic = FileKeys.imported("classic", identity, "", emptyList())
+        fun importPq(existing: List<VaultRecord>) = FileKeys.imported("pq", TestAgeKeys.postQuantum(), "", existing)
+        assertEquals(FileKeys.Added.needsPostQuantum, FileKeys.added(classic, emptyList()))
+        assertEquals(FileKeys.Added.forEncryption, FileKeys.added(importPq(emptyList()), emptyList()))
+        // The first post-quantum key is used for new files although an import is stamped before the keys already there.
+        val pq = importPq(listOf(classic))
+        assertEquals(FileKeys.Added.forEncryption, FileKeys.added(pq, listOf(classic)))
+        assertEquals(listOf("classic", "pq"), FileKeys.of(listOf(classic, pq)).map { it.name }); assertEquals("pq", FileKeys.forEncryption(listOf(classic, pq))!!.name)
+        // Later imports of either type only open files.
+        val both = listOf(classic, pq); val later = importPq(both).copy(name = "later")
+        assertEquals(FileKeys.Added.forOpening, FileKeys.added(later, both)); assertEquals("pq", FileKeys.forEncryption(both + later)!!.name)
+        assertEquals(FileKeys.Added.forOpening, FileKeys.added(classic, listOf(pq)))
+        // A key created in the app takes over from all of them.
+        val created = FileKeys.newKey("created", TestAgeKeys.postQuantum(), "", both + later)
+        assertEquals("created", FileKeys.forEncryption(both + later + created)!!.name)
+    }
+
     @Test fun importedKeyOpensFilesWithoutTakingOverEncryption() {
         val now = Instant.parse("2026-10-31T00:00:00Z")
-        // The vault's first key is used for new files, imported or not.
+        // With no other key to go after, it is stamped with the time it was added.
         val first = FileKeys.imported("imported", identity, "", emptyList(), now)
         assertEquals(now, FileKeys.created(first)); assertEquals(listOf("imported"), FileKeys.of(listOf(first)).map { it.name })
         // With keys already there, it goes after all of them, and stays there through stamping and backups.
-        val old = FileKeys.record("old", Age.generateIdentity().encoded, "", Instant.parse("2026-01-01T00:00:00Z"))
-        val current = FileKeys.record("current", Age.generateIdentity().encoded, "", Instant.parse("2026-06-01T00:00:00Z"))
+        val old = FileKeys.record("old", TestAgeKeys.postQuantum(), "", Instant.parse("2026-01-01T00:00:00Z"))
+        val current = FileKeys.record("current", TestAgeKeys.postQuantum(), "", Instant.parse("2026-06-01T00:00:00Z"))
         val imported = FileKeys.imported("imported", identity, "", FileKeys.of(listOf(old, current)), now)
         val vault = listOf(imported, old, current)
         assertEquals(listOf("current", "old", "imported"), FileKeys.of(vault).map { it.name })
         assertSame(vault, FileKeys.stamp(vault))
         assertEquals(listOf("current", "old", "imported"), FileKeys.of(Records.decode(Records.encode(vault))).map { it.name })
         // A key created later still takes over.
-        val newer = FileKeys.record("newer", Age.generateIdentity().encoded, "", now.plusSeconds(60))
+        val newer = FileKeys.record("newer", TestAgeKeys.postQuantum(), "", now.plusSeconds(60))
         assertEquals("newer", FileKeys.of(vault + newer).first().name)
     }
 
@@ -68,7 +106,7 @@ class FileKeysTest {
         val same = current.copy(id = "other id", fields = current.fields.map { if (it.label == AGE_KEY_LABEL) it.copy(value = identity.lowercase()) else it })
         assertEquals(listOf(same), FileKeys.keepKeys(listOf(current), listOf(same)))
         // An import reusing the key's id for another secret keeps both, under different ids.
-        val other = FileKeys.record("other", Age.generateIdentity().encoded, "").copy(id = current.id)
+        val other = FileKeys.record("other", TestAgeKeys.postQuantum(), "").copy(id = current.id)
         val merged = FileKeys.keepKeys(listOf(current), listOf(other))
         assertEquals(2, merged.size); assertEquals(2, merged.map { it.id }.toSet().size)
         assertEquals(setOf(identity.uppercase(), other.ageIdentity!!.uppercase()), merged.map { it.ageIdentity!!.uppercase() }.toSet())
@@ -82,7 +120,7 @@ class FileKeysTest {
 
     @Test fun aNewKeyTakesOverEvenWhenTheClockIsBehind() {
         // A restored key stamped in the future, or the clock set back since the current key was made.
-        val future = FileKeys.record("future", Age.generateIdentity().encoded, "", Instant.parse("2030-01-01T00:00:00Z"))
+        val future = FileKeys.record("future", TestAgeKeys.postQuantum(), "", Instant.parse("2030-01-01T00:00:00Z"))
         val now = Instant.parse("2026-10-31T00:00:00Z")
         val replacement = FileKeys.newKey("replacement", identity, "", listOf(future), now)
         assertEquals("replacement", FileKeys.of(listOf(future, replacement)).first().name)
@@ -93,7 +131,7 @@ class FileKeysTest {
     @Test fun unstampedKeysAreStampedBeforeAnEdit() {
         // Entries from the first build, or made by hand on iOS, have no stamp until the vault next loads them.
         val old = FileKeys.record("old", identity, "").copy(legacy = emptyMap(), updatedAt = "2026-01-01T00:00:00Z")
-        val new = FileKeys.record("new", Age.generateIdentity().encoded, "", Instant.parse("2026-06-01T00:00:00Z"))
+        val new = FileKeys.record("new", TestAgeKeys.postQuantum(), "", Instant.parse("2026-06-01T00:00:00Z"))
         val other = VaultRecord(name = "login")
         val stamped = FileKeys.stamp(listOf(old, new, other))
         assertEquals("2026-01-01T00:00:00Z", stamped[0].legacy[FileKeys.CREATED]); assertEquals("2026-01-01T00:00:00Z", stamped[0].updatedAt)
@@ -109,7 +147,7 @@ class FileKeysTest {
         val inBackup = setOf(FileKeys.fingerprint(identity))
         assertFalse(FileKeys.needsBackup(listOf(key), Instant.parse("2026-02-01T00:00:00Z"), inBackup))
         // The secret replaced in another app's editor: same entry, same creation stamp, not in the backup.
-        val replaced = key.copy(fields = key.fields.map { if (it.label == AGE_KEY_LABEL) it.copy(value = Age.generateIdentity().encoded) else it })
+        val replaced = key.copy(fields = key.fields.map { if (it.label == AGE_KEY_LABEL) it.copy(value = TestAgeKeys.postQuantum()) else it })
         assertTrue(FileKeys.needsBackup(listOf(replaced), Instant.parse("2026-02-01T00:00:00Z"), inBackup))
         // Case and spacing do not change the fingerprint; it does not contain the key.
         assertEquals(FileKeys.fingerprint(identity), FileKeys.fingerprint(" " + identity.lowercase() + "\n"))
@@ -125,7 +163,7 @@ class FileKeysTest {
         val lastBackup = Instant.parse("2026-06-02T00:00:00Z")
         assertTrue(FileKeys.needsBackup(listOf(key), lastBackup, null))
         val replaced = key.copy(updatedAt = "2026-09-01T00:00:00Z", fields = key.fields.map {
-            if (it.label == AGE_KEY_LABEL) it.copy(value = Age.generateIdentity().encoded) else it
+            if (it.label == AGE_KEY_LABEL) it.copy(value = TestAgeKeys.postQuantum()) else it
         })
         assertTrue(FileKeys.needsBackup(listOf(replaced), lastBackup, null))
         val tracked = setOf(FileKeys.fingerprint(replaced.ageIdentity!!))

@@ -1,0 +1,46 @@
+name: age
+
+# File encryption is the official age library (agelib/). Once a week this looks for what an upgrade would bring or fix:
+# - a known vulnerability in the library, the Go version it is built with, or anything either uses;
+# - a newer age release, which is first tried with PassVault's own tests and the newest official test kit.
+# Either fails the run. To upgrade, see "Updating age" in docs/FILE-ENCRYPTION.md.
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/age.yml', 'agelib/**']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run: { working-directory: agelib }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: Tests with the newest age
+        if: success() || failure()
+        run: |
+          echo "PINNED=$(go list -m -f '{{.Version}}' filippo.io/age)" >> "$GITHUB_ENV"
+          go get filippo.io/age@latest c2sp.org/CCTV/age@latest
+          go mod tidy
+          echo "NEWEST=$(go list -m -f '{{.Version}}' filippo.io/age)" >> "$GITHUB_ENV"
+          go vet ./... && go test ./...
+      - name: Is that the version PassVault ships?
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "ships $PINNED, newest $NEWEST"
+          [ "$PINNED" = "$NEWEST" ] || {
+            echo "::error::age $NEWEST is out, and PassVault's tests pass with it. Read https://github.com/FiloSottile/age/releases and upgrade: docs/FILE-ENCRYPTION.md, \"Updating age\"."
+            exit 1
+          }
