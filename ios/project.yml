@@ -28,7 +28,10 @@ targets:
   PassVault:
     type: application
     platform: iOS
-    sources: [PassVault]
+    sources:
+      - PassVault
+      - path: ../agelib/LICENSES.txt
+        buildPhase: resources
     preBuildScripts:
       - name: Build Go age archive
         script: '"$SRCROOT/../agelib/build-apple.sh" "$SCRIPT_OUTPUT_FILE_0"'
