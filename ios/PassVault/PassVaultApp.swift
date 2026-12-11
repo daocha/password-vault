@@ -168,8 +168,8 @@ import AVFoundation
     func setBackupInterval(_ days: Int) { backups.intervalDays = days; loadBackupStatus() }
     var backupDue: Bool { BackupReminder.due(records, lastBackup: lastBackup, intervalDays: backupIntervalDays, snoozedUntil: backupSnoozedUntil, snapshotAt: backupSnapshotAt) }
     func lock() {
-        fileEncryption.cancel()
         autoBackup()
+        fileEncryption.cancel()
         autoBackupTimer?.cancel(); autoBackupTimer = nil
         SecretClipboard.clearOnLock(); backgroundedAt = nil
         generation += 1; unlocked = false; records = []; decoy = false; hasDecoy = false; canResetDecoy = false; recentBackups = nil
