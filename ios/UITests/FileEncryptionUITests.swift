@@ -56,11 +56,18 @@ final class FileEncryptionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 10), app.debugDescription)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Automatic backup")).firstMatch
         XCTAssertTrue(app.scrollUntilHittable(row), app.debugDescription)
-        row.tap()
-        // On: its panel has Turn off, which also closes the panel. Off: the setup panel opens instead.
-        let turnOff = app.buttons["Turn off"]
-        if turnOff.waitForExistence(timeout: 5) { turnOff.tap() } else { app.buttons["settings.panel.done"].tap() }
-        XCTAssertTrue(app.buttons["settings.panel.done"].waitForNonExistence(timeout: 10), app.debugDescription)
+        // The row reads "Automatic backup, Off" or "Automatic backup, On · <folder>".
+        if !row.label.hasSuffix("Off") {
+            row.tap()
+            // Turn off is below the half-height panel's fold; swiping up opens the panel fully. It also closes the panel.
+            let turnOff = app.buttons["Turn off"]
+            XCTAssertTrue(app.buttons["settings.panel.done"].waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(app.scrollUntilHittable(turnOff, swipes: 5), app.debugDescription)
+            turnOff.tap()
+            XCTAssertTrue(app.buttons["settings.panel.done"].waitForNonExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", "Automatic backup, Off")).firstMatch.waitForExistence(timeout: 10),
+                          "automatic backup is off: \(app.debugDescription)")
+        }
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(app.buttons["settings.language"].waitForNonExistence(timeout: 10), app.debugDescription)
     }
