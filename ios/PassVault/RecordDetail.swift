@@ -73,6 +73,7 @@ struct RecordDetail: View {
                         if record.isFileKey {
                             Label(L.files_record_hint, systemImage: "key")
                                 .font(.subheadline).foregroundStyle(Color.aOnSurfaceVariant)
+                                .accessibilityIdentifier("entry.fileKeyHint")
                         }
                         fieldsCard(record)
                         if let updated = formatUpdated(record.updatedAt) {

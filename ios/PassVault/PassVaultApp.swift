@@ -26,7 +26,7 @@ import AVFoundation
     @Published var backupSnapshotAt: Date?
     let backupPreferences: UserDefaults
     private var backups: BackupStatus { BackupStatus(defaults: backupPreferences, decoy: decoy) }
-    let fileEncryption = FileEncryptionSession()
+    let fileEncryption = FileEncryptionSession(keepAwake: { UIApplication.shared.isIdleTimerDisabled = $0 })
     var fileKeysNeedBackup: Bool { !FileKeys.fingerprints(records).isSubset(of: backups.fileKeyFingerprints) }
     @Published var biometricEnabled = false
     /// Whether the vault is where the AutoFill extension can open it (`KeychainStorage.shared`).
@@ -416,6 +416,8 @@ struct VaultRoot: View {
     @EnvironmentObject var model: VaultModel
     @State private var showingSettings = false
     @State private var showingFileEncryption = false
+    /// "Back up now" in File encryption: Settings opens the encrypted export once File encryption has closed. Settings reads it
+    /// through a binding; a plain value passed to the sheet was the one from when the vault list was last drawn, always false.
     @State private var openingBackup = false
     let language: AppLanguage
 
@@ -431,10 +433,10 @@ struct VaultRoot: View {
             }.id(language)
         }
             .sheet(isPresented: $showingSettings, onDismiss: { openingBackup = false }) {
-                TransferView(startAtBackup: openingBackup).id(language)
+                TransferView(openBackup: $openingBackup).id(language)
             }
             .sheet(isPresented: $showingFileEncryption, onDismiss: {
-                if openingBackup && model.unlocked { showingSettings = true }
+                if openingBackup && model.unlocked { showingSettings = true } else { openingBackup = false }
             }) {
                 FileEncryptionView(session: model.fileEncryption) {
                     openingBackup = true
@@ -677,9 +679,9 @@ struct TransferView: View {
     /// Whether PassVault is turned on in iOS Settings → General → AutoFill & Passwords.
     @State private var autofillOn = false
     @Environment(\.scenePhase) private var phase
-    init(startAtBackup: Bool = false) {
-        _panel = State(initialValue: startAtBackup ? .exportEncrypted : nil)
-    }
+    /// Set when File encryption's "Back up now" opened Settings: go straight to the encrypted export.
+    @Binding var openBackup: Bool
+    init(openBackup: Binding<Bool> = .constant(false)) { _openBackup = openBackup }
 
     var body: some View {
         NavigationStack {
@@ -708,7 +710,7 @@ struct TransferView: View {
                             else { model.run { try $0.disableBiometrics(); return nil } }
                         })) {
                             HStack(spacing: 14) {
-                                IconBadge(symbol: "faceid", size: 36, tint: .aOnSecondaryContainer, container: .aSecondaryContainer)
+                                IconBadge(symbol: BiometricAvailability.systemImage, size: 36, tint: .aOnSecondaryContainer, container: .aSecondaryContainer)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(L.main_biometric_unlock).font(.callout)
                                     Text(model.biometricEnabled ? L.main_on : biometrics.offSummary).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
@@ -766,6 +768,13 @@ struct TransferView: View {
                 }
             }.scrollContentBackground(.hidden).background(Color.aBackground).navigationTitle(L.main_settings).navigationBarTitleDisplayMode(.inline)
                 .task { await refreshAutofill() }
+                .task {
+                    guard openBackup else { return }
+                    openBackup = false
+                    // UIKit cannot present the panel while Settings is still sliding in (as RecordDetail's editor).
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if model.unlocked { open(.exportEncrypted) }
+                }
                 .onChange(of: phase) { _, now in if now == .active { Task { await refreshAutofill() } } }
                 .toolbar { Button(L.main_done) { dismiss() } }
                 .statusBar(model)

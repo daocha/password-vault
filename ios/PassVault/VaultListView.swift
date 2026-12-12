@@ -354,8 +354,15 @@ struct RecordList: View {
     /// The controls live below the status bar, or in the bar on an unfolded foldable.
     private var headerRow: some View {
         HStack(spacing: 8) {
-            WordMark().font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.8)
-                .accessibilityLabel(Text(verbatim: "PassVault"))
+            // Five buttons leave a narrow column (320 points: an iPhone SE with Display Zoom) too little room for the name: a
+            // smaller one, or none, rather than "Pas…". Laid out before the spacer, so it gets all the room the buttons leave.
+            ViewThatFits(in: .horizontal) {
+                WordMark().font(.title2.bold()).accessibilityLabel(Text(verbatim: "PassVault"))
+                WordMark().font(.title3.bold()).accessibilityLabel(Text(verbatim: "PassVault"))
+                Color.clear.frame(width: 0, height: 0)
+            }
+            .lineLimit(1)
+            .layoutPriority(1)
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 Button { searchOpen.toggle() } label: {

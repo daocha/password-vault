@@ -3,62 +3,6 @@ import UIKit
 import UniformTypeIdentifiers
 import VaultCore
 
-/// One worker per vault model. A lock or dismissal immediately revokes its
-/// ability to publish an output, even if a provider read is still in progress.
-@MainActor final class FileEncryptionSession: ObservableObject {
-    @Published private(set) var progress: Bool?
-    @Published private(set) var output: StagedAgeFile?
-    private var owner: UUID?
-    private var cancellation: AgeFileCancellation?
-
-    func start(_ url: URL, operation: AgeFiles.Operation, owner: UUID, onFailure: @escaping (Error) -> Void) {
-        guard cancellation == nil, output == nil else {
-            onFailure(AgeFileError.busy)
-            return
-        }
-        let ticket = AgeFileCancellation()
-        self.owner = owner
-        cancellation = ticket
-        progress = operation.decrypting
-        Task {
-            let result = await Task.detached(priority: .userInitiated) {
-                Result { try AgeFiles.process(url, operation: operation, cancellation: ticket) }
-            }.value
-            cancellation = nil
-            progress = nil
-            guard !ticket.cancelled else {
-                self.owner = nil
-                return
-            }
-            switch result {
-            case .success(let staged): output = staged
-            case .failure(let error):
-                self.owner = nil
-                onFailure(error)
-            }
-        }
-    }
-
-    func belongs(to owner: UUID) -> Bool { self.owner == owner }
-
-    func cancel(owner: UUID? = nil) {
-        guard owner == nil || owner == self.owner else { return }
-        cancellation?.cancel()
-        clearOutput()
-    }
-
-    func discardOutput(owner: UUID) {
-        guard belongs(to: owner) else { return }
-        clearOutput()
-    }
-
-    private func clearOutput() {
-        output?.discard()
-        output = nil
-        if cancellation == nil { owner = nil }
-    }
-}
-
 struct FileEncryptionView: View {
     @EnvironmentObject private var model: VaultModel
     @Environment(\.dismiss) private var dismiss
@@ -70,6 +14,7 @@ struct FileEncryptionView: View {
     @State private var decrypting = false
     @State private var keySheet: KeySheet?
     @State private var publicKey: String?
+    @State private var openKey: OpenEntryItem?
     @State private var owner = UUID()
 
     private var output: Binding<StagedAgeFile?> {
@@ -118,6 +63,8 @@ struct FileEncryptionView: View {
             .sheet(item: $keySheet) { sheet in
                 FileKeyEditor(importing: sheet == .add, rotating: active != nil)
             }
+            // As on Android, a key opens its entry: its name, notes, and the delete warning for file keys.
+            .sheet(item: $openKey) { RecordDetail(recordID: $0.id) }
             .sheet(item: output) { staged in
                 AgeDocumentExporter(url: staged.url) { saved in
                     guard model.unlocked, session.belongs(to: owner), session.output?.id == staged.id else { return }
@@ -162,6 +109,7 @@ struct FileEncryptionView: View {
     private var backupSection: some View {
         Section {
             Button(L.backup_now, systemImage: "externaldrive", action: backUp)
+                .accessibilityIdentifier("fileEncryption.backup")
         } footer: {
             Text(L.files_backup_needed)
         }
@@ -188,11 +136,16 @@ struct FileEncryptionView: View {
             ForEach(keys) { record in
                 let postQuantum = record.ageIdentity.map(FileKeys.isPostQuantum) ?? false
                 let kind = postQuantum ? L.files_key_pq : L.files_key_x25519
-                VStack(alignment: .leading) {
-                    Text(record.name)
-                    Text(record.id == active?.id ? L.files_key_current(kind) : kind)
-                        .font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                Button { openKey = OpenEntryItem(id: record.id) } label: {
+                    VStack(alignment: .leading) {
+                        Text(record.name).foregroundStyle(Color.aOnSurface)
+                        Text(record.id == active?.id ? L.files_key_current(kind) : kind)
+                            .font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
+                .accessibilityIdentifier("fileEncryption.key")
             }
             Button(keys.isEmpty ? L.files_create_key : L.files_new_key, systemImage: "plus") { keySheet = .create }
                 .accessibilityIdentifier("fileEncryption.create")
@@ -270,13 +223,15 @@ private struct FileKeyEditor: View {
                     } footer: { Text(L.files_import_body) }
                 } else {
                     Section {
-                        Text(L.files_create_body)
-                        if rotating { Text(L.files_create_another_body) }
+                        // As on Android: the first key's warning, or what a new key changes when there is one.
+                        Text(rotating ? L.files_create_another_body : L.files_create_body)
                         Toggle(L.files_create_understand, isOn: $accepted)
+                            .accessibilityIdentifier("fileKey.understand")
                     }
                 }
                 Button(importing ? L.files_import_action : L.files_create_action) { save() }
                     .disabled(model.busy || (importing ? pasted.isEmpty : !accepted))
+                    .accessibilityIdentifier("fileKey.save")
             }
             .navigationTitle(importing ? L.files_import_key : L.files_create_title)
             .navigationBarTitleDisplayMode(.inline)

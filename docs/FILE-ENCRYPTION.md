@@ -235,8 +235,11 @@ Open **File encryption** from the vault toolbar or from Settings. The iPad app i
   file. For decryption, Go age must authenticate the entire payload and accept the end of the stream before export is offered.
 - **Save.** The system manages the destination, filename changes and conflicts. The Apple app does not offer to delete the original.
   The decrypted copy is plaintext, wherever it is saved.
-- **Cancellation.** Cancelling or locking prevents the app from offering the worker's output and removes its private staging file. If a file
-  provider has blocked a read, the worker finishes cleanup when the read returns. The next launch sweeps temporary output left by an
-  abruptly stopped process. Once the user confirms export, the system and the selected provider control the copy.
+- **Cancellation.** Cancelling or locking prevents the app from offering the worker's output and frees the screen at once. It also ends
+  a wait for the file, such as a cloud file that is still downloading. A worker that is still running finishes on its own and removes
+  its private staging file. The next launch sweeps temporary output left by an abruptly stopped process. Once the user confirms export,
+  the system and the selected provider control the copy.
+- **Screen.** As on Android, the screen stays on while a file is encrypted or decrypted: auto-lock would lock the vault and cancel the job.
+- **Keys.** As on Android, a key in the list opens its entry.
 - **Tests.** The iOS app tests open classic and post-quantum files from older Android builds, round-trip a new hybrid key, and check ASCII
   armor, a wrong key, truncation, cancellation and temporary file cleanup through the Swift bridge.

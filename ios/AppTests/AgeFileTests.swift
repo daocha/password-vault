@@ -72,6 +72,39 @@ final class AgeFileTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: stagingRoot.path), before)
     }
 
+    /// Cancel must not wait for the file: a cloud file still downloading, or another app writing it, can hold a coordinated read
+    /// for as long as the provider likes.
+    func testCancelEndsAWaitForTheFile() throws {
+        let file = temporary.appendingPathComponent("busy.txt")
+        try Data("still being written".utf8).write(to: file)
+        let writing = DispatchSemaphore(value: 0), stopWriting = DispatchSemaphore(value: 0), writerDone = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            var error: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: file, options: [], error: &error) { _ in
+                writing.signal()
+                stopWriting.wait()
+            }
+            writerDone.signal()
+        }
+        defer { stopWriting.signal(); _ = writerDone.wait(timeout: .now() + 10) }
+        XCTAssertEqual(writing.wait(timeout: .now() + 10), .success)
+
+        let recipient = try AgeFiles.recipient(AgeFiles.generate())
+        let cancellation = AgeFileCancellation()
+        let finished = DispatchSemaphore(value: 0)
+        let outcome = Outcome()
+        DispatchQueue.global().async {
+            outcome.result = Result { try AgeFiles.process(file, operation: .encrypt(recipient: recipient), cancellation: cancellation) }
+            finished.signal()
+        }
+        XCTAssertEqual(finished.wait(timeout: .now() + 0.5), .timedOut, "the read waits for the writer")
+        cancellation.cancel()
+        XCTAssertEqual(finished.wait(timeout: .now() + 5), .success, "cancel ends the wait while the writer still holds the file")
+        XCTAssertThrowsError(try XCTUnwrap(outcome.result).get()) { XCTAssertEqual($0 as? AgeFileError, .cancelled) }
+    }
+
+    private final class Outcome: @unchecked Sendable { var result: Result<StagedAgeFile, Error>? }
+
     func testSuggestedNameCannotBecomeDirectoryComponent() {
         XCTAssertEqual(AgeFiles.suggestedName("...age", decrypting: true), "...age.decrypted")
         XCTAssertEqual(AgeFiles.suggestedName("file", decrypting: true), "file.decrypted")

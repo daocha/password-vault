@@ -1,3 +1,4 @@
+import Combine
 import Darwin
 import Foundation
 import PassVaultAge
@@ -11,9 +12,99 @@ enum AgeFileError: Error, Equatable {
 final class AgeFileCancellation: @unchecked Sendable {
     private let lock = NSLock()
     private var stopped = false
+    private var coordinator: NSFileCoordinator?
     var cancelled: Bool { lock.withLock { stopped } }
-    func cancel() { lock.withLock { stopped = true } }
+    /// Also ends a wait for the file: a cloud file still downloading, or another app writing it.
+    func cancel() {
+        let coordinator = lock.withLock { stopped = true; return self.coordinator }
+        coordinator?.cancel()
+    }
     func check() throws { if cancelled { throw AgeFileError.cancelled } }
+    fileprivate func watch(_ coordinator: NSFileCoordinator) throws {
+        try lock.withLock {
+            guard !stopped else { throw AgeFileError.cancelled }
+            self.coordinator = coordinator
+        }
+    }
+}
+
+/// One worker per vault model. A lock or dismissal immediately revokes its
+/// ability to publish an output, even if a provider read is still in progress.
+/// Cancelling also frees the screen at once: a worker still waiting for its
+/// file finishes on its own and throws away what it made.
+@MainActor final class FileEncryptionSession: ObservableObject {
+    typealias Process = @Sendable (URL, AgeFiles.Operation, AgeFileCancellation) throws -> StagedAgeFile
+    @Published private(set) var progress: Bool?
+    @Published private(set) var output: StagedAgeFile?
+    private var owner: UUID?
+    private var cancellation: AgeFileCancellation?
+    private let process: Process
+    private let keepAwake: (Bool) -> Void
+
+    /// `keepAwake` keeps the screen on while a job runs. Auto-lock would lock the vault, which cancels the job, as on Android.
+    init(process: @escaping Process = { try AgeFiles.process($0, operation: $1, cancellation: $2) },
+         keepAwake: @escaping (Bool) -> Void = { _ in }) {
+        self.process = process
+        self.keepAwake = keepAwake
+    }
+
+    func start(_ url: URL, operation: AgeFiles.Operation, owner: UUID, onFailure: @escaping (Error) -> Void) {
+        guard cancellation == nil, output == nil else {
+            onFailure(AgeFileError.busy)
+            return
+        }
+        let ticket = AgeFileCancellation()
+        self.owner = owner
+        cancellation = ticket
+        progress = operation.decrypting
+        keepAwake(true)
+        let process = process
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { try process(url, operation, ticket) }
+            }.value
+            // Cancelled: the session has moved on, perhaps to another job.
+            guard cancellation === ticket, !ticket.cancelled else {
+                if case .success(let staged) = result { staged.discard() }
+                return
+            }
+            finish()
+            switch result {
+            case .success(let staged): output = staged
+            case .failure(let error):
+                self.owner = nil
+                onFailure(error)
+            }
+        }
+    }
+
+    func belongs(to owner: UUID) -> Bool { self.owner == owner }
+
+    func cancel(owner: UUID? = nil) {
+        guard owner == nil || owner == self.owner else { return }
+        if let cancellation {
+            cancellation.cancel()
+            finish()
+        }
+        clearOutput()
+    }
+
+    func discardOutput(owner: UUID) {
+        guard belongs(to: owner) else { return }
+        clearOutput()
+    }
+
+    private func finish() {
+        cancellation = nil
+        progress = nil
+        keepAwake(false)
+    }
+
+    private func clearOutput() {
+        output?.discard()
+        output = nil
+        if cancellation == nil { owner = nil }
+    }
 }
 
 /// The picker sees this file only after the Go writer has finished and the file
@@ -97,6 +188,7 @@ enum AgeFiles {
         defer { if access { source.stopAccessingSecurityScopedResource() } }
 
         let coordinator = NSFileCoordinator()
+        try cancellation.watch(coordinator)
         var coordinationError: NSError?
         var result: Result<StagedAgeFile, Error>?
         coordinator.coordinate(readingItemAt: source, options: [], error: &coordinationError) { input in

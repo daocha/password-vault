@@ -24,10 +24,16 @@ public enum BiometricAvailability: Equatable, Sendable {
         return BiometricAvailability(laErrorCode: ok ? nil : (error?.code ?? LAError.Code.biometryNotAvailable.rawValue), hasSensor: context.biometryType != .none)
     }
 
+    /// The SF Symbol for this device's biometric unlock, wherever the app offers it (lock screen, Settings, AutoFill).
     public static var systemImage: String {
         let context = LAContext()
         _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
-        return context.biometryType == .touchID || ProcessInfo.processInfo.isiOSAppOnMac ? "touchid" : "faceid"
+        return systemImage(biometryType: context.biometryType, onMac: ProcessInfo.processInfo.isiOSAppOnMac)
+    }
+
+    /// The iPad app on a Mac unlocks with Touch ID; elsewhere the device's sensor decides, and Face ID when it reports none.
+    public static func systemImage(biometryType: LABiometryType, onMac: Bool) -> String {
+        biometryType == .touchID || onMac ? "touchid" : "faceid"
     }
 
     /// The switch can always turn biometric unlock off; turning it on needs Face ID or Touch ID ready to use.
