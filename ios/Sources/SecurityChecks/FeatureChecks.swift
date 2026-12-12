@@ -503,6 +503,9 @@ func biometricSupportChecks() throws {
     try check(!BiometricAvailability.notEnrolled.canToggle(enabled: false), "unenrolled device cannot turn biometrics on")
     try check(BiometricAvailability.unsupported.canToggle(enabled: true), "biometrics can always be turned off")
     try check(BiometricAvailability.available.canToggle(enabled: false), "ready device can turn biometrics on")
+    try check(BiometricAvailability.systemImage(biometryType: .touchID, onMac: false) == "touchid", "a Touch ID device shows the fingerprint icon")
+    try check(BiometricAvailability.systemImage(biometryType: .faceID, onMac: false) == "faceid", "a Face ID device shows the face icon")
+    try check(BiometricAvailability.systemImage(biometryType: .none, onMac: true) == "touchid", "the iPad app on a Mac shows the fingerprint icon")
 }
 
 /// Unlocking derives the main and decoy keys side by side; both vaults still open, and a wrong password still costs exactly one attempt.

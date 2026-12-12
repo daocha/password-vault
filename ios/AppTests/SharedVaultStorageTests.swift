@@ -1,10 +1,16 @@
 import XCTest
+import Security
 import VaultCore
 @testable import PassVault
 
 /// The real storage on the simulator. Once the vault is in the app group, AutoFill's storage finds the same protected state, files and
 /// biometric key; before that (or without the app group) AutoFill is refused instead of opening an empty vault.
 final class SharedVaultStorageTests: XCTestCase {
+    func testMacBiometricItemsUseDeviceOnlyUnlockedAccessibility() {
+        XCTAssertTrue(CFEqual(KeychainStorage.biometricAccessibility(onMac: true), kSecAttrAccessibleWhenUnlockedThisDeviceOnly))
+        XCTAssertTrue(CFEqual(KeychainStorage.biometricAccessibility(onMac: false), kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly))
+    }
+
     func testAutofillOpensTheVaultTheAppShares() throws {
         XCTAssertEqual(SharedVault.group, "group." + (Bundle.main.bundleIdentifier ?? ""))
         let app = try KeychainStorage()

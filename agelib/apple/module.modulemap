@@ -1,0 +1,4 @@
+module PassVaultAge {
+    header "PassVaultAge.h"
+    export *
+}

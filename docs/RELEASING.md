@@ -152,7 +152,8 @@ Test the scripts with `for script in scripts/*.sh; do bash -n "$script" || exit;
 
 ## iOS App Store / TestFlight
 
-Use full Xcode 26+ with the iOS 26+ SDK, XcodeGen, Python 3, and a paid Apple Developer team.
+Use full Xcode 26+ with the iOS 26+ SDK, XcodeGen, Python 3, Go (on PATH or named by `GO`), and a paid Apple Developer team.
+The app build uses the Go toolchain and age version pinned in `agelib/go.mod`.
 Install these yourself; the App Store script installs nothing. In Xcode Settings > Accounts, sign in
 and select the team. Set `DEVELOPMENT_TEAM` to the ten-character team ID. Alternatively set all three
 of `ASC_KEY_PATH` (private `.p8` file outside the repository), `ASC_KEY_ID`, and `ASC_ISSUER_ID` for a
@@ -228,7 +229,7 @@ compliance documentation requirements", not as no encryption. That holds for Pas
 these stay true:
 
 - **Only standard, published algorithms.** libsodium's XChaCha20-Poly1305, Argon2id, X25519,
-  BLAKE2b and sealed boxes (XSalsa20-Poly1305); the IETF ChaCha20 and scrypt used for age files; and
+  BLAKE2b and sealed boxes (XSalsa20-Poly1305); the IETF ChaCha20-Poly1305 and the ML-KEM-768/X25519 hybrid used for age files; and
   Salsa20, used only to read KeePass imports on iOS. XChaCha20, XSalsa20 and Salsa20 are not adopted
   by a standards body, but they are published, so they are not "non-standard cryptography" under
   15 CFR § 772.1, which also requires that an algorithm "have not otherwise been published". For

@@ -173,7 +173,18 @@ final class KeychainStorage: VaultStorage {
 
     /// No access group: reads, updates and deletes find the item in any group this process can reach (the app's own, or the shared one).
     private static func query(_ service: String, _ account: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account, kSecAttrSynchronizable as String: false]
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+         kSecAttrAccount as String: account, kSecAttrSynchronizable as String: false,
+         kSecUseDataProtectionKeychain as String: true]
+    }
+    static func biometricAccessibility(onMac: Bool) -> CFString {
+        // The iPad app on Mac uses the Mac login session for unlocked-state
+        // protection. The access control still requires the enrolled fingers.
+        onMac ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
+    }
+    private static func biometricAccessControl() -> SecAccessControl? {
+        SecAccessControlCreateWithFlags(nil, biometricAccessibility(onMac: ProcessInfo.processInfo.isiOSAppOnMac),
+                                        .biometryCurrentSet, nil)
     }
     private func query(_ account: String) -> [String: Any] { Self.query(service, account) }
     /// A new item goes to the shared group once the vault is shared.
@@ -189,6 +200,7 @@ final class KeychainStorage: VaultStorage {
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         let context = LAContext()
         context.localizedReason = reason()
+        context.localizedFallbackTitle = ""
         context.touchIDAuthenticationAllowableReuseDuration = 0
         if biometric { request[kSecUseAuthenticationContext as String] = context }
         defer { context.invalidate() }
@@ -206,8 +218,7 @@ final class KeychainStorage: VaultStorage {
     }
     /// Adds a copy in the shared group first and removes the old one only once that worked, so a failure never loses the key.
     private func shareBiometricKey(_ data: Data, from old: String, to group: String) {
-        var error: Unmanaged<CFError>?
-        guard let acl = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else { return }
+        guard let acl = Self.biometricAccessControl() else { return }
         var add = query("biometric")
         add[kSecAttrAccessGroup as String] = group; add[kSecValueData as String] = data; add[kSecAttrAccessControl as String] = acl
         let status = SecItemAdd(add as CFDictionary, nil)
@@ -220,8 +231,7 @@ final class KeychainStorage: VaultStorage {
         let base = query(account)
         var attributes: [String: Any] = [kSecValueData as String: data]
         if biometric {
-            var error: Unmanaged<CFError>?
-            guard let acl = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else { throw VaultError.invalid(L.ios_biometric_protection_unavailable) }
+            guard let acl = Self.biometricAccessControl() else { throw VaultError.invalid(L.ios_biometric_protection_unavailable) }
             attributes[kSecAttrAccessControl as String] = acl
         } else { attributes[kSecAttrAccessible as String] = kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly }
         var status: OSStatus

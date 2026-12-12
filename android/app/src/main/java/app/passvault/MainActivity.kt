@@ -85,6 +85,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.DateTimeException
 import java.time.Instant
 
 private enum class Export { encrypted, csv }
@@ -632,7 +633,13 @@ class MainActivity : FragmentActivity() {
             snapshotFlow { busy }.first { !it }
             // Locked meanwhile, perhaps reopened as the other vault: the key must not land there.
             if (epoch != generation || !unlocked) return@launch
-            saveRecord(FileKeys.newKey(getString(R.string.files_key_name), identity, getString(R.string.files_key_note), fileKeys)) { message = getString(R.string.files_key_created) }
+            val key = try {
+                FileKeys.newKey(getString(R.string.files_key_name), identity, getString(R.string.files_key_note), fileKeys)
+            } catch (_: DateTimeException) {
+                messageError = true; message = getString(R.string.files_key_date_out_of_range)
+                return@launch
+            }
+            saveRecord(key) { message = getString(R.string.files_key_created) }
         }
     }
     private fun importFileKey(text: String) {
@@ -643,7 +650,12 @@ class MainActivity : FragmentActivity() {
             snapshotFlow { busy }.first { !it }
             if (epoch != generation || !unlocked) return@launch
             if (fileKeys.any { it.ageIdentity.equals(identity, ignoreCase = true) }) { message = getString(R.string.files_key_exists); return@launch }
-            val key = FileKeys.imported(getString(R.string.files_key_imported_name), identity.uppercase(), getString(R.string.files_key_note), fileKeys)
+            val key = try {
+                FileKeys.imported(getString(R.string.files_key_imported_name), identity.uppercase(), getString(R.string.files_key_note), fileKeys)
+            } catch (_: DateTimeException) {
+                messageError = true; message = getString(R.string.files_key_date_out_of_range)
+                return@launch
+            }
             val added = FileKeys.added(key, fileKeys)
             saveRecord(key) {
                 message = getString(when (added) {

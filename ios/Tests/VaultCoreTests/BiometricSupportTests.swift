@@ -28,6 +28,14 @@ final class BiometricSupportTests: XCTestCase {
         }
     }
 
+    func testTheIconMatchesTheSensorAndTheMacUsesTouchID() {
+        XCTAssertEqual(BiometricAvailability.systemImage(biometryType: .faceID, onMac: false), "faceid")
+        XCTAssertEqual(BiometricAvailability.systemImage(biometryType: .touchID, onMac: false), "touchid")
+        XCTAssertEqual(BiometricAvailability.systemImage(biometryType: .none, onMac: false), "faceid")
+        XCTAssertEqual(BiometricAvailability.systemImage(biometryType: .none, onMac: true), "touchid")
+        XCTAssertEqual(BiometricAvailability.systemImage(biometryType: .touchID, onMac: true), "touchid")
+    }
+
     func testEveryStatusLineIsTranslated() throws {
         for language in ["en", "zh-Hans", "zh-Hant"] {
             let data = try Data(contentsOf: appResources.appendingPathComponent("\(language).lproj/Localizable.strings"))

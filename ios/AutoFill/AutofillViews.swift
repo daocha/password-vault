@@ -67,7 +67,7 @@ struct AutofillUnlockView: View {
                 Button(L.main_unlock_vault) { let value = password; password = ""; model.unlock(password: value) }
                     .disabled(password.isEmpty || model.busy)
                 if model.biometricEnabled {
-                    Button(L.main_unlock_with_biometrics, systemImage: "faceid") { model.unlockWithBiometrics() }.disabled(model.busy)
+                    Button(L.main_unlock_with_biometrics, systemImage: BiometricAvailability.systemImage) { model.unlockWithBiometrics() }.disabled(model.busy)
                 }
             } footer: { Text(L.main_attempts_remaining(model.attempts)) }
             if !model.message.isEmpty {

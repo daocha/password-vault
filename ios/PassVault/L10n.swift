@@ -123,8 +123,65 @@ enum L {
     static var transfer_show_code: String { localized("transfer_show_code") }
     static var transfer_too_large: String { localized("transfer_too_large") }
     static var transfer_waiting: String { localized("transfer_waiting") }
+    static var files_title: String { localized("files_title") }
+    static var files_settings_summary: String { localized("files_settings_summary") }
+    static var files_intro: String { localized("files_intro") }
+    static var files_no_key_title: String { localized("files_no_key_title") }
+    static var files_no_key_body: String { localized("files_no_key_body") }
+    static var files_pq_needed_title: String { localized("files_pq_needed_title") }
+    static var files_pq_needed_body: String { localized("files_pq_needed_body") }
+    static var files_create_key: String { localized("files_create_key") }
+    static var files_import_key: String { localized("files_import_key") }
+    static var files_new_key: String { localized("files_new_key") }
+    static var files_encrypt: String { localized("files_encrypt") }
+    static var files_decrypt: String { localized("files_decrypt") }
+    static var files_names_visible: String { localized("files_names_visible") }
+    static var files_public_key: String { localized("files_public_key") }
+    static var files_public_key_body: String { localized("files_public_key_body") }
+    static var files_share: String { localized("files_share") }
+    static var files_keys: String { localized("files_keys") }
+    static var files_key_pq: String { localized("files_key_pq") }
+    static var files_key_x25519: String { localized("files_key_x25519") }
+    static func files_key_current(_ p0: String) -> String { localizedFormat("files_key_current", p0) }
+    static var files_keys_body: String { localized("files_keys_body") }
+    static var files_classic_note: String { localized("files_classic_note") }
+    static var files_backup_needed: String { localized("files_backup_needed") }
+    static var files_create_title: String { localized("files_create_title") }
+    static var files_create_body: String { localized("files_create_body") }
+    static var files_create_another_body: String { localized("files_create_another_body") }
+    static var files_create_understand: String { localized("files_create_understand") }
+    static var files_create_action: String { localized("files_create_action") }
+    static var files_key_name: String { localized("files_key_name") }
+    static var files_key_imported_name: String { localized("files_key_imported_name") }
+    static var files_key_note: String { localized("files_key_note") }
+    static var files_key_created: String { localized("files_key_created") }
+    static var files_key_added: String { localized("files_key_added") }
+    static var files_key_added_for_opening: String { localized("files_key_added_for_opening") }
+    static var files_key_added_needs_pq: String { localized("files_key_added_needs_pq") }
+    static var files_key_date_out_of_range: String { localized("files_key_date_out_of_range") }
+    static var files_key_exists: String { localized("files_key_exists") }
+    static var files_import_body: String { localized("files_import_body") }
     static var files_import_label: String { localized("files_import_label") }
+    static var files_import_invalid: String { localized("files_import_invalid") }
     static var files_import_action: String { localized("files_import_action") }
+    static var files_encrypting: String { localized("files_encrypting") }
+    static var files_encrypted_title: String { localized("files_encrypted_title") }
+    static func files_encrypted_body(_ p0: String) -> String { localizedFormat("files_encrypted_body", p0) }
+    static var files_delete_original: String { localized("files_delete_original") }
+    static var files_keep_original: String { localized("files_keep_original") }
+    static var files_original_deleted: String { localized("files_original_deleted") }
+    static var files_original_not_deleted: String { localized("files_original_not_deleted") }
+    static var files_decrypted: String { localized("files_decrypted") }
+    static var files_cancelled: String { localized("files_cancelled") }
+    static var files_failed: String { localized("files_failed") }
+    static var files_not_age: String { localized("files_not_age") }
+    static var files_no_match: String { localized("files_no_match") }
+    static var files_passphrase: String { localized("files_passphrase") }
+    static var files_damaged: String { localized("files_damaged") }
+    static var files_record_hint: String { localized("files_record_hint") }
+    static func files_delete_key_body(_ p0: String) -> String { localizedFormat("files_delete_key_body", p0) }
+    static var files_busy: String { localized("files_busy") }
+    static var files_encrypted_backup_warning: String { localized("files_encrypted_backup_warning") }
     static var files_copy: String { localized("files_copy") }
     static var files_decrypting: String { localized("files_decrypting") }
     static var files_delete_body_keys: String { localized("files_delete_body_keys") }
@@ -178,6 +235,7 @@ enum L {
     static var main_backup_password: String { localized("main_backup_password") }
     static func main_import_title(_ p0: Int) -> String { localizedFormat("main_import_title", p0) }
     static var main_password_meets: String { localized("main_password_meets") }
+    static var main_copied: String { localized("main_copied") }
     static var export_send_warning: String { localized("export_send_warning") }
     static var export_save_file: String { localized("export_save_file") }
     static var auto_backup_body: String { localized("auto_backup_body") }
@@ -468,7 +526,6 @@ enum L {
     static var ios_wallet_unrecoverable: String { localized("ios_wallet_unrecoverable") }
     static var ios_word_count: String { localized("ios_word_count") }
     static var ios_delete_private_key: String { localized("ios_delete_private_key") }
-    static var ios_file_encryption_unsupported: String { localized("ios_file_encryption_unsupported") }
     static func ios_delete_includes_totp(_ p0: Int) -> String { localizedFormat("ios_delete_includes_totp", p0) }
     static var ios_discard_title: String { localized("ios_discard_title") }
     static var ios_discard: String { localized("ios_discard") }

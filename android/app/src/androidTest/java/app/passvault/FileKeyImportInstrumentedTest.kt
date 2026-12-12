@@ -12,6 +12,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.security.KeyStore
+import java.time.Instant
 
 /** Adding and creating file keys through the activity's own code and a real vault, as the buttons on the File encryption screen do. */
 class FileKeyImportInstrumentedTest {
@@ -64,6 +65,7 @@ class FileKeyImportInstrumentedTest {
                 waitFor("message: ${context.getString(expected)}") { !(get(activity, "Busy") as Boolean) && get(activity, "Message") == activity.getString(expected) }
             }
             fun import(secret: String) { MainActivity::class.java.getDeclaredMethod("importFileKey", String::class.java).apply { isAccessible = true }.invoke(activity, secret) }
+            fun create() { MainActivity::class.java.getDeclaredMethod("createFileKey").apply { isAccessible = true }.invoke(activity) }
 
             // A classic key: it opens files, but the vault still has nothing to encrypt to.
             act(R.string.files_key_added_needs_pq) { import(classic) }
@@ -71,7 +73,7 @@ class FileKeyImportInstrumentedTest {
             act(R.string.files_key_exists) { import("\u0085${classic.lowercase()}\u200B") }
 
             // A post-quantum key made in the app is the one for new files.
-            act(R.string.files_key_created) { MainActivity::class.java.getDeclaredMethod("createFileKey").apply { isAccessible = true }.invoke(activity) }
+            act(R.string.files_key_created) { create() }
             val current = FileKeys.forEncryption(onMain { records(activity) })!!.ageIdentity!!
             assertTrue(AgeKey.isPostQuantum(current))
 
@@ -83,7 +85,33 @@ class FileKeyImportInstrumentedTest {
             // The same after locking and unlocking.
             val saved = VaultEngine(ProtectedStorage(context)).unlock(password)
             assertEquals(4, FileKeys.of(saved).size); assertEquals(current, FileKeys.forEncryption(saved)!!.ageIdentity)
+
+            val atLimits = saved.map { key ->
+                when (key.ageIdentity) {
+                    current -> key.copy(legacy = key.legacy + (FileKeys.CREATED to Instant.MAX.toString()))
+                    classic -> key.copy(legacy = key.legacy + (FileKeys.CREATED to Instant.MIN.toString()))
+                    else -> key
+                }
+            }
+            val savedWithLimits = engine.save(atLimits)
+            onMain { set(activity, "Records", List::class.java, savedWithLimits) }
+            act(R.string.files_key_date_out_of_range) { create() }
+            val another = Age.generateIdentity()
+            act(R.string.files_key_date_out_of_range) { import(another) }
+            assertEquals(savedWithLimits, VaultEngine(ProtectedStorage(context)).unlock(password))
         } finally { scenario?.close(); app.unregisterActivityLifecycleCallbacks(windows) }
+    }
+
+    @Test fun restoredOffsetStampsChooseTheSameKeyOnTheDeviceRuntime() {
+        val current = FileKeys.record("Current", Age.generateIdentity(), "", Instant.parse("2026-01-01T00:00:00Z"))
+        val other = FileKeys.record("Restored", Age.generateIdentity(), "")
+        val offset = other.copy(legacy = mapOf(FileKeys.CREATED to "2026-01-01t08:00:00.000000001+08:00"))
+        assertEquals(Instant.parse("2026-01-01T00:00:00.000000001Z"), FileKeys.created(offset))
+        assertEquals(offset, FileKeys.forEncryption(listOf(current, offset)))
+
+        val malformed = other.copy(legacy = mapOf(FileKeys.CREATED to "2030-01-01T๐๐:00:00Z"))
+        assertEquals(Instant.EPOCH, FileKeys.created(malformed))
+        assertEquals(current, FileKeys.forEncryption(listOf(current, malformed)))
     }
 
     @Test fun theFirstPostQuantumKeyImportedIsUsedForNewFiles() {

@@ -14,7 +14,7 @@ func fileKeyChecks() throws {
         r.updatedAt = "2026-01-01T00:00:00Z"; return r
     }
     let keys = [key(classic), key(hybrid)]
-    try check(keys.allSatisfy(\.isFileKey), "iOS recognizes classic and post-quantum keys for unsupported-feature warnings")
+    try check(keys.allSatisfy(\.isFileKey), "iOS recognizes classic and post-quantum keys")
     try engine.save(keys)
     var imported = VaultRecord(); imported.name = "Old backup login"
     let restored = try engine.replaceAll([imported])
@@ -48,4 +48,82 @@ func fileKeyChecks() throws {
     }
     var wrongType = key(classic); wrongType.type = nil
     try engine.save([wrongType]); try check(try engine.replaceAll([]).isEmpty, "only note fields identify file keys")
+
+    let otherHybrid = try String(contentsOf: root.appendingPathComponent("fixtures/age-before-go/keys.txt"), encoding: .utf8)
+        .components(separatedBy: .newlines)[0]
+    let importedClassic = try engine.addFileKey(classic, name: "Classic", notes: "", importing: true)
+    try check(FileKeys.forEncryption(importedClassic) == nil, "classic keys only decrypt files")
+    var future = key(hybrid)
+    future.updatedAt = "2099-01-01T00:00:00.000Z"
+    try engine.save(importedClassic + [future])
+    let importedPQ = try engine.addFileKey(otherHybrid, name: "Imported", notes: "", importing: true)
+    try check(FileKeys.forEncryption(importedPQ)?.id == future.id, "an imported key does not rotate encryption")
+    do {
+        _ = try engine.addFileKey(otherHybrid.lowercased(), name: "Duplicate", notes: "", importing: true)
+        try check(false, "equivalent keys cannot be added twice")
+    } catch VaultEngine.FileKeyProblem.duplicate {}
+    try engine.save(importedPQ.filter { $0.ageIdentity != otherHybrid })
+    let rotated = try engine.addFileKey(otherHybrid, name: "New", notes: "", importing: false)
+    try check(FileKeys.forEncryption(rotated)?.ageIdentity == otherHybrid, "creating a key rotates even past a future stamp")
+
+    // Android compares creation stamps to the nanosecond: within one millisecond the newer key still encrypts, wherever it is listed.
+    var olderStamp = key(hybrid), newerStamp = key(otherHybrid)
+    olderStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.000500Z"
+    newerStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.000900Z"
+    try check(FileKeys.forEncryption([olderStamp, newerStamp])?.id == newerStamp.id, "sub-millisecond stamps pick the newer key")
+    newerStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.0005Z"
+    try check(FileKeys.forEncryption([olderStamp, newerStamp])?.id == olderStamp.id
+              && FileKeys.forEncryption([newerStamp, olderStamp])?.id == newerStamp.id, "equal stamps keep vault order, as on Android")
+    // The shared table gives the accepted timestamps and the instants they represent.
+    let table = try String(contentsOf: root.appendingPathComponent("fixtures/file-key-stamps.tsv"), encoding: .utf8)
+    var stampRows = 0, stampMismatches: [String] = []
+    for line in table.split(separator: "\n") where !line.hasPrefix("#") {
+        let columns = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        let parsed = FileKeys.Stamp(columns[0])
+        let agrees = columns[1] == "reject" ? parsed == nil
+            : parsed.map { "\($0.seconds)" == columns[1] && "\($0.nanos)" == columns[2] && FileKeys.Stamp($0.text) == $0 } ?? false
+        if !agrees { stampMismatches.append(columns[0]) }
+        stampRows += 1
+    }
+    try check(stampRows == 82 && stampMismatches.isEmpty, "creation stamps are read exactly as Android reads them: \(stampMismatches)")
+    var trailingStamp = key(hybrid), datedStamp = key(otherHybrid)
+    trailingStamp.legacy["fileKeyCreated"] = "2030-01-01T00:00:00Zjunk"
+    datedStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00Z"
+    try check(FileKeys.forEncryption([trailingStamp, datedStamp])?.id == datedStamp.id, "a stamp Android rejects cannot take over encryption")
+    trailingStamp.legacy["fileKeyCreated"] = "2030-01-01t00:00:00z"
+    try check(FileKeys.forEncryption([datedStamp, trailingStamp])?.id == trailingStamp.id, "a lower-case stamp Android reads counts")
+    var subMillisecond = key(hybrid)
+    subMillisecond.legacy["fileKeyCreated"] = "2999-01-01T00:00:00.000000500Z"
+    try engine.save([subMillisecond])
+    let afterSubMillisecond = try engine.addFileKey(otherHybrid, name: "New", notes: "", importing: false)
+    try check(afterSubMillisecond.first { $0.ageIdentity == otherHybrid }?.legacy["fileKeyCreated"] == "2999-01-01T00:00:00.001000500Z"
+              && FileKeys.forEncryption(afterSubMillisecond)?.ageIdentity == otherHybrid, "a created key goes 1 ms after a sub-millisecond stamp")
+    // An out-of-range creation date must fail before committing either a rotation or an import.
+    for importing in [false, true] {
+        var boundary = key(hybrid)
+        boundary.legacy["fileKeyCreated"] = importing ? "-1000000000-01-01T00:00:00Z" : "+1000000000-12-31T23:59:59.999999999Z"
+        try engine.save([boundary])
+        do {
+            _ = try engine.addFileKey(otherHybrid, name: "Another key", notes: "", importing: importing)
+            try check(false, "adding beyond the creation timestamp range must fail")
+        } catch VaultEngine.FileKeyProblem.stampOutOfRange {}
+        engine.lock()
+        try check(try engine.unlock(password: password) == [boundary], "the original key survives a rejected add")
+    }
+    try engine.save(rotated)
+
+    let recipient = try String(contentsOf: root.appendingPathComponent("fixtures/age-spec/hybrid-key.txt"), encoding: .utf8)
+        .components(separatedBy: .newlines)[1]
+    try check(FileKeys.abbreviatedRecipient(recipient) == String(recipient.prefix(24)) + "…" + String(recipient.suffix(8)),
+              "the public key is shown as on Android: first 24 and last 8 characters")
+
+    let suite = "PassVault.FileKeyChecks.\(UUID())"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let snapshot = try engine.prepareExport(password: password, csv: false)
+    try engine.save(rotated.filter { $0.ageIdentity != otherHybrid })
+    snapshot.recordBackup(defaults: defaults)
+    try check(BackupStatus(defaults: defaults).fileKeyFingerprints == FileKeys.fingerprints(rotated),
+              "backup coverage follows the snapshot, including keys edited before save completes")
+    try check(BackupStatus(defaults: defaults, decoy: true).fileKeyFingerprints.isEmpty, "backup coverage belongs to its source vault")
 }

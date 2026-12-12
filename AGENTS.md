@@ -26,8 +26,7 @@ or the problem was found on one phone. There are two exceptions:
 
 - The user explicitly limits the change to one platform ("Android only", "don't touch iOS"). Follow that, and
   say in your reply and in the pull request that the platforms now differ.
-- The feature is left out of one platform on purpose, as `docs/FEATURES.md` records it (file encryption is
-  Android-only, for example). Change only the platform that has it.
+- The feature is left out of one platform on purpose, as `docs/FEATURES.md` records it. Change only the platform that has it.
 
 If you cannot tell whether the user meant one platform only, or whether a difference is on purpose, ask before
 leaving the other platform out.

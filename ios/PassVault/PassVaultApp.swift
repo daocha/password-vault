@@ -26,6 +26,8 @@ import AVFoundation
     @Published var backupSnapshotAt: Date?
     let backupPreferences: UserDefaults
     private var backups: BackupStatus { BackupStatus(defaults: backupPreferences, decoy: decoy) }
+    let fileEncryption = FileEncryptionSession(keepAwake: { UIApplication.shared.isIdleTimerDisabled = $0 })
+    var fileKeysNeedBackup: Bool { !FileKeys.fingerprints(records).isSubset(of: backups.fileKeyFingerprints) }
     @Published var biometricEnabled = false
     /// Whether the vault is where the AutoFill extension can open it (`KeychainStorage.shared`).
     private(set) var autofillReady = false
@@ -38,7 +40,7 @@ import AVFoundation
     @Published var sending: TransferPayload?
     private var backgroundedAt: Date?
     private(set) var engine: VaultEngine? = nil
-    private var generation = 0
+    private(set) var generation = 0
     private var pendingLock: Task<Bool, Never>?
     private var biometricAutoPrompted = false
     private var protectedDataAvailable = true
@@ -167,6 +169,7 @@ import AVFoundation
     var backupDue: Bool { BackupReminder.due(records, lastBackup: lastBackup, intervalDays: backupIntervalDays, snoozedUntil: backupSnoozedUntil, snapshotAt: backupSnapshotAt) }
     func lock() {
         autoBackup()
+        fileEncryption.cancel()
         autoBackupTimer?.cancel(); autoBackupTimer = nil
         SecretClipboard.clearOnLock(); backgroundedAt = nil
         generation += 1; unlocked = false; records = []; decoy = false; hasDecoy = false; canResetDecoy = false; recentBackups = nil
@@ -249,6 +252,7 @@ import AVFoundation
     }
     func didBecomeActive(protectedDataAvailable: Bool = true) {
         guard protectedDataAvailable else { deviceDidLock(); return }
+        StagedAgeFile.recoverInterruptedFiles()
         self.protectedDataAvailable = true
         deviceLockHandled = false
         if unlocked, let since = backgroundedAt, let delay = AppSettings.shared.autoLock.delay, Date().timeIntervalSince(since) >= delay { lock() }
@@ -411,6 +415,10 @@ struct LocalizedVaultRoot: View {
 struct VaultRoot: View {
     @EnvironmentObject var model: VaultModel
     @State private var showingSettings = false
+    @State private var showingFileEncryption = false
+    /// "Back up now" in File encryption: Settings opens the encrypted export once File encryption has closed. Settings reads it
+    /// through a binding; a plain value passed to the sheet was the one from when the vault list was last drawn, always false.
+    @State private var openingBackup = false
     let language: AppLanguage
 
     var body: some View {
@@ -418,15 +426,29 @@ struct VaultRoot: View {
         ZStack {
             Group {
                 if model.unlocked {
-                    RecordList(openSettings: { showingSettings = true })
+                    RecordList(openFileEncryption: { showingFileEncryption = true }, openSettings: { showingSettings = true })
                 } else {
                     UnlockView()
                 }
             }.id(language)
         }
-            .sheet(isPresented: $showingSettings) { TransferView().id(language) }
+            .sheet(isPresented: $showingSettings, onDismiss: { openingBackup = false }) {
+                TransferView(openBackup: $openingBackup).id(language)
+            }
+            .sheet(isPresented: $showingFileEncryption, onDismiss: {
+                if openingBackup && model.unlocked { showingSettings = true } else { openingBackup = false }
+            }) {
+                FileEncryptionView(session: model.fileEncryption) {
+                    openingBackup = true
+                    showingFileEncryption = false
+                }
+            }
             .onChange(of: model.unlocked) { _, unlocked in
-                if !unlocked { showingSettings = false }
+                if !unlocked {
+                    openingBackup = false
+                    showingFileEncryption = false
+                    showingSettings = false
+                }
             }
             .safeAreaInset(edge: .bottom) {
                 if model.status.isShowing { StatusBanner(status: model.status) { model.dismissMessage() } }
@@ -499,7 +521,7 @@ struct UnlockView: View {
                         model.run({ engine in try exists ? engine.unlock(password: value) : engine.create(password: value) }, done: { if exists { model.recordUnlockTiming(since: started) } })
                     }.disabled(password.isEmpty || (!model.exists && (!samePassword(password, confirmation) || !acknowledge)))
                     if model.exists {
-                        if model.biometricEnabled { Button(L.main_unlock_with_biometrics, systemImage: "faceid") { let started = DispatchTime.now().uptimeNanoseconds; model.run({ try $0.unlockBiometric() }, done: { model.recordUnlockTiming(since: started) }) } }
+                        if model.biometricEnabled { Button(L.main_unlock_with_biometrics, systemImage: BiometricAvailability.systemImage) { let started = DispatchTime.now().uptimeNanoseconds; model.run({ try $0.unlockBiometric() }, done: { model.recordUnlockTiming(since: started) }) } }
                         Text(L.main_attempts_remaining(model.attempts)).font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
                     }
                 }
@@ -648,6 +670,8 @@ struct TransferView: View {
     @State private var confirmNew = ""
     @State private var panel: VaultSettingsPanel?
     @State private var health = false
+    @State private var fileEncryption = false
+    @State private var fileBackup = false
     /// Vault health opened from Settings keeps to its sheet: its entries open over the report, whatever the width.
     @StateObject private var healthPane = EntryPaneModel(healthSheet: true)
     @State private var healthFlipped: Set<String> = []
@@ -655,6 +679,10 @@ struct TransferView: View {
     /// Whether PassVault is turned on in iOS Settings → General → AutoFill & Passwords.
     @State private var autofillOn = false
     @Environment(\.scenePhase) private var phase
+    /// Set when File encryption's "Back up now" opened Settings: go straight to the encrypted export.
+    @Binding var openBackup: Bool
+    init(openBackup: Binding<Bool> = .constant(false)) { _openBackup = openBackup }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -682,10 +710,16 @@ struct TransferView: View {
                             else { model.run { try $0.disableBiometrics(); return nil } }
                         })) {
                             HStack(spacing: 14) {
-                                IconBadge(symbol: "faceid", size: 36, tint: .aOnSecondaryContainer, container: .aSecondaryContainer)
+                                IconBadge(symbol: BiometricAvailability.systemImage, size: 36, tint: .aOnSecondaryContainer, container: .aSecondaryContainer)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(L.main_biometric_unlock).font(.callout)
                                     Text(model.biometricEnabled ? L.main_on : biometrics.offSummary).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                                    #if DEBUG
+                                    // Debug builds only, not translated: what LocalAuthentication answered, to tell the "unavailable" causes apart.
+                                    if !model.biometricEnabled && biometrics != .available {
+                                        Text(verbatim: BiometricAvailability.debugDetails).font(.caption2.monospaced()).foregroundStyle(Color.aOnSurfaceVariant)
+                                    }
+                                    #endif
                                 }
                             }
                         }.disabled(model.busy || !biometrics.canToggle(enabled: model.biometricEnabled)).accessibilityIdentifier("settings.biometrics")
@@ -719,6 +753,7 @@ struct TransferView: View {
                     }.id(model.autoBackupRevision)
                     settingsRow(L.backup_reminder_title, icon: "bell.badge", summary: backupIntervalLabel(model.backupIntervalDays)) { open(.backupReminder) }
                     settingsRow(L.ios_import_file, icon: "folder", summary: L.main_import_row_summary) { importing = true }
+                    settingsRow(L.files_title, icon: "lock.doc", summary: L.files_settings_summary) { fileEncryption = true }
                     settingsRow(L.transfer_send, icon: "iphone.and.arrow.forward") { open(.send) }
                     settingsRow(L.transfer_receive, icon: "qrcode.viewfinder") { receive() }
                     settingsRow(L.main_export_encrypted, icon: "lock.doc") { open(.exportEncrypted) }
@@ -739,6 +774,13 @@ struct TransferView: View {
                 }
             }.scrollContentBackground(.hidden).background(Color.aBackground).navigationTitle(L.main_settings).navigationBarTitleDisplayMode(.inline)
                 .task { await refreshAutofill() }
+                .task {
+                    guard openBackup else { return }
+                    openBackup = false
+                    // UIKit cannot present the panel while Settings is still sliding in (as RecordDetail's editor).
+                    try? await Task.sleep(for: .milliseconds(500))
+                    if model.unlocked { open(.exportEncrypted) }
+                }
                 .onChange(of: phase) { _, now in if now == .active { Task { await refreshAutofill() } } }
                 .toolbar { Button(L.main_done) { dismiss() } }
                 .statusBar(model)
@@ -752,6 +794,15 @@ struct TransferView: View {
                          : ([L.auto_backup_recent_body(recent.folder)] + recent.names).joined(separator: "\n"))
                 }
                 .sheet(isPresented: $health, onDismiss: { healthPane.state.close(); healthPane.fromHealth = nil; healthFlipped = [] }) { HealthView(focus: nil, pane: healthPane, close: { health = false }, flipped: $healthFlipped) }
+                .sheet(isPresented: $fileEncryption, onDismiss: {
+                    if fileBackup && model.unlocked { open(.exportEncrypted) }
+                    fileBackup = false
+                }) {
+                    FileEncryptionView(session: model.fileEncryption) {
+                        fileBackup = true
+                        fileEncryption = false
+                    }
+                }
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
                     do {
                         let data = try readPicked(result.get())
@@ -774,14 +825,10 @@ struct TransferView: View {
                     Button(L.main_import_replace_all, role: .destructive) { if let records = pendingImport { model.run { try $0.replaceAll(records) } }; pendingImport = nil }
                     Button(L.main_cancel, role: .cancel) { pendingImport = nil }
                 } message: {
-                    Text(importMessage)
+                    Text(L.main_import_body)
                 }
 
         }
-    }
-    private var importMessage: String {
-        let explanation = L.main_import_body
-        return (pendingImport?.contains(where: \.isFileKey) == true ? L.ios_file_encryption_unsupported + "\n\n" : "") + explanation
     }
     private func clearPasswords() {
         password = ""; newPassword = ""; confirmNew = ""; decoyPassword = ""; confirmDecoy = ""; csvConsent = false
