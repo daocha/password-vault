@@ -47,8 +47,8 @@ protected by the app password, device secret and attempt limit. In a backup it i
 post-quantum hybrid (ML-KEM-768 + X25519 via HPKE). Imported classic X25519 keys can decrypt existing files. File names and approximate
 sizes are visible. Decrypted copies and originals left in shared storage are plaintext.
 
-On Android, a device-bound journal tracks incomplete output and retries cleanup at launch. The app requires a new, empty destination
-and offers to delete the original after encryption. On Apple platforms, the app requests complete file protection for private staging
+On Android, a device-bound journal tracks incomplete output and retries cleanup at launch, and the app requires a new, empty destination.
+Both apps offer to delete the original after encryption. On Apple platforms, the app requests complete file protection for private staging
 and hands the output to the system picker after age finishes. A crash can leave staging files until the next launch. Storage providers
 control copies they receive. Both apps use the official Go age library with pinned dependencies. See [FILE-ENCRYPTION.md](FILE-ENCRYPTION.md).
 

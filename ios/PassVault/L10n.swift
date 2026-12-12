@@ -166,6 +166,11 @@ enum L {
     static var files_import_action: String { localized("files_import_action") }
     static var files_encrypting: String { localized("files_encrypting") }
     static var files_encrypted_title: String { localized("files_encrypted_title") }
+    static func files_encrypted_body(_ p0: String) -> String { localizedFormat("files_encrypted_body", p0) }
+    static var files_delete_original: String { localized("files_delete_original") }
+    static var files_keep_original: String { localized("files_keep_original") }
+    static var files_original_deleted: String { localized("files_original_deleted") }
+    static var files_original_not_deleted: String { localized("files_original_not_deleted") }
     static var files_decrypted: String { localized("files_decrypted") }
     static var files_cancelled: String { localized("files_cancelled") }
     static var files_failed: String { localized("files_failed") }
@@ -176,6 +181,7 @@ enum L {
     static var files_record_hint: String { localized("files_record_hint") }
     static func files_delete_key_body(_ p0: String) -> String { localizedFormat("files_delete_key_body", p0) }
     static var files_busy: String { localized("files_busy") }
+    static var files_encrypted_backup_warning: String { localized("files_encrypted_backup_warning") }
     static var files_copy: String { localized("files_copy") }
     static var files_decrypting: String { localized("files_decrypting") }
     static var files_delete_body_keys: String { localized("files_delete_body_keys") }

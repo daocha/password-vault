@@ -109,6 +109,14 @@ final class FileKeyOrderTests: XCTestCase {
         XCTAssertEqual(imported?.legacy["fileKeyCreated"], "-1000000000-01-01T00:00:00.000Z")
     }
 
+    func testThePublicKeyIsShortenedAsOnAndroid() throws {
+        let recipient = try line("fixtures/age-spec/hybrid-key.txt", 1)
+        let shown = FileKeys.abbreviatedRecipient(recipient)
+        XCTAssertEqual(shown, String(recipient.prefix(24)) + "…" + String(recipient.suffix(8)))
+        XCTAssertEqual(shown.count, 33)
+        XCTAssertEqual(FileKeys.abbreviatedRecipient("age1short"), "age1short")
+    }
+
     func testAnUnreadableStampCountsAsTheOldest() throws {
         let broken = key(try first, added: "yesterday"), dated = key(try second, added: "1970-01-01T00:00:00.000000001Z")
         XCTAssertEqual(FileKeys.forEncryption([broken, dated])?.id, dated.id)

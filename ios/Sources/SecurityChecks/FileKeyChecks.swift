@@ -112,6 +112,11 @@ func fileKeyChecks() throws {
     }
     try engine.save(rotated)
 
+    let recipient = try String(contentsOf: root.appendingPathComponent("fixtures/age-spec/hybrid-key.txt"), encoding: .utf8)
+        .components(separatedBy: .newlines)[1]
+    try check(FileKeys.abbreviatedRecipient(recipient) == String(recipient.prefix(24)) + "…" + String(recipient.suffix(8)),
+              "the public key is shown as on Android: first 24 and last 8 characters")
+
     let suite = "PassVault.FileKeyChecks.\(UUID())"
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }

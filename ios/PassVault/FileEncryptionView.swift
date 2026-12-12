@@ -15,11 +15,20 @@ struct FileEncryptionView: View {
     @State private var keySheet: KeySheet?
     @State private var publicKey: String?
     @State private var openKey: OpenEntryItem?
+    /// Encrypted and saved: offer to delete the original, as Android does. Asked once the save sheet has closed.
+    @State private var savedOriginal: EncryptedOriginal?
+    @State private var encryptedOriginal: EncryptedOriginal?
     @State private var owner = UUID()
 
     private var output: Binding<StagedAgeFile?> {
         Binding(get: { session.belongs(to: owner) ? session.output : nil },
                 set: { if $0 == nil { session.discardOutput(owner: owner) } })
+    }
+
+    private struct EncryptedOriginal: Identifiable {
+        let source: URL
+        let savedName: String
+        var id: URL { source }
     }
 
     private enum KeySheet: String, Identifiable {
@@ -65,17 +74,31 @@ struct FileEncryptionView: View {
             }
             // As on Android, a key opens its entry: its name, notes, and the delete warning for file keys.
             .sheet(item: $openKey) { RecordDetail(recordID: $0.id) }
-            .sheet(item: output) { staged in
+            .sheet(item: output, onDismiss: {
+                encryptedOriginal = savedOriginal
+                savedOriginal = nil
+            }) { staged in
                 AgeDocumentExporter(url: staged.url) { saved in
                     guard model.unlocked, session.belongs(to: owner), session.output?.id == staged.id else { return }
                     session.discardOutput(owner: owner)
-                    if saved {
+                    if let saved, let source = staged.source {
+                        savedOriginal = EncryptedOriginal(source: source, savedName: saved.lastPathComponent)
+                    } else if saved != nil {
                         model.show(staged.decrypting ? L.files_decrypted : L.files_encrypted_title, error: false)
                     } else {
                         model.show(L.files_cancelled, error: false)
                     }
                 }
                 .interactiveDismissDisabled()
+            }
+            .alert(L.files_encrypted_title, isPresented: Binding(get: { encryptedOriginal != nil }, set: { if !$0 { encryptedOriginal = nil } }),
+                   presenting: encryptedOriginal) { original in
+                Button(L.files_delete_original, role: .destructive) { deleteOriginal(original) }
+                Button(L.files_keep_original, role: .cancel) {}
+            } message: { original in
+                // As on Android: until the key is in a backup, losing this device would leave only the original readable.
+                Text(model.fileKeysNeedBackup ? L.files_encrypted_body(original.savedName) + "\n\n" + L.files_encrypted_backup_warning
+                     : L.files_encrypted_body(original.savedName))
             }
         }
         .onDisappear {
@@ -84,19 +107,31 @@ struct FileEncryptionView: View {
         }
     }
 
-    private func operationsSection(hasKeys: Bool, canEncrypt: Bool) -> some View {
-        Section {
-            if !canEncrypt {
+    @ViewBuilder private func operationsSection(hasKeys: Bool, canEncrypt: Bool) -> some View {
+        if !canEncrypt {
+            Section {
                 Text(hasKeys ? L.files_pq_needed_title : L.files_no_key_title).font(.headline)
                 Text(hasKeys ? L.files_pq_needed_body : L.files_no_key_body)
             }
-            if canEncrypt {
-                Button(L.files_encrypt, systemImage: "lock.doc") { pick(decrypting: false) }
-                    .accessibilityIdentifier("fileEncryption.encrypt")
-            }
+        }
+        Section {
+            // Side by side as on Android: Encrypt waits for a post-quantum key, Decrypt works with any key.
             if hasKeys {
-                Button(L.files_decrypt, systemImage: "lock.open") { pick(decrypting: true) }
+                HStack(spacing: 12) {
+                    Button { pick(decrypting: false) } label: {
+                        Label(L.files_encrypt, systemImage: "lock").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!canEncrypt)
+                    .accessibilityIdentifier("fileEncryption.encrypt")
+                    Button { pick(decrypting: true) } label: {
+                        Label(L.files_decrypt, systemImage: "lock.open").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
                     .accessibilityIdentifier("fileEncryption.decrypt")
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
@@ -117,7 +152,7 @@ struct FileEncryptionView: View {
 
     private func publicKeySection(_ key: String) -> some View {
         Section {
-            Text(key).font(.footnote.monospaced()).lineLimit(3).truncationMode(.middle)
+            Text(verbatim: FileKeys.abbreviatedRecipient(key)).font(.footnote.monospaced()).lineLimit(1)
             Button(L.files_copy, systemImage: "doc.on.doc") {
                 UIPasteboard.general.setItems([[UTType.plainText.identifier: key]], options: [.localOnly: true])
                 model.show(L.main_copied, error: false)
@@ -187,6 +222,15 @@ struct FileEncryptionView: View {
             session.start(url, operation: operation, owner: owner, onFailure: showFailure)
         } catch {
             showFailure(error)
+        }
+    }
+
+    private func deleteOriginal(_ original: EncryptedOriginal) {
+        let generation = model.generation
+        Task {
+            let deleted = await Task.detached(priority: .userInitiated) { AgeFiles.deleteOriginal(original.source) }.value
+            guard model.unlocked, model.generation == generation else { return }
+            model.show(deleted ? L.files_original_deleted : L.files_original_not_deleted, error: !deleted)
         }
     }
 
@@ -285,7 +329,8 @@ private struct FileKeyEditor: View {
 
 private struct AgeDocumentExporter: UIViewControllerRepresentable {
     let url: URL
-    let completed: (Bool) -> Void
+    /// Where the file was saved, or nil when the user cancelled.
+    let completed: (URL?) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(completed: completed) }
 
@@ -298,9 +343,9 @@ private struct AgeDocumentExporter: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
 
     final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let completed: (Bool) -> Void
-        init(completed: @escaping (Bool) -> Void) { self.completed = completed }
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { completed(false) }
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { completed(!urls.isEmpty) }
+        let completed: (URL?) -> Void
+        init(completed: @escaping (URL?) -> Void) { self.completed = completed }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { completed(nil) }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { completed(urls.first) }
     }
 }

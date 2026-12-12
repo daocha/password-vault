@@ -769,7 +769,8 @@
       "totp_camera_denied": "Camera access is needed to scan. Allow it in Settings, choose a screenshot, or enter the setup key instead.",
       "files_intro": "Encrypted files stay wherever you save them: on this device, a USB drive or cloud storage. Only the key is kept in the vault, so it moves with your encrypted backups and device transfers. Files use the open age format, so the age tool on a computer can open them too (age 1.3.0 or later: PassVault keys are post-quantum).",
       "files_backup_needed": "Your file key is only on this device. Back up the vault so you can still open your files if you lose it.",
-      "files_create_body": "PassVault adds a \"File encryption key\" entry to your vault. Files you encrypt can only be opened with it. If you lose this device and have no encrypted backup or transferred copy of the vault, those files can never be opened by anyone, including you. A backup protects the key only with your app password: anyone who gets a backup file can guess at that password on a computer, with no attempt limit."
+      "files_create_body": "PassVault adds a \"File encryption key\" entry to your vault. Files you encrypt can only be opened with it. If you lose this device and have no encrypted backup or transferred copy of the vault, those files can never be opened by anyone, including you. A backup protects the key only with your app password: anyone who gets a backup file can guess at that password on a computer, with no attempt limit.",
+      "files_encrypted_backup_warning": "Your key is not in a backup yet. If this device is lost before you back it up, the encrypted file cannot be opened anywhere. Back up first, or keep the original."
     },
     "AutoFill": {
       "autofill_confirm_title": "Fill this login?",

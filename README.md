@@ -258,7 +258,7 @@ Check that the code shown matches what the site expects, then save. Tap a code i
 Lock any file (a passport scan, a tax return, a photo) so only your vault can open it. Tap the encrypted-file icon in the vault's top bar, or open **File encryption** in Settings.
 
 1. **Create a key** the first time. It is saved in the vault as a secure note, so it moves with encrypted backups and phone transfers. **Back up your vault right after:** if you lose the phone without a backup, files encrypted to that key can never be opened, not even by you.
-2. **Encrypt**: pick a file, choose where to save `name.age`, and keep the original or remove it once you have a backup of your vault. Android offers to remove it after saving.
+2. **Encrypt**: pick a file and choose where to save `name.age`. PassVault then offers to delete the original; keep it until your vault is backed up.
 3. **Decrypt**: pick a `.age` file and choose where to save the copy. The decrypted copy is not protected, so delete it when you are done.
 
 **Good to know**

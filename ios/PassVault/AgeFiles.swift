@@ -116,11 +116,13 @@ final class StagedAgeFile: Identifiable, Sendable {
     let directory: URL
     let url: URL
     let decrypting: Bool
+    /// The file that was encrypted, which the user may delete once the encrypted copy is saved, as on Android. Nil after decrypting.
+    let source: URL?
     var id: URL { directory }
 
     static func recoverInterruptedFiles() { _ = recovered }
 
-    init(name: String, decrypting: Bool) throws {
+    init(name: String, decrypting: Bool, source: URL? = nil) throws {
         Self.recoverInterruptedFiles()
         let directory = Self.root.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let url = directory.appendingPathComponent(name)
@@ -134,6 +136,7 @@ final class StagedAgeFile: Identifiable, Sendable {
         self.directory = directory
         self.url = url
         self.decrypting = decrypting
+        self.source = decrypting ? nil : source
     }
 
     func discard() { try? FileManager.default.removeItem(at: directory) }
@@ -201,7 +204,7 @@ enum AgeFiles {
                 guard fstat(sourceFD, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else { throw AgeFileError.failed }
 
                 let staging = try StagedAgeFile(name: suggestedName(source.lastPathComponent, decrypting: operation.decrypting),
-                                                decrypting: operation.decrypting)
+                                                decrypting: operation.decrypting, source: source)
                 let output = try FileHandle(forWritingTo: staging.url)
                 defer { try? output.close() }
                 let streams = Streams(source: sourceFD, output: output.fileDescriptor, cancellation: cancellation)
@@ -231,6 +234,19 @@ enum AgeFiles {
         try cancellation.check()
         guard coordinationError == nil, let result else { throw AgeFileError.failed }
         return try result.get()
+    }
+
+    /// Deletes the original of a file just encrypted, through file coordination so a file provider sees the deletion. False when the
+    /// provider does not allow it, or the file is gone. May wait for the provider: call it off the main thread.
+    static func deleteOriginal(_ url: URL) -> Bool {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        var coordinationError: NSError?
+        var deleted = false
+        NSFileCoordinator().coordinate(writingItemAt: url, options: .forDeleting, error: &coordinationError) { target in
+            deleted = (try? FileManager.default.removeItem(at: target)) != nil
+        }
+        return deleted && coordinationError == nil
     }
 
     private final class Streams {

@@ -44,6 +44,19 @@ final class AgeFileTests: XCTestCase {
         let opened = try AgeFiles.process(sealed.url, operation: .decrypt(identities: identity), cancellation: AgeFileCancellation())
         XCTAssertEqual(try Data(contentsOf: opened.url), expected)
         XCTAssertEqual(try Data(contentsOf: plaintext), expected)
+        // Only an encrypted copy offers to delete its original, as on Android.
+        XCTAssertEqual(sealed.source, plaintext)
+        XCTAssertNil(opened.source)
+    }
+
+    func testDeletingTheOriginalRemovesOnlyThatFile() throws {
+        let original = temporary.appendingPathComponent("report.pdf"), other = temporary.appendingPathComponent("other.pdf")
+        try Data("secret".utf8).write(to: original)
+        try Data("keep".utf8).write(to: other)
+        XCTAssertTrue(AgeFiles.deleteOriginal(original))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: original.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
+        XCTAssertFalse(AgeFiles.deleteOriginal(original), "a file that is already gone reports that it was not deleted")
     }
 
     func testArmorAndDamagedFileLeaveNoPartialPlaintext() throws {

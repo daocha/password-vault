@@ -40,6 +40,12 @@ public enum FileKeys {
 
     public static func isPostQuantum(_ identity: String) -> Bool { identity.hasPrefix("AGE-SECRET-KEY-PQ-") }
 
+    /// The public key as the file encryption screen shows it, on one line as on Android: its first 24 and last 8 characters. Copy and
+    /// Share give the whole key.
+    public static func abbreviatedRecipient(_ recipient: String) -> String {
+        recipient.count > 33 ? String(recipient.prefix(24)) + "…" + String(recipient.suffix(8)) : recipient
+    }
+
     /// When a key was added, to the nanosecond, as Android's `Instant` keeps it. ISO8601DateFormatter keeps only milliseconds,
     /// so two keys added within one millisecond (from two vaults merged by an import, say) looked equal here while Android told
     /// them apart.

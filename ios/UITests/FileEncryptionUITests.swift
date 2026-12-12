@@ -31,6 +31,15 @@ final class FileEncryptionUITests: XCTestCase {
         let backUp = app.buttons["fileEncryption.backup"]
         XCTAssertTrue(backUp.waitForExistence(timeout: 60), "the key was created: \(app.debugDescription)")
 
+        // As on Android: Encrypt and Decrypt side by side, and the public key on one line as its first 24 and last 8 characters.
+        let encrypt = app.buttons["fileEncryption.encrypt"], decrypt = app.buttons["fileEncryption.decrypt"]
+        for _ in 0..<5 where !(encrypt.exists && encrypt.isHittable) { app.swipeDown() }
+        XCTAssertTrue(encrypt.isHittable && decrypt.isHittable, app.debugDescription)
+        XCTAssertEqual(encrypt.frame.midY, decrypt.frame.midY, accuracy: 2, "on one row")
+        XCTAssertLessThan(encrypt.frame.maxX, decrypt.frame.minX, "Encrypt on the left")
+        let shortKey = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "age1pq1", "…")).firstMatch
+        XCTAssertTrue(shortKey.exists && shortKey.label.count == 33, app.debugDescription)
+
         let key = app.buttons["fileEncryption.key"].firstMatch
         XCTAssertTrue(bringFullyIntoView(key, in: app), app.debugDescription)
         key.tap()

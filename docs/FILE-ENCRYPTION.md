@@ -236,7 +236,9 @@ Open **File encryption** from the vault toolbar or from Settings. The iPad app i
 - **Encrypt or decrypt.** The app reads the source through the system picker with security-scoped access and file coordination. It streams
   into a private temporary file, with complete file protection requested before writing. The system save picker receives only a completed
   file. For decryption, Go age must authenticate the entire payload and accept the end of the stream before export is offered.
-- **Save.** The system manages the destination, filename changes and conflicts. The Apple app does not offer to delete the original.
+- **Save.** The system manages the destination, filename changes and conflicts. As on Android, once the encrypted copy is saved the app
+  offers to delete the original, warning first if the key is not in a backup yet. It deletes through file coordination; if the provider
+  refuses, the user is told to delete it there.
   The decrypted copy is plaintext, wherever it is saved.
 - **Cancellation.** Cancelling or locking prevents the app from offering the worker's output and frees the screen at once. It also ends
   a wait for the file, such as a cloud file that is still downloading. A worker that is still running finishes on its own and removes

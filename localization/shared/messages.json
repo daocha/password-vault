@@ -1170,19 +1170,34 @@
     "androidFile": "strings_files.xml",
     "arguments": [
       "text"
+    ],
+    "apple": [
+      "PassVault"
     ]
   },
   "files_delete_original": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_keep_original": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_original_deleted": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_original_not_deleted": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_decrypted": {
     "androidFile": "strings_files.xml",
@@ -1269,7 +1284,10 @@
     ]
   },
   "files_encrypted_backup_warning": {
-    "androidFile": "strings_files.xml"
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
   },
   "files_new_target": {
     "androidFile": "strings_files.xml"
