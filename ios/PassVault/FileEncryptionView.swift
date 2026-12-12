@@ -118,16 +118,23 @@ struct FileEncryptionView: View {
             // Side by side as on Android: Encrypt waits for a post-quantum key, Decrypt works with any key.
             if hasKeys {
                 HStack(spacing: 12) {
+                    // Android's colours: a filled primary button and a tonal one. The label's own colour, set here, keeps a list row
+                    // from tinting the icon with the accent colour, which is also the filled button's background.
                     Button { pick(decrypting: false) } label: {
-                        Label(L.files_encrypt, systemImage: "lock").frame(maxWidth: .infinity, minHeight: 44)
+                        Label(L.files_encrypt, systemImage: "lock").font(.body.weight(.semibold))
+                            .foregroundStyle(canEncrypt ? Color.aOnPrimary : Color.aOnSurface.opacity(0.38))
+                            .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(Color.aPrimary)
                     .disabled(!canEncrypt)
                     .accessibilityIdentifier("fileEncryption.encrypt")
                     Button { pick(decrypting: true) } label: {
-                        Label(L.files_decrypt, systemImage: "lock.open").frame(maxWidth: .infinity, minHeight: 44)
+                        Label(L.files_decrypt, systemImage: "lock.open").font(.body.weight(.semibold))
+                            .foregroundStyle(Color.aOnSecondaryContainer).frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.aSecondaryContainer)
                     .accessibilityIdentifier("fileEncryption.decrypt")
                 }
                 .listRowInsets(EdgeInsets())
