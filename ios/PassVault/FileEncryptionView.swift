@@ -41,11 +41,22 @@ struct FileEncryptionView: View {
         let keys = FileKeys.ordered(model.records)
         let active = FileKeys.forEncryption(keys)
         NavigationStack {
+            // The same parts, in the same order, as Android's FileEncryptionScreen.
             Form {
-                operationsSection(hasKeys: !keys.isEmpty, canEncrypt: active != nil)
-                if model.fileKeysNeedBackup { backupSection }
-                if let publicKey, active != nil { publicKeySection(publicKey) }
-                keysSection(keys, active: active)
+                Section {
+                    Text(L.files_intro).font(.subheadline).foregroundStyle(Color.aOnSurfaceVariant)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                if keys.isEmpty {
+                    noKeySection
+                } else {
+                    if model.fileKeysNeedBackup { backupSection }
+                    if active == nil { postQuantumNeededSection }
+                    operationsSection(canEncrypt: active != nil)
+                    if let publicKey, active != nil { publicKeySection(publicKey) }
+                    keysSection(keys, active: active)
+                }
             }
             .disabled(model.busy || session.progress != nil)
             .navigationTitle(L.files_title)
@@ -117,102 +128,161 @@ struct FileEncryptionView: View {
         }
     }
 
-    @ViewBuilder private func operationsSection(hasKeys: Bool, canEncrypt: Bool) -> some View {
-        if !canEncrypt {
-            Section {
-                Text(hasKeys ? L.files_pq_needed_title : L.files_no_key_title).font(.headline)
-                Text(hasKeys ? L.files_pq_needed_body : L.files_no_key_body)
-            }
-        }
+    /// A blue section title, as Android's SectionTitle and the app's Settings headers.
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Color.aPrimary).textCase(nil)
+    }
+
+    /// A card with a key badge, a title, a text and its buttons, as Android's empty-state and post-quantum cards.
+    private func keyCard<Buttons: View>(title: String, body: String, @ViewBuilder buttons: () -> Buttons) -> some View {
         Section {
-            // Side by side as on Android: Encrypt waits for a post-quantum key, Decrypt works with any key.
-            if hasKeys {
-                HStack(spacing: 12) {
-                    // Android's colours: a filled primary button and a tonal one. The label's own colour, set here, keeps a list row
-                    // from tinting the icon with the accent colour, which is also the filled button's background.
-                    Button { pick(decrypting: false) } label: {
-                        Label(L.files_encrypt, systemImage: "lock").font(.body.weight(.semibold))
-                            .foregroundStyle(canEncrypt ? Color.aOnPrimary : Color.aOnSurface.opacity(0.38))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.aPrimary)
-                    .disabled(!canEncrypt)
-                    .accessibilityIdentifier("fileEncryption.encrypt")
-                    Button { pick(decrypting: true) } label: {
-                        Label(L.files_decrypt, systemImage: "lock.open").font(.body.weight(.semibold))
-                            .foregroundStyle(Color.aOnSecondaryContainer).frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.aSecondaryContainer)
-                    .accessibilityIdentifier("fileEncryption.decrypt")
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+            VStack(alignment: .leading, spacing: 12) {
+                IconBadge(symbol: "key", size: 56, tint: .aOnSecondaryContainer, container: .aSecondaryContainer)
+                Text(title).font(.headline)
+                Text(body).font(.subheadline)
+                buttons()
             }
-        } footer: {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L.files_intro)
-                if canEncrypt { Text(L.files_names_visible) }
-            }
+            .padding(.vertical, 8)
         }
     }
 
+    private func filledButton(_ title: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.body.weight(.semibold)).foregroundStyle(Color.aOnPrimary).frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Color.aPrimary)
+        .accessibilityIdentifier(identifier)
+    }
+
+    /// No key yet: only the way to make or add one, as on Android.
+    private var noKeySection: some View {
+        keyCard(title: L.files_no_key_title, body: L.files_no_key_body) {
+            filledButton(L.files_create_key, identifier: "fileEncryption.create") { keySheet = .create }
+            Button { keySheet = .add } label: { Text(L.files_import_key).frame(maxWidth: .infinity, minHeight: 36) }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("fileEncryption.import")
+        }
+    }
+
+    /// Only classic keys: they open files, but new files need a post-quantum key.
+    private var postQuantumNeededSection: some View {
+        keyCard(title: L.files_pq_needed_title, body: L.files_pq_needed_body) {
+            filledButton(L.files_create_key, identifier: "fileEncryption.createPostQuantum") { keySheet = .create }
+        }
+    }
+
+    /// Android's AttentionBanner: the whole tinted row backs up.
     private var backupSection: some View {
         Section {
-            Button(L.backup_now, systemImage: "externaldrive", action: backUp)
-                .accessibilityIdentifier("fileEncryption.backup")
+            Button(action: backUp) {
+                HStack(spacing: 12) {
+                    Image(systemName: "externaldrive.badge.exclamationmark")
+                    Text(L.files_backup_needed).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(L.backup_now).font(.subheadline.weight(.semibold))
+                }
+                .foregroundStyle(Color.noticeText)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("fileEncryption.backup")
+        }
+        .listRowBackground(Color.noticeBackground)
+    }
+
+    @ViewBuilder private func operationsSection(canEncrypt: Bool) -> some View {
+        Section {
+            // Side by side as on Android: Encrypt waits for a post-quantum key, Decrypt works with any key.
+            HStack(spacing: 12) {
+                // Android's colours: a filled primary button and a tonal one. The label's own colour, set here, keeps a list row
+                // from tinting the icon with the accent colour, which is also the filled button's background.
+                Button { pick(decrypting: false) } label: {
+                    Label(L.files_encrypt, systemImage: "lock").font(.body.weight(.semibold))
+                        .foregroundStyle(canEncrypt ? Color.aOnPrimary : Color.aOnSurface.opacity(0.38))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.aPrimary)
+                .disabled(!canEncrypt)
+                .accessibilityIdentifier("fileEncryption.encrypt")
+                Button { pick(decrypting: true) } label: {
+                    Label(L.files_decrypt, systemImage: "lock.open").font(.body.weight(.semibold))
+                        .foregroundStyle(Color.aOnSecondaryContainer).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.aSecondaryContainer)
+                .accessibilityIdentifier("fileEncryption.decrypt")
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
         } footer: {
-            Text(L.files_backup_needed)
+            Text(L.files_names_visible)
         }
     }
 
     private func publicKeySection(_ key: String) -> some View {
         Section {
-            Text(verbatim: FileKeys.abbreviatedRecipient(key)).font(.footnote.monospaced()).lineLimit(1)
-            Button(L.files_copy, systemImage: "doc.on.doc") {
-                UIPasteboard.general.setItems([[UTType.plainText.identifier: key]], options: [.localOnly: true])
-                model.show(L.main_copied, error: false)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: FileKeys.abbreviatedRecipient(key)).font(.body.monospaced()).lineLimit(1)
+                Text(L.files_public_key_body).font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                HStack(spacing: 8) {
+                    Button {
+                        UIPasteboard.general.setItems([[UTType.plainText.identifier: key]], options: [.localOnly: true])
+                        model.show(L.main_copied, error: false)
+                    } label: { Label(L.files_copy, systemImage: "doc.on.doc") }
+                    ShareLink(item: key) { Label(L.files_share, systemImage: "square.and.arrow.up") }
+                }
+                .buttonStyle(.bordered)
+                .padding(.top, 4)
             }
-            ShareLink(item: key) { Label(L.files_share, systemImage: "square.and.arrow.up") }
+            .padding(.vertical, 4)
         } header: {
-            Text(L.files_public_key)
-        } footer: {
-            Text(L.files_public_key_body)
+            sectionTitle(L.files_public_key)
         }
     }
 
-    private func keysSection(_ keys: [VaultRecord], active: VaultRecord?) -> some View {
+    @ViewBuilder private func keysSection(_ keys: [VaultRecord], active: VaultRecord?) -> some View {
         let containsClassic = keys.contains { $0.ageIdentity.map { !FileKeys.isPostQuantum($0) } ?? false }
-        return Section {
+        Section {
             ForEach(keys) { record in
                 let postQuantum = record.ageIdentity.map(FileKeys.isPostQuantum) ?? false
                 let kind = postQuantum ? L.files_key_pq : L.files_key_x25519
                 Button { openKey = OpenEntryItem(id: record.id) } label: {
-                    VStack(alignment: .leading) {
-                        Text(record.name).foregroundStyle(Color.aOnSurface)
-                        Text(record.id == active?.id ? L.files_key_current(kind) : kind)
-                            .font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                    HStack(spacing: 16) {
+                        IconBadge(symbol: "key", tint: .aOnSecondaryContainer, container: .aSecondaryContainer)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(record.name).foregroundStyle(Color.aOnSurface).lineLimit(1)
+                            Text(record.id == active?.id ? L.files_key_current(kind) : kind)
+                                .font(.footnote).foregroundStyle(Color.aOnSurfaceVariant)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("fileEncryption.key")
             }
-            Button(keys.isEmpty ? L.files_create_key : L.files_new_key, systemImage: "plus") { keySheet = .create }
-                .accessibilityIdentifier("fileEncryption.create")
-            Button(L.files_import_key, systemImage: "key") { keySheet = .add }
-                .accessibilityIdentifier("fileEncryption.import")
         } header: {
-            Text(L.files_keys)
+            sectionTitle(L.files_keys)
         } footer: {
-            if !keys.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L.files_keys_body)
-                    if containsClassic { Text(L.files_classic_note) }
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L.files_keys_body)
+                if containsClassic { Text(L.files_classic_note) }
             }
         }
+        // New key and Import key under the list, side by side, as Android's text buttons.
+        Section {
+            HStack(spacing: 24) {
+                Button(L.files_new_key) { keySheet = .create }
+                    .accessibilityIdentifier("fileEncryption.create")
+                Button(L.files_import_key) { keySheet = .add }
+                    .accessibilityIdentifier("fileEncryption.import")
+                Spacer(minLength: 0)
+            }
+            .buttonStyle(.borderless)
+            .font(.body.weight(.semibold))
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
     }
 
     private func pick(decrypting: Bool) {
