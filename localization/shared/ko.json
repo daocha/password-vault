@@ -189,6 +189,7 @@
     "files_key_added": "키가 추가되었습니다.",
     "files_key_added_for_opening": "키가 추가되었습니다. 이 키로 암호화된 파일은 열 수 있습니다. 새 파일은 여전히 현재 키를 사용합니다.",
     "files_key_added_needs_pq": "키가 추가되었습니다. 이 키로 암호화된 파일을 열 수 있습니다. 새 파일을 암호화하려면 양자 내성 키를 만드세요.",
+    "files_key_date_out_of_range": "생성 날짜가 허용 범위를 벗어나므로 파일 암호화 키를 추가할 수 없습니다.",
     "files_key_exists": "이 키는 이미 볼트에 있습니다.",
     "files_import_body": "age 비밀 키(AGE-SECRET-KEY-1… 또는 AGE-SECRET-KEY-PQ-1…)를 붙여넣으세요. 예를 들어 age-keygen으로 만든 키를 사용할 수 있습니다. 해당 키용으로 암호화한 파일을 여기서 열 수 있습니다. 양자 내성 키가 이미 있다면 새 파일에는 그 키가 계속 사용됩니다. 기존 방식의 키(AGE-SECRET-KEY-1…)는 파일을 여는 데만 사용됩니다.",
     "files_import_label": "age 비밀 키",

@@ -189,6 +189,7 @@
     "files_key_added": "Clé ajoutée.",
     "files_key_added_for_opening": "Clé ajoutée. Les fichiers chiffrés avec cette clé peuvent être ouverts ; les nouveaux fichiers utilisent toujours votre clé actuelle.",
     "files_key_added_needs_pq": "Clé ajoutée. Les fichiers chiffrés avec cette clé peuvent être ouverts. Pour chiffrer de nouveaux fichiers, créez une clé post-quantique.",
+    "files_key_date_out_of_range": "Impossible d’ajouter la clé de fichier, car sa date de création serait en dehors de la plage autorisée.",
     "files_key_exists": "Cette clé est déjà dans votre coffre-fort.",
     "files_import_body": "Collez une clé secrète age (AGE-SECRET-KEY-1… ou AGE-SECRET-KEY-PQ-1…), créée par exemple avec age-keygen. Vous pourrez ouvrir ici les fichiers chiffrés pour cette clé. Si vous avez déjà une clé post-quantique, les nouveaux fichiers continueront de l’utiliser. Une clé classique (AGE-SECRET-KEY-1…) ouvre seulement les fichiers.",
     "files_import_label": "Clé secrète age",

@@ -189,6 +189,7 @@
     "files_key_added": "Schlüssel hinzugefügt.",
     "files_key_added_for_opening": "Schlüssel hinzugefügt. Dateien, die damit verschlüsselt wurden, können geöffnet werden. Neue Dateien verwenden weiterhin Ihren aktuellen Schlüssel.",
     "files_key_added_needs_pq": "Schlüssel hinzugefügt. Damit verschlüsselte Dateien können geöffnet werden. Um neue Dateien zu verschlüsseln, erstellen Sie einen quantenresistenten Schlüssel.",
+    "files_key_date_out_of_range": "Der Dateischlüssel konnte nicht hinzugefügt werden, weil sein Erstellungsdatum außerhalb des zulässigen Bereichs liegen würde.",
     "files_key_exists": "Dieser Schlüssel befindet sich bereits in Ihrem Tresor.",
     "files_import_body": "Fügen Sie einen geheimen age-Schlüssel (AGE-SECRET-KEY-1… oder AGE-SECRET-KEY-PQ-1…) ein, etwa einen mit age-keygen erstellten Schlüssel. Damit verschlüsselte Dateien lassen sich dann hier öffnen. Wenn Sie bereits einen quantenresistenten Schlüssel haben, wird er weiterhin für neue Dateien verwendet. Ein klassischer Schlüssel (AGE-SECRET-KEY-1…) öffnet nur Dateien.",
     "files_import_label": "Geheimer age-Schlüssel",

@@ -189,6 +189,7 @@
     "files_key_added": "Key added.",
     "files_key_added_for_opening": "Key added. Files encrypted to it can be opened; new files still use your current key.",
     "files_key_added_needs_pq": "Key added. Files encrypted to it can be opened. To encrypt new files, create a post-quantum key.",
+    "files_key_date_out_of_range": "Could not add the file key because its creation date would be out of range.",
     "files_key_exists": "That key is already in your vault.",
     "files_import_body": "Paste an age secret key (AGE-SECRET-KEY-1… or AGE-SECRET-KEY-PQ-1…), for example one made with age-keygen. Files encrypted to it can then be opened here. If you already have a post-quantum key, new files keep using that one. A classic key (AGE-SECRET-KEY-1…) only opens files.",
     "files_import_label": "age secret key",

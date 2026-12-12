@@ -92,6 +92,19 @@ jobs:
             sh ../.github/scripts/set-emulator-pin.sh
             ./gradlew --no-daemon :app:connectedQaAndroidTest || (echo "::warning::Instrumented tests failed once; retrying" && ./gradlew --no-daemon :app:connectedQaAndroidTest)
 
+      # Android 11's Instant.parse requires Z. Verify imported numeric offsets on the minimum supported API.
+      - name: Test file key ordering and rotation on Android 11
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: android
+          script: |
+            sh ../.github/scripts/set-emulator-pin.sh
+            ./gradlew --no-daemon :app:connectedQaAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.passvault.FileKeyImportInstrumentedTest
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with: { name: instrumented-test-report, path: android/app/build/reports/androidTests/ }

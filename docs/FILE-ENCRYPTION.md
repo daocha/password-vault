@@ -45,8 +45,9 @@ The app uses the same library as the `age` tool, so the two agree by constructio
   active again after the user rotated away from it. An entry without the stamp (from the first test build, or made by
   hand on an older build) is stamped from its `updatedAt` by `VaultEngine` when it is loaded or saved, before an edit can change that.
   A key created in the app is stamped after the newest existing key even if the clock is behind it (set back, or a restored key stamped
-  in the future), so creating a key always makes it the active one. Both apps compare stamps with every fraction digit Android writes
-  (up to nanoseconds), and keys with equal stamps keep their order in the vault, so both pick the same key for new files.
+  in the future). Both apps write UTC and read UTC or numeric offsets with ASCII digits and up to nine fractional digits. Invalid
+  stamps count as the Unix epoch, and equal stamps keep their order in the vault. If adding a key would need a stamp outside the
+  supported range, the app reports an error before saving it.
 - **Imported keys.** Importing a key is for opening files encrypted to it (old archives, say), so it must not silently become the key new
   files use. It is stamped one millisecond before the vault's oldest key, unless the vault has none, and the app says new files keep using
   the current key. Only a post-quantum key imported into a vault that has none becomes the key for new files. After importing a classic key

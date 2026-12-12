@@ -1118,6 +1118,12 @@
       "PassVault"
     ]
   },
+  "files_key_date_out_of_range": {
+    "androidFile": "strings_files.xml",
+    "apple": [
+      "PassVault"
+    ]
+  },
   "files_key_exists": {
     "androidFile": "strings_files.xml",
     "apple": [

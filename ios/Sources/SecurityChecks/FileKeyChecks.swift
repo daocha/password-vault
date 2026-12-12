@@ -74,7 +74,7 @@ func fileKeyChecks() throws {
     newerStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.0005Z"
     try check(FileKeys.forEncryption([olderStamp, newerStamp])?.id == olderStamp.id
               && FileKeys.forEncryption([newerStamp, olderStamp])?.id == newerStamp.id, "equal stamps keep vault order, as on Android")
-    // The table Android's Instant.parse produced (fixtures/file-key-stamps.tsv): what it rejects, a key dated that way counts as oldest.
+    // The shared table gives the accepted timestamps and the instants they represent.
     let table = try String(contentsOf: root.appendingPathComponent("fixtures/file-key-stamps.tsv"), encoding: .utf8)
     var stampRows = 0, stampMismatches: [String] = []
     for line in table.split(separator: "\n") where !line.hasPrefix("#") {
@@ -85,7 +85,7 @@ func fileKeyChecks() throws {
         if !agrees { stampMismatches.append(columns[0]) }
         stampRows += 1
     }
-    try check(stampRows == 66 && stampMismatches.isEmpty, "creation stamps are read exactly as Android reads them: \(stampMismatches)")
+    try check(stampRows == 82 && stampMismatches.isEmpty, "creation stamps are read exactly as Android reads them: \(stampMismatches)")
     var trailingStamp = key(hybrid), datedStamp = key(otherHybrid)
     trailingStamp.legacy["fileKeyCreated"] = "2030-01-01T00:00:00Zjunk"
     datedStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00Z"
@@ -98,6 +98,18 @@ func fileKeyChecks() throws {
     let afterSubMillisecond = try engine.addFileKey(otherHybrid, name: "New", notes: "", importing: false)
     try check(afterSubMillisecond.first { $0.ageIdentity == otherHybrid }?.legacy["fileKeyCreated"] == "2999-01-01T00:00:00.001000500Z"
               && FileKeys.forEncryption(afterSubMillisecond)?.ageIdentity == otherHybrid, "a created key goes 1 ms after a sub-millisecond stamp")
+    // An out-of-range creation date must fail before committing either a rotation or an import.
+    for importing in [false, true] {
+        var boundary = key(hybrid)
+        boundary.legacy["fileKeyCreated"] = importing ? "-1000000000-01-01T00:00:00Z" : "+1000000000-12-31T23:59:59.999999999Z"
+        try engine.save([boundary])
+        do {
+            _ = try engine.addFileKey(otherHybrid, name: "Another key", notes: "", importing: importing)
+            try check(false, "adding beyond the creation timestamp range must fail")
+        } catch VaultEngine.FileKeyProblem.stampOutOfRange {}
+        engine.lock()
+        try check(try engine.unlock(password: password) == [boundary], "the original key survives a rejected add")
+    }
     try engine.save(rotated)
 
     let suite = "PassVault.FileKeyChecks.\(UUID())"

@@ -158,6 +158,7 @@ enum L {
     static var files_key_added: String { localized("files_key_added") }
     static var files_key_added_for_opening: String { localized("files_key_added_for_opening") }
     static var files_key_added_needs_pq: String { localized("files_key_added_needs_pq") }
+    static var files_key_date_out_of_range: String { localized("files_key_date_out_of_range") }
     static var files_key_exists: String { localized("files_key_exists") }
     static var files_import_body: String { localized("files_import_body") }
     static var files_import_label: String { localized("files_import_label") }

@@ -1,5 +1,5 @@
-# Creation stamps of file keys (fileKeyCreated): what Android's Instant.parse (JDK 17) reads, as epoch second and nanosecond, or reject.
-# Both apps must agree, or they encrypt new files to different keys. Generated with Instant.parse; tab-separated.
+# File-key creation stamps, as epoch second and nanosecond, or reject. Tab-separated.
+# Expected results come from JDK 17 Instant.parse. Both apps read the same format, including offsets on older Android versions.
 2026-01-01T00:00:00Z	1767225600	0
 2026-01-01T00:00:00.000Z	1767225600	0
 2026-01-01T00:00:00.5Z	1767225600	500000000
@@ -66,3 +66,19 @@
 2999-01-01T00:00:00.000000500Z	32472144000	500
 yesterday	reject
 	reject
+2030-01-01T๐๐:00:00Z	reject
+2026-01-01T00:٠٠:00Z	reject
+2026-01-01T00:00:00.００１Z	reject
+2026-01-01T00:00:00+٠٠:٠٠	reject
+２０２６-01-01T00:00:00Z	reject
+2026-０１-01T00:00:00Z	reject
+2026-01-๐๑T00:00:00Z	reject
+-0000-01-01T00:00:00Z	reject
+-00000-01-01T00:00:00+08:00	reject
++1000000001-01-01T00:00:00+18:00	31556889864338400	0
+-1000000001-12-31T12:00:00-18:00	-31557014167197600	0
++1000000000-12-31T24:00:00+01:00	31556889864399600	0
++1000000000-12-31T23:59:59.999999999-00:00:01	reject
+-1000000000-01-01T00:00:00+00:00:01	reject
+2026-01-01T00:00:00+18:00:01	reject
+2026-01-01T00:00:00+08:00:60	reject

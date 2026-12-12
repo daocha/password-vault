@@ -269,6 +269,8 @@ private struct FileKeyEditor: View {
                 throw VaultError.invalid(L.files_import_invalid)
             } catch VaultEngine.FileKeyProblem.duplicate {
                 throw VaultError.invalid(L.files_key_exists)
+            } catch VaultEngine.FileKeyProblem.stampOutOfRange {
+                throw VaultError.invalid(L.files_key_date_out_of_range)
             } catch is AgeFileError {
                 throw VaultError.invalid(L.files_failed)
             }

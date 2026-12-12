@@ -189,6 +189,7 @@
     "files_key_added": "Clave añadida.",
     "files_key_added_for_opening": "Clave añadida. Los archivos cifrados con ella se pueden abrir; los archivos nuevos siguen usando tu clave actual.",
     "files_key_added_needs_pq": "Clave añadida. Los archivos cifrados con ella se pueden abrir. Para cifrar archivos nuevos, crea una clave poscuántica.",
+    "files_key_date_out_of_range": "No se pudo añadir la clave de archivo porque su fecha de creación quedaría fuera del intervalo permitido.",
     "files_key_exists": "Esa clave ya está en tu bóveda.",
     "files_import_body": "Pega una clave secreta de age (AGE-SECRET-KEY-1… o AGE-SECRET-KEY-PQ-1…), por ejemplo, una creada con age-keygen. Podrás abrir aquí los archivos cifrados para esa clave. Si ya tienes una clave poscuántica, los archivos nuevos seguirán usándola. Una clave clásica (AGE-SECRET-KEY-1…) solo abre archivos.",
     "files_import_label": "Clave secreta de age",

@@ -30,7 +30,7 @@ class FileKeysTest {
     /** The same table iOS reads in FileKeyOrderTests: both apps must date keys alike, or they encrypt new files to different keys. */
     @Test fun creationStampsAreReadAsTheSharedTableSays() {
         val rows = java.io.File("../../fixtures/file-key-stamps.tsv").readText().split("\n").filter { it.isNotEmpty() && !it.startsWith("#") }
-        assertEquals(66, rows.size)
+        assertEquals(82, rows.size)
         for (row in rows) {
             val columns = row.split("\t")
             val stamped = FileKeys.record("key", identity, "").let { it.copy(legacy = it.legacy + (FileKeys.CREATED to columns[0])) }

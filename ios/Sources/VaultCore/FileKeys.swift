@@ -45,6 +45,10 @@ public enum FileKeys {
     /// them apart.
     public struct Stamp: Comparable, Sendable {
         static let epoch = Stamp(seconds: 0, nanos: 0)
+        // Instant.MIN and Instant.MAX.
+        private static let secondsRange: ClosedRange<Int64> = -31_557_014_167_219_200...31_556_889_864_403_199
+        private static let pattern = try! NSRegularExpression(pattern:
+            #"^([0-9]{4}|-[0-9]{4,10}|\+[0-9]{5,10})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{0,9}))?(?:[Zz]|([+-])([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?)\z"#)
         public let seconds: Int64
         /// 0 ..< 1_000_000_000.
         public let nanos: Int64
@@ -61,21 +65,19 @@ public enum FileKeys {
             self.init(seconds: millis / 1000, nanos: millis % 1000 * 1_000_000)
         }
 
-        /// Exactly what Android's `Instant.parse` reads (Java's `DateTimeFormatter.ISO_INSTANT`), so a stamp Android rejects, and
-        /// counts as the oldest, is rejected here too: the whole text, `T` and `Z` in either case, up to nine fraction digits, a
-        /// `±HH:MM[:SS]` offset of at most 18 hours, `24:00:00` as the next day and a leap second `23:59:60` as `23:59:59`.
+        /// The shared ISO instant format uses ASCII digits, up to nine fraction digits and `Z` or a numeric offset.
+        /// Read `T` and `Z` in either case, `24:00:00` as the next day and `23:59:60` as `23:59:59`, as Android does.
         public init?(_ text: String) {
-            let pattern = #"^(\d{4}|-\d{4,10}|\+\d{5,10})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{0,9}))?(?:[Zz]|([+-])(\d{2}):(\d{2})(?::(\d{2}))?)\z"#
-            guard let regex = try? NSRegularExpression(pattern: pattern),
-                  let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+            guard let match = Self.pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
             func group(_ index: Int) -> Substring? { Range(match.range(at: index), in: text).map { text[$0] } }
-            func number(_ index: Int) -> Int64 { group(index).flatMap { Int64($0) } ?? 0 }
-            let year = number(1), month = number(2), day = number(3)
-            var hour = number(4), minute = number(5), second = number(6)
+            func number(_ index: Int) -> Int64? { group(index).flatMap { Int64($0) } }
+            guard let year = number(1), let month = number(2), let day = number(3),
+                  var hour = number(4), let minute = number(5), var second = number(6) else { return nil }
             let digits = group(7) ?? ""
-            let nanos = (Int64(digits) ?? 0) * Int64(pow(10, Double(9 - digits.count)))
-            guard abs(year) <= 1_000_000_000, (1...12).contains(month), (1...Self.daysIn(month: month, year: year)).contains(day),
-                  minute <= 59 else { return nil }
+            guard let fraction = Int64(digits.isEmpty ? "0" : digits) else { return nil }
+            let nanos = fraction * Int64(pow(10, Double(9 - digits.count)))
+            guard year != 0 || !text.hasPrefix("-") else { return nil }
+            guard (1...12).contains(month), (1...Self.daysIn(month: month, year: year)).contains(day), minute <= 59 else { return nil }
             var extraDay: Int64 = 0
             if hour == 24 {
                 guard minute == 0, second == 0, nanos == 0 else { return nil }
@@ -87,19 +89,21 @@ public enum FileKeys {
             guard hour <= 23, second <= 59 else { return nil }
             var offset: Int64 = 0
             if let sign = group(8) {
-                let hours = number(9), minutes = number(10), seconds = number(11)
-                guard hours <= 18, minutes <= 59, seconds <= 59 else { return nil }
+                guard let hours = number(9), let minutes = number(10), let seconds = Int64(group(11) ?? "0"),
+                      hours <= 18, minutes <= 59, seconds <= 59 else { return nil }
                 offset = (hours * 3600 + minutes * 60 + seconds) * (sign == "-" ? -1 : 1)
                 guard abs(offset) <= 18 * 3600 else { return nil }
             }
             let days = Self.days(year: year, month: month, day: day) + extraDay
             let seconds = days * 86400 + hour * 3600 + minute * 60 + second - offset
-            // Instant.MIN and Instant.MAX.
-            guard (-31_557_014_167_219_200...31_556_889_864_403_199).contains(seconds) else { return nil }
+            guard Self.secondsRange.contains(seconds) else { return nil }
             self.init(seconds: seconds, nanos: nanos)
         }
 
-        func adding(milliseconds: Int64) -> Stamp { Stamp(seconds: seconds, nanos: nanos + milliseconds * 1_000_000) }
+        func adding(milliseconds: Int64) -> Stamp? {
+            let result = Stamp(seconds: seconds, nanos: nanos + milliseconds * 1_000_000)
+            return Self.secondsRange.contains(result.seconds) ? result : nil
+        }
 
         /// UTC as Android's `Instant.toString` writes it, but always with a fraction: three, six or nine digits.
         public var text: String {
@@ -164,14 +168,15 @@ public enum FileKeys {
 
     /// As Android's `FileKeys.newKey` and `FileKeys.imported`: a created key goes 1 ms after the newest key (or now, if later), an
     /// imported one 1 ms before the oldest, counted from the full stamps.
-    static func record(name: String, identity: String, notes: String, importing: Bool, existing: [VaultRecord], now: Date = Date()) -> VaultRecord {
+    static func record(name: String, identity: String, notes: String, importing: Bool, existing: [VaultRecord], now: Date = Date()) -> VaultRecord? {
         let stamps = existing.filter(\.isFileKey).map(addedAt)
         let current = Stamp(now)
         let added: Stamp
-        if importing {
-            added = stamps.min()?.adding(milliseconds: -1) ?? current
+        if let boundary = importing ? stamps.min() : stamps.max() {
+            guard let shifted = boundary.adding(milliseconds: importing ? -1 : 1) else { return nil }
+            added = importing ? shifted : max(current, shifted)
         } else {
-            added = max(current, stamps.max()?.adding(milliseconds: 1) ?? current)
+            added = current
         }
         var record = VaultRecord()
         record.name = name

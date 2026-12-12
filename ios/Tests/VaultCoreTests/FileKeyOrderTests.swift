@@ -46,24 +46,24 @@ final class FileKeyOrderTests: XCTestCase {
             XCTAssertEqual(try stamp(text).text, text)
         }
         XCTAssertEqual(FileKeys.Stamp(Date(timeIntervalSince1970: 1_767_225_600.25)).text, "2026-01-01T00:00:00.250Z")
-        XCTAssertEqual(try stamp("2026-01-01T00:00:00.000Z").adding(milliseconds: -1).text, "2025-12-31T23:59:59.999Z")
+        XCTAssertEqual(try stamp("2026-01-01T00:00:00.000Z").adding(milliseconds: -1)?.text, "2025-12-31T23:59:59.999Z")
     }
 
     func testCreatedKeysGoAfterAndImportedKeysBeforeSubMillisecondStamps() throws {
         let existing = [key(try first, added: "2999-01-01T00:00:00.000000500Z")]
         let now = Date(timeIntervalSince1970: 1_767_225_600)
-        let created = FileKeys.record(name: "New", identity: try second, notes: "", importing: false, existing: existing, now: now)
+        let created = try XCTUnwrap(FileKeys.record(name: "New", identity: try second, notes: "", importing: false, existing: existing, now: now))
         XCTAssertEqual(created.legacy["fileKeyCreated"], "2999-01-01T00:00:00.001000500Z", "1 ms after a key stamped in the future")
         XCTAssertEqual(FileKeys.forEncryption(existing + [created])?.id, created.id)
-        let imported = FileKeys.record(name: "Old", identity: try second, notes: "", importing: true, existing: existing, now: now)
+        let imported = try XCTUnwrap(FileKeys.record(name: "Old", identity: try second, notes: "", importing: true, existing: existing, now: now))
         XCTAssertEqual(imported.legacy["fileKeyCreated"], "2998-12-31T23:59:59.999000500Z", "1 ms before the oldest key")
         XCTAssertEqual(FileKeys.forEncryption(existing + [imported])?.id, existing[0].id)
         let later = Date(timeIntervalSince1970: 33_000_000_000.25) // 3015, after the existing key
-        XCTAssertEqual(FileKeys.record(name: "New", identity: try second, notes: "", importing: false, existing: existing, now: later)
-            .legacy["fileKeyCreated"], FileKeys.Stamp(later).text, "now, when that is later")
+        let createdLater = FileKeys.record(name: "New", identity: try second, notes: "", importing: false, existing: existing, now: later)
+        XCTAssertEqual(createdLater?.legacy["fileKeyCreated"], FileKeys.Stamp(later).text, "now, when that is later")
     }
 
-    /// fixtures/file-key-stamps.tsv was made with Android's Instant.parse; FileKeysTest on Android reads the same table.
+    /// FileKeysTest on Android reads the same table, including offsets and the limits of the instant range.
     func testStampsAreReadExactlyAsAndroidReadsThem() throws {
         let table = try String(contentsOf: root.appendingPathComponent("fixtures/file-key-stamps.tsv"), encoding: .utf8)
         var cases = 0
@@ -80,7 +80,7 @@ final class FileKeyOrderTests: XCTestCase {
             }
             cases += 1
         }
-        XCTAssertEqual(cases, 66)
+        XCTAssertEqual(cases, 82)
         XCTAssertNil(FileKeys.Stamp("2026-01-01T00:00:00Z\n"), "nothing may follow, not even a line break")
     }
 
@@ -93,6 +93,20 @@ final class FileKeyOrderTests: XCTestCase {
         let lowercase = key(try first, added: "2030-01-01t00:00:00z")
         XCTAssertEqual(FileKeys.forEncryption([dated, lowercase])?.id, lowercase.id)
         XCTAssertEqual(FileKeys.forEncryption([lowercase, dated])?.id, lowercase.id)
+    }
+
+    func testAddingAKeyAtAnExhaustedTimestampBoundaryFails() throws {
+        let latest = key(try first, added: "+1000000000-12-31T23:59:59.999999999Z")
+        let earliest = key(try first, added: "-1000000000-01-01T00:00:00Z")
+        XCTAssertNil(FileKeys.record(name: "New", identity: try second, notes: "", importing: false, existing: [latest]))
+        XCTAssertNil(FileKeys.record(name: "Old", identity: try second, notes: "", importing: true, existing: [earliest]))
+        var nearLatest = latest, nearEarliest = earliest
+        nearLatest.legacy["fileKeyCreated"] = "+1000000000-12-31T23:59:59.998999999Z"
+        nearEarliest.legacy["fileKeyCreated"] = "-1000000000-01-01T00:00:00.001Z"
+        let created = FileKeys.record(name: "New", identity: try second, notes: "", importing: false, existing: [nearLatest])
+        let imported = FileKeys.record(name: "Old", identity: try second, notes: "", importing: true, existing: [nearEarliest])
+        XCTAssertEqual(created?.legacy["fileKeyCreated"], latest.legacy["fileKeyCreated"])
+        XCTAssertEqual(imported?.legacy["fileKeyCreated"], "-1000000000-01-01T00:00:00.000Z")
     }
 
     func testAnUnreadableStampCountsAsTheOldest() throws {

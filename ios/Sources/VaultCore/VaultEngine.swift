@@ -320,14 +320,17 @@ public final class VaultEngine: @unchecked Sendable {
         records = updated
         try storage.removeBlobs(keeping: liveBlobs(value))
     } }
-    public enum FileKeyProblem: Error { case invalid, duplicate }
+    public enum FileKeyProblem: Error { case invalid, duplicate, stampOutOfRange }
 
     /// Adds a key against the current vault snapshot, including its creation order.
     public func addFileKey(_ value: String, name: String, notes: String, importing: Bool) throws -> [VaultRecord] { try stored {
         guard key != nil else { throw VaultError.locked }
         guard let identity = FileKeys.normalizedIdentity(value), importing || FileKeys.isPostQuantum(identity) else { throw FileKeyProblem.invalid }
         guard !records.contains(where: { $0.ageIdentity == identity }) else { throw FileKeyProblem.duplicate }
-        try save(records + [FileKeys.record(name: name, identity: identity, notes: notes, importing: importing, existing: records)])
+        guard let record = FileKeys.record(name: name, identity: identity, notes: notes, importing: importing, existing: records) else {
+            throw FileKeyProblem.stampOutOfRange
+        }
+        try save(records + [record])
         return records
     } }
     /// Changes the open vault's password: the decoy vault's when the decoy is open. Also replaces the data key and re-encrypts the vault, so

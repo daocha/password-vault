@@ -189,6 +189,7 @@
     "files_key_added": "密钥已添加。",
     "files_key_added_for_opening": "密钥已添加。用它加密的文件可以打开；新文件仍使用你当前的密钥。",
     "files_key_added_needs_pq": "密钥已添加。用它加密的文件可以打开。要加密新文件，请创建一个抗量子密钥。",
+    "files_key_date_out_of_range": "无法添加文件加密密钥，因为其创建日期将超出允许范围。",
     "files_key_exists": "这个密钥已在你的保险库中。",
     "files_import_body": "粘贴 age 私钥（AGE-SECRET-KEY-1… 或 AGE-SECRET-KEY-PQ-1…），例如用 age-keygen 生成的私钥。之后就能在这里打开用它加密的文件。如果你已有抗量子密钥，新文件仍使用原来的密钥。传统密钥（AGE-SECRET-KEY-1…）只用于打开文件。",
     "files_import_label": "age 私钥",
