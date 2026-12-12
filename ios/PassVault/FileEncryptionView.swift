@@ -15,9 +15,10 @@ struct FileEncryptionView: View {
     @State private var keySheet: KeySheet?
     @State private var publicKey: String?
     @State private var openKey: OpenEntryItem?
-    /// Encrypted and saved: offer to delete the original, as Android does. Asked once the save sheet has closed.
+    /// Encrypted and saved: offer to delete the original, as Android does. The dialog waits for the save sheet to close.
     @State private var savedOriginal: EncryptedOriginal?
     @State private var encryptedOriginal: EncryptedOriginal?
+    @State private var exporterOpen = false
     @State private var owner = UUID()
 
     private var output: Binding<StagedAgeFile?> {
@@ -75,20 +76,29 @@ struct FileEncryptionView: View {
             // As on Android, a key opens its entry: its name, notes, and the delete warning for file keys.
             .sheet(item: $openKey) { RecordDetail(recordID: $0.id) }
             .sheet(item: output, onDismiss: {
-                encryptedOriginal = savedOriginal
-                savedOriginal = nil
+                exporterOpen = false
+                if let pending = savedOriginal {
+                    savedOriginal = nil
+                    encryptedOriginal = pending
+                }
             }) { staged in
+                let generation = model.generation
                 AgeDocumentExporter(url: staged.url) { saved in
-                    guard model.unlocked, session.belongs(to: owner), session.output?.id == staged.id else { return }
-                    session.discardOutput(owner: owner)
+                    // The picker closes its own sheet when the user saves, which clears the output, and often reports only after
+                    // that. So this cannot require the output to still be there: whichever comes last, this report or the sheet
+                    // closing, opens the dialog.
+                    if session.output?.id == staged.id { session.discardOutput(owner: owner) }
+                    guard model.unlocked, model.generation == generation else { return }
                     if let saved, let source = staged.source {
-                        savedOriginal = EncryptedOriginal(source: source, savedName: saved.lastPathComponent)
+                        let original = EncryptedOriginal(source: source, savedName: saved.lastPathComponent)
+                        if exporterOpen { savedOriginal = original } else { encryptedOriginal = original }
                     } else if saved != nil {
                         model.show(staged.decrypting ? L.files_decrypted : L.files_encrypted_title, error: false)
                     } else {
                         model.show(L.files_cancelled, error: false)
                     }
                 }
+                .onAppear { exporterOpen = true }
                 .interactiveDismissDisabled()
             }
             .alert(L.files_encrypted_title, isPresented: Binding(get: { encryptedOriginal != nil }, set: { if !$0 { encryptedOriginal = nil } }),
