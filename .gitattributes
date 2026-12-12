@@ -1,0 +1,4 @@
+# The C header only declares the Go age library's exported functions for Swift. It has no C code to
+# scan, so it must not make GitHub list C as a repository language: CodeQL's default setup would then
+# add a C/C++ scan, which fails with "No source files found".
+agelib/apple/PassVaultAge.h linguist-detectable=false
