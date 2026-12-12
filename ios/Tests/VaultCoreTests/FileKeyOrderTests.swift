@@ -63,6 +63,38 @@ final class FileKeyOrderTests: XCTestCase {
             .legacy["fileKeyCreated"], FileKeys.Stamp(later).text, "now, when that is later")
     }
 
+    /// fixtures/file-key-stamps.tsv was made with Android's Instant.parse; FileKeysTest on Android reads the same table.
+    func testStampsAreReadExactlyAsAndroidReadsThem() throws {
+        let table = try String(contentsOf: root.appendingPathComponent("fixtures/file-key-stamps.tsv"), encoding: .utf8)
+        var cases = 0
+        for line in table.split(separator: "\n", omittingEmptySubsequences: false) where !line.hasPrefix("#") && !line.isEmpty {
+            let columns = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            let parsed = FileKeys.Stamp(columns[0])
+            if columns[1] == "reject" {
+                XCTAssertNil(parsed, "Android rejects \(columns[0].debugDescription)")
+            } else {
+                let stamp = try XCTUnwrap(parsed, "Android reads \(columns[0].debugDescription)")
+                XCTAssertEqual(stamp.seconds, Int64(columns[1]), columns[0])
+                XCTAssertEqual(stamp.nanos, Int64(columns[2]), columns[0])
+                XCTAssertEqual(FileKeys.Stamp(stamp.text), stamp, "\(stamp.text) reads back as the same instant")
+            }
+            cases += 1
+        }
+        XCTAssertEqual(cases, 66)
+        XCTAssertNil(FileKeys.Stamp("2026-01-01T00:00:00Z\n"), "nothing may follow, not even a line break")
+    }
+
+    func testAStampAndroidRejectsLosesAndOneItAcceptsCounts() throws {
+        // Android rejects text after the stamp: the key counts as the oldest, so the correctly dated key keeps encrypting.
+        let trailing = key(try first, added: "2030-01-01T00:00:00Zjunk"), dated = key(try second, added: "2026-01-01T00:00:00Z")
+        XCTAssertEqual(FileKeys.forEncryption([trailing, dated])?.id, dated.id)
+        XCTAssertEqual(FileKeys.forEncryption([dated, trailing])?.id, dated.id)
+        // Android reads a lower-case t and z, so that key is the newer one.
+        let lowercase = key(try first, added: "2030-01-01t00:00:00z")
+        XCTAssertEqual(FileKeys.forEncryption([dated, lowercase])?.id, lowercase.id)
+        XCTAssertEqual(FileKeys.forEncryption([lowercase, dated])?.id, lowercase.id)
+    }
+
     func testAnUnreadableStampCountsAsTheOldest() throws {
         let broken = key(try first, added: "yesterday"), dated = key(try second, added: "1970-01-01T00:00:00.000000001Z")
         XCTAssertEqual(FileKeys.forEncryption([broken, dated])?.id, dated.id)

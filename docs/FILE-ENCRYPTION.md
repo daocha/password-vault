@@ -63,8 +63,9 @@ The app uses the same library as the `age` tool, so the two agree by constructio
   Anyone holding a backup can guess at the app password on a computer, with no attempt limit, so its strength is what protects the files'
   keys there. Two things make this matter more for files than for logins: a leaked website password can be changed, but a file someone
   already has stays readable once its key is recovered; and changing the app password does not protect backups already saved, which
-  keep the old one. New app passwords must therefore be hard to guess, not just mixed in character types (see `SECURITY.md`); the
-  create-key and backup dialogs say so, and a backup made with an easily guessed older password warns.
+  keep the old one. Both apps' create-key dialogs say so. On Android, new app passwords must also be hard to guess, not just mixed in
+  character types (see `SECURITY.md`), and an encrypted export or automatic backup protected by an easily guessed older password
+  warns. iOS checks only length and character types and does not give that warning yet (see `FEATURES.md`).
 - The payload is ChaCha20-Poly1305 in 64 KiB chunks (age's STREAM), so truncation, reordering and changes are detected.
 
 What encryption does not hide: the file's size (roughly), and its name, which is kept with `.age` added (the save dialog lets the user

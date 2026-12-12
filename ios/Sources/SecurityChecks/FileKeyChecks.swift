@@ -74,6 +74,24 @@ func fileKeyChecks() throws {
     newerStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.0005Z"
     try check(FileKeys.forEncryption([olderStamp, newerStamp])?.id == olderStamp.id
               && FileKeys.forEncryption([newerStamp, olderStamp])?.id == newerStamp.id, "equal stamps keep vault order, as on Android")
+    // The table Android's Instant.parse produced (fixtures/file-key-stamps.tsv): what it rejects, a key dated that way counts as oldest.
+    let table = try String(contentsOf: root.appendingPathComponent("fixtures/file-key-stamps.tsv"), encoding: .utf8)
+    var stampRows = 0, stampMismatches: [String] = []
+    for line in table.split(separator: "\n") where !line.hasPrefix("#") {
+        let columns = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        let parsed = FileKeys.Stamp(columns[0])
+        let agrees = columns[1] == "reject" ? parsed == nil
+            : parsed.map { "\($0.seconds)" == columns[1] && "\($0.nanos)" == columns[2] && FileKeys.Stamp($0.text) == $0 } ?? false
+        if !agrees { stampMismatches.append(columns[0]) }
+        stampRows += 1
+    }
+    try check(stampRows == 66 && stampMismatches.isEmpty, "creation stamps are read exactly as Android reads them: \(stampMismatches)")
+    var trailingStamp = key(hybrid), datedStamp = key(otherHybrid)
+    trailingStamp.legacy["fileKeyCreated"] = "2030-01-01T00:00:00Zjunk"
+    datedStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00Z"
+    try check(FileKeys.forEncryption([trailingStamp, datedStamp])?.id == datedStamp.id, "a stamp Android rejects cannot take over encryption")
+    trailingStamp.legacy["fileKeyCreated"] = "2030-01-01t00:00:00z"
+    try check(FileKeys.forEncryption([datedStamp, trailingStamp])?.id == trailingStamp.id, "a lower-case stamp Android reads counts")
     var subMillisecond = key(hybrid)
     subMillisecond.legacy["fileKeyCreated"] = "2999-01-01T00:00:00.000000500Z"
     try engine.save([subMillisecond])

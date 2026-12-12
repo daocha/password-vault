@@ -27,6 +27,18 @@ class FileKeysTest {
         assertEquals(listOf("new", "unstamped", "old"), FileKeys.of(listOf(old, VaultRecord(name = "x"), new, unstamped)).map { it.name })
     }
 
+    /** The same table iOS reads in FileKeyOrderTests: both apps must date keys alike, or they encrypt new files to different keys. */
+    @Test fun creationStampsAreReadAsTheSharedTableSays() {
+        val rows = java.io.File("../../fixtures/file-key-stamps.tsv").readText().split("\n").filter { it.isNotEmpty() && !it.startsWith("#") }
+        assertEquals(66, rows.size)
+        for (row in rows) {
+            val columns = row.split("\t")
+            val stamped = FileKeys.record("key", identity, "").let { it.copy(legacy = it.legacy + (FileKeys.CREATED to columns[0])) }
+            val expected = if (columns[1] == "reject") Instant.EPOCH else Instant.ofEpochSecond(columns[1].toLong(), columns[2].toLong())
+            assertEquals(columns[0], expected, FileKeys.created(stamped))
+        }
+    }
+
     @Test fun editingAnOldKeyDoesNotMakeItActive() {
         val old = FileKeys.record("old", identity, "", Instant.parse("2026-01-01T00:00:00Z"))
         val new = FileKeys.record("new", TestAgeKeys.postQuantum(), "", Instant.parse("2026-06-01T00:00:00Z"))

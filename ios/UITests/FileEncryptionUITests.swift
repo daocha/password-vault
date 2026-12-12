@@ -16,8 +16,9 @@ final class FileEncryptionUITests: XCTestCase {
 
         // A new key is never in the last backup, so "Back up now" always shows after creating one, even when an earlier test
         // made a key and backed it up.
+        // The list makes its rows only as they scroll into view: wait for the screen, then scroll to New key.
+        XCTAssertTrue(app.navigationBars["File encryption"].waitForExistence(timeout: 10), app.debugDescription)
         let create = app.buttons["fileEncryption.create"]
-        XCTAssertTrue(create.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(bringFullyIntoView(create, in: app), app.debugDescription)
         create.tap()
         let understand = app.switches["fileKey.understand"]
@@ -54,8 +55,9 @@ final class FileEncryptionUITests: XCTestCase {
         let files = app.buttons["vault.fileEncryption"]
         XCTAssertTrue(files.waitForExistence(timeout: 30), app.debugDescription)
         files.tap()
+        // The list makes its rows only as they scroll into view: wait for the screen, then scroll to Import key.
+        XCTAssertTrue(app.navigationBars["File encryption"].waitForExistence(timeout: 10), app.debugDescription)
         let importKey = app.buttons["fileEncryption.import"]
-        XCTAssertTrue(importKey.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(bringFullyIntoView(importKey, in: app), app.debugDescription)
         importKey.tap()
 
