@@ -61,7 +61,8 @@ final class FileEncryptionUITests: XCTestCase {
         XCTAssertTrue(bringFullyIntoView(importKey, in: app), app.debugDescription)
         importKey.tap()
 
-        let field = app.secureTextFields["age secret key"]
+        // The only password field in the sheet (iOS labels it "File encryption key").
+        let field = app.secureTextFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
         let save = app.buttons["fileKey.save"], invalid = app.descendants(matching: .any)["fileKey.invalid"]
         XCTAssertFalse(save.isEnabled, "nothing to import yet")
