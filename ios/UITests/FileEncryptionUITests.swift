@@ -18,9 +18,7 @@ final class FileEncryptionUITests: XCTestCase {
         // made a key and backed it up.
         let create = app.buttons["fileEncryption.create"]
         XCTAssertTrue(create.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.scrollUntilHittable(create), app.debugDescription)
-        // Hittable can still mean the bottom edge, where a tap opened nothing: bring it fully into view.
-        app.swipeUp()
+        XCTAssertTrue(bringFullyIntoView(create, in: app), app.debugDescription)
         create.tap()
         let understand = app.switches["fileKey.understand"]
         XCTAssertTrue(understand.waitForExistence(timeout: 10), app.debugDescription)
@@ -33,7 +31,7 @@ final class FileEncryptionUITests: XCTestCase {
         XCTAssertTrue(backUp.waitForExistence(timeout: 60), "the key was created: \(app.debugDescription)")
 
         let key = app.buttons["fileEncryption.key"].firstMatch
-        XCTAssertTrue(app.scrollUntilHittable(key), app.debugDescription)
+        XCTAssertTrue(bringFullyIntoView(key, in: app), app.debugDescription)
         key.tap()
         XCTAssertTrue(app.descendants(matching: .any)["entry.fileKeyHint"].waitForExistence(timeout: 10), "the key's entry opens: \(app.debugDescription)")
         app.buttons["Back"].tap()
@@ -48,6 +46,17 @@ final class FileEncryptionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 10), "Settings stays open below: \(app.debugDescription)")
     }
 
+    /// XCUITest calls a button at the screen's bottom edge hittable, but its middle can be off screen, where a tap does nothing.
+    /// Swipes until the whole button is above the home indicator.
+    private func bringFullyIntoView(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        let bottom = app.windows.firstMatch.frame.maxY - 34
+        for _ in 0..<8 {
+            if element.exists && element.isHittable && element.frame.maxY <= bottom { return true }
+            app.swipeUp()
+        }
+        return element.exists && element.isHittable && element.frame.maxY <= bottom
+    }
+
     /// AutoBackupUITests leaves automatic backup on, and then each new key is backed up at once and "Back up now" never shows.
     private func turnOffAutomaticBackup(_ app: XCUIApplication) {
         let settings = app.buttons["vault.settings"]
@@ -55,14 +64,14 @@ final class FileEncryptionUITests: XCTestCase {
         settings.tap()
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 10), app.debugDescription)
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Automatic backup")).firstMatch
-        XCTAssertTrue(app.scrollUntilHittable(row), app.debugDescription)
+        XCTAssertTrue(bringFullyIntoView(row, in: app), app.debugDescription)
         // The row reads "Automatic backup, Off" or "Automatic backup, On · <folder>".
         if !row.label.hasSuffix("Off") {
             row.tap()
-            // Turn off is below the half-height panel's fold; swiping up opens the panel fully. It also closes the panel.
+            // Turn off is at the bottom edge of the half-height panel; swiping up opens the panel fully. It also closes the panel.
             let turnOff = app.buttons["Turn off"]
             XCTAssertTrue(app.buttons["settings.panel.done"].waitForExistence(timeout: 10), app.debugDescription)
-            XCTAssertTrue(app.scrollUntilHittable(turnOff, swipes: 5), app.debugDescription)
+            XCTAssertTrue(bringFullyIntoView(turnOff, in: app), app.debugDescription)
             turnOff.tap()
             XCTAssertTrue(app.buttons["settings.panel.done"].waitForNonExistence(timeout: 10), app.debugDescription)
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@", "Automatic backup, Off")).firstMatch.waitForExistence(timeout: 10),
