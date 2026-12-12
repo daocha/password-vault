@@ -714,6 +714,12 @@ struct TransferView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(L.main_biometric_unlock).font(.callout)
                                     Text(model.biometricEnabled ? L.main_on : biometrics.offSummary).font(.caption).foregroundStyle(Color.aOnSurfaceVariant)
+                                    #if DEBUG
+                                    // Debug builds only, not translated: what LocalAuthentication answered, to tell the "unavailable" causes apart.
+                                    if !model.biometricEnabled && biometrics != .available {
+                                        Text(verbatim: BiometricAvailability.debugDetails).font(.caption2.monospaced()).foregroundStyle(Color.aOnSurfaceVariant)
+                                    }
+                                    #endif
                                 }
                             }
                         }.disabled(model.busy || !biometrics.canToggle(enabled: model.biometricEnabled)).accessibilityIdentifier("settings.biometrics")
