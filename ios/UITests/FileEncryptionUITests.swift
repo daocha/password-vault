@@ -46,6 +46,38 @@ final class FileEncryptionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 10), "Settings stays open below: \(app.debugDescription)")
     }
 
+    /// As on Android, a pasted key is checked as it is typed: a malformed one is flagged and cannot be imported.
+    func testImportFlagsAMalformedKeyAndAllowsOnlyAWellFormedOne() {
+        let app = XCUIApplication()
+        app.launch()
+        app.createOrUnlockVault()
+        let files = app.buttons["vault.fileEncryption"]
+        XCTAssertTrue(files.waitForExistence(timeout: 30), app.debugDescription)
+        files.tap()
+        let importKey = app.buttons["fileEncryption.import"]
+        XCTAssertTrue(importKey.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(bringFullyIntoView(importKey, in: app), app.debugDescription)
+        importKey.tap()
+
+        let field = app.secureTextFields["age secret key"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        let save = app.buttons["fileKey.save"], invalid = app.descendants(matching: .any)["fileKey.invalid"]
+        XCTAssertFalse(save.isEnabled, "nothing to import yet")
+        XCTAssertFalse(invalid.exists)
+        field.tap()
+        field.typeText("AGE-SECRET-KEY-1NOTAKEY")
+        XCTAssertTrue(invalid.waitForExistence(timeout: 5), "the malformed key is flagged: \(app.debugDescription)")
+        XCTAssertFalse(save.isEnabled, "a malformed key cannot be imported")
+
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 40))
+        // A valid classic key with its checksum (as in the iOS file key checks). The test cancels without importing it.
+        field.typeText("AGE-SECRET-KEY-1GFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPYYSJZGFPQ4EGAEX")
+        XCTAssertTrue(invalid.waitForNonExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(save.isEnabled, "a well-formed key can be imported")
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), app.debugDescription)
+    }
+
     /// XCUITest calls a button at the screen's bottom edge hittable, but its middle can be off screen, where a tap does nothing.
     /// Swipes until the whole button is above the home indicator.
     private func bringFullyIntoView(_ element: XCUIElement, in app: XCUIApplication) -> Bool {

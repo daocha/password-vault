@@ -13,12 +13,14 @@ final class FileEncryptionSessionTests: XCTestCase {
         let release = DispatchSemaphore(value: 0)
         private let lock = NSLock()
         private var calls = 0
-        private(set) var made: [StagedAgeFile] = []
+        private var staged: [StagedAgeFile] = []
+        /// A copy taken under the lock: the workers add to the list on other threads.
+        var made: [StagedAgeFile] { lock.withLock { staged } }
         func run() throws -> StagedAgeFile {
             let call = lock.withLock { calls += 1; return calls }
             if call == 1 { started.signal(); release.wait() }
             let staged = try StagedAgeFile(name: "job-\(call).age", decrypting: false)
-            lock.withLock { made.append(staged) }
+            lock.withLock { self.staged.append(staged) }
             return staged
         }
     }

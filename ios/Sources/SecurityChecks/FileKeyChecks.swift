@@ -66,6 +66,22 @@ func fileKeyChecks() throws {
     let rotated = try engine.addFileKey(otherHybrid, name: "New", notes: "", importing: false)
     try check(FileKeys.forEncryption(rotated)?.ageIdentity == otherHybrid, "creating a key rotates even past a future stamp")
 
+    // Android compares creation stamps to the nanosecond: within one millisecond the newer key still encrypts, wherever it is listed.
+    var olderStamp = key(hybrid), newerStamp = key(otherHybrid)
+    olderStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.000500Z"
+    newerStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.000900Z"
+    try check(FileKeys.forEncryption([olderStamp, newerStamp])?.id == newerStamp.id, "sub-millisecond stamps pick the newer key")
+    newerStamp.legacy["fileKeyCreated"] = "2026-01-01T00:00:00.0005Z"
+    try check(FileKeys.forEncryption([olderStamp, newerStamp])?.id == olderStamp.id
+              && FileKeys.forEncryption([newerStamp, olderStamp])?.id == newerStamp.id, "equal stamps keep vault order, as on Android")
+    var subMillisecond = key(hybrid)
+    subMillisecond.legacy["fileKeyCreated"] = "2999-01-01T00:00:00.000000500Z"
+    try engine.save([subMillisecond])
+    let afterSubMillisecond = try engine.addFileKey(otherHybrid, name: "New", notes: "", importing: false)
+    try check(afterSubMillisecond.first { $0.ageIdentity == otherHybrid }?.legacy["fileKeyCreated"] == "2999-01-01T00:00:00.001000500Z"
+              && FileKeys.forEncryption(afterSubMillisecond)?.ageIdentity == otherHybrid, "a created key goes 1 ms after a sub-millisecond stamp")
+    try engine.save(rotated)
+
     let suite = "PassVault.FileKeyChecks.\(UUID())"
     let defaults = UserDefaults(suiteName: suite)!
     defer { defaults.removePersistentDomain(forName: suite) }

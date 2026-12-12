@@ -45,7 +45,8 @@ The app uses the same library as the `age` tool, so the two agree by constructio
   active again after the user rotated away from it. An entry without the stamp (from the first test build, or made by
   hand on an older build) is stamped from its `updatedAt` by `VaultEngine` when it is loaded or saved, before an edit can change that.
   A key created in the app is stamped after the newest existing key even if the clock is behind it (set back, or a restored key stamped
-  in the future), so creating a key always makes it the active one.
+  in the future), so creating a key always makes it the active one. Both apps compare stamps with every fraction digit Android writes
+  (up to nanoseconds), and keys with equal stamps keep their order in the vault, so both pick the same key for new files.
 - **Imported keys.** Importing a key is for opening files encrypted to it (old archives, say), so it must not silently become the key new
   files use. It is stamped one millisecond before the vault's oldest key, unless the vault has none, and the app says new files keep using
   the current key. Only a post-quantum key imported into a vault that has none becomes the key for new files. After importing a classic key
@@ -240,6 +241,7 @@ Open **File encryption** from the vault toolbar or from Settings. The iPad app i
   its private staging file. The next launch sweeps temporary output left by an abruptly stopped process. Once the user confirms export,
   the system and the selected provider control the copy.
 - **Screen.** As on Android, the screen stays on while a file is encrypted or decrypted: auto-lock would lock the vault and cancel the job.
-- **Keys.** As on Android, a key in the list opens its entry.
+- **Keys.** As on Android, a key in the list opens its entry, and a pasted key is checked as it is typed: a malformed one is flagged and
+  cannot be imported.
 - **Tests.** The iOS app tests open classic and post-quantum files from older Android builds, round-trip a new hybrid key, and check ASCII
   armor, a wrong key, truncation, cancellation and temporary file cleanup through the Swift bridge.

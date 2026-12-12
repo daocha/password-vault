@@ -214,13 +214,26 @@ private struct FileKeyEditor: View {
     @State private var accepted = false
     @State private var pasted = ""
 
+    /// As on Android: the key is checked as it is typed, so a malformed one is flagged at once and cannot be imported.
+    private var pastedKeyValid: Bool { FileKeys.normalizedIdentity(pasted) != nil }
+    private var pastedKeyInvalid: Bool {
+        !pastedKeyValid && !pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 if importing {
                     Section {
                         PasswordInput(label: L.files_import_label, text: $pasted)
-                    } footer: { Text(L.files_import_body) }
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if pastedKeyInvalid {
+                                Text(L.files_import_invalid).foregroundStyle(.red).accessibilityIdentifier("fileKey.invalid")
+                            }
+                            Text(L.files_import_body)
+                        }
+                    }
                 } else {
                     Section {
                         // As on Android: the first key's warning, or what a new key changes when there is one.
@@ -230,7 +243,7 @@ private struct FileKeyEditor: View {
                     }
                 }
                 Button(importing ? L.files_import_action : L.files_create_action) { save() }
-                    .disabled(model.busy || (importing ? pasted.isEmpty : !accepted))
+                    .disabled(model.busy || (importing ? !pastedKeyValid : !accepted))
                     .accessibilityIdentifier("fileKey.save")
             }
             .navigationTitle(importing ? L.files_import_key : L.files_create_title)
