@@ -28,7 +28,15 @@ targets:
   PassVault:
     type: application
     platform: iOS
-    sources: [PassVault]
+    sources:
+      - PassVault
+      - path: ../agelib/LICENSES.txt
+        buildPhase: resources
+    preBuildScripts:
+      - name: Build Go age archive
+        script: '"$SRCROOT/../agelib/build-apple.sh" "$SCRIPT_OUTPUT_FILE_0"'
+        outputFiles: ["$(DERIVED_FILE_DIR)/libPassVaultAge.a"]
+        basedOnDependencyAnalysis: false
     dependencies:
       - package: VaultCore
       - target: PassVaultAutoFill
@@ -38,6 +46,11 @@ targets:
         # Manually signed builds name each target's profile (test-builds.yml); automatic signing leaves them empty.
         PROVISIONING_PROFILE_SPECIFIER: $(PASSVAULT_APP_PROFILE)
         SWIFT_VERSION: '5.9'
+        SWIFT_INCLUDE_PATHS: '$(inherited) "$(SRCROOT)/../agelib/apple"'
+        OTHER_LDFLAGS: '$(inherited) "$(DERIVED_FILE_DIR)/libPassVaultAge.a"'
+        # The age build uses Go's module and compilation caches.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         TARGETED_DEVICE_FAMILY: '1,2'
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: PassVault
@@ -90,7 +103,11 @@ targets:
   PassVaultAppTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [AppTests]
+    sources:
+      - AppTests
+      - path: ../fixtures/age-before-go
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: PassVault
     settings:
@@ -98,6 +115,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.passvault.mobile.apptests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: '5.9'
+        SWIFT_INCLUDE_PATHS: '$(inherited) "$(SRCROOT)/../agelib/apple"'
 
   PassVaultUITests:
     type: bundle.ui-testing

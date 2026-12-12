@@ -18,6 +18,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -57,7 +58,27 @@ object FileKeys {
      * When the key was added. Not `updatedAt`: moving an old key to a group or starring it must not make it the active key again (after
      * rotating away from a key that leaked, say). Falls back to `updatedAt` only for a key entry without the stamp.
      */
-    fun created(record: VaultRecord): Instant = (record.legacy[CREATED] ?: record.updatedAt).let { runCatching { Instant.parse(it) }.getOrDefault(Instant.EPOCH) }
+    fun created(record: VaultRecord): Instant {
+        val stamp = record.legacy[CREATED] ?: record.updatedAt
+        return runCatching { parseStamp(stamp) }.getOrDefault(Instant.EPOCH)
+    }
+
+    private val offsetStamp = Regex(
+        """([0-9]{4}|-[0-9]{4,10}|\+[0-9]{5,10})(-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{0,9})?)([+-][0-9]{2}:[0-9]{2}(?::[0-9]{2})?)"""
+    )
+
+    private fun parseStamp(stamp: String): Instant {
+        if (stamp.endsWith('Z', ignoreCase = true)) return Instant.parse(stamp)
+        val (yearText, dateAndTime, offset) = offsetStamp.matchEntire(stamp)?.destructured ?: return Instant.EPOCH
+        val year = yearText.toLong()
+        if (year == 0L && yearText.startsWith('-')) return Instant.EPOCH
+        // Android 11's Instant.parse only reads Z. Parse in a 400-year Gregorian cycle so the local date stays in range,
+        // then apply both the year shift and the offset before Instant checks the resulting UTC timestamp.
+        val cycleYear = Math.floorMod(year, 400L).toString().padStart(4, '0')
+        val local = Instant.parse("$cycleYear${dateAndTime}Z")
+        val cycleSeconds = Math.floorDiv(year, 400L) * (146_097L * 86_400L)
+        return Instant.ofEpochSecond(local.epochSecond + cycleSeconds - ZoneOffset.of(offset).totalSeconds, local.nano.toLong())
+    }
     fun record(name: String, identity: String, notes: String, now: Instant = Instant.now()) = VaultRecord(name = name, type = RecordType.note, updatedAt = now.toString(),
         fields = listOf(VaultField(kind = FieldKind.password, label = AGE_KEY_LABEL, value = AgeKey.trim(identity)), VaultField(kind = FieldKind.note, label = "Notes", value = notes)),
         legacy = mapOf(CREATED to now.toString()))

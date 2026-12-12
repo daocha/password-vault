@@ -189,6 +189,7 @@
     "files_key_added": "Schlüssel hinzugefügt.",
     "files_key_added_for_opening": "Schlüssel hinzugefügt. Dateien, die damit verschlüsselt wurden, können geöffnet werden. Neue Dateien verwenden weiterhin Ihren aktuellen Schlüssel.",
     "files_key_added_needs_pq": "Schlüssel hinzugefügt. Damit verschlüsselte Dateien können geöffnet werden. Um neue Dateien zu verschlüsseln, erstellen Sie einen quantenresistenten Schlüssel.",
+    "files_key_date_out_of_range": "Der Dateischlüssel konnte nicht hinzugefügt werden, weil sein Erstellungsdatum außerhalb des zulässigen Bereichs liegen würde.",
     "files_key_exists": "Dieser Schlüssel befindet sich bereits in Ihrem Tresor.",
     "files_import_body": "Fügen Sie einen geheimen age-Schlüssel (AGE-SECRET-KEY-1… oder AGE-SECRET-KEY-PQ-1…) ein, etwa einen mit age-keygen erstellten Schlüssel. Damit verschlüsselte Dateien lassen sich dann hier öffnen. Wenn Sie bereits einen quantenresistenten Schlüssel haben, wird er weiterhin für neue Dateien verwendet. Ein klassischer Schlüssel (AGE-SECRET-KEY-1…) öffnet nur Dateien.",
     "files_import_label": "Geheimer age-Schlüssel",
@@ -666,7 +667,6 @@
     "ios_wallet_unrecoverable": "Ohne ein weiteres Backup kann diese Wallet nicht wiederhergestellt werden.",
     "ios_word_count": "Wortanzahl",
     "ios_delete_private_key": "Privaten Schlüssel löschen",
-    "ios_file_encryption_unsupported": "Die Dateiverschlüsselung wird unter iOS nicht unterstützt. Dieser Schlüssel wird für verschlüsselte Backups und Übertragungen auf Android aufbewahrt. Verwenden Sie PassVault unter Android, um Dateien zu verschlüsseln oder zu entschlüsseln.",
     "ios_delete_includes_totp": "Dies umfasst {0} 2FA-Codes. Ohne eine weitere Kopie der Einrichtungsschlüssel oder die Wiederherstellungscodes der Websites können Sie den Zugriff auf diese Konten verlieren.",
     "ios_discard_title": "Nicht gespeicherte Änderungen verwerfen?",
     "ios_discard": "Verwerfen",
@@ -764,7 +764,11 @@
       "totp_tab": "2FA-Codes",
       "totp_empty_body": "Tippen Sie auf 2FA-Code hinzufügen und scannen Sie den QR-Code, der von einer Website angezeigt wird, wenn Sie die Zwei-Faktor-Authentifizierung aktivieren, oder geben Sie den Setup-Schlüssel ein. Codes werden auf diesem Gerät offline generiert. Um von Google Authenticator zu wechseln, exportieren Sie dort und scannen Sie den QR-Code hier.",
       "totp_camera_denied": "Zum Scannen ist Kamerazugriff erforderlich. Erlauben Sie ihn in den Einstellungen, wählen Sie einen Screenshot aus oder geben Sie stattdessen den Setup-Schlüssel ein.",
-      "main_keeper_backup_body": "Geben Sie das Passwort ein, das Sie beim Exportieren dieser .pkb2-Datei aus Password Keeper gewählt haben."
+      "main_keeper_backup_body": "Geben Sie das Passwort ein, das Sie beim Exportieren dieser .pkb2-Datei aus Password Keeper gewählt haben.",
+      "files_intro": "Verschlüsselte Dateien bleiben dort, wo Sie sie speichern: auf diesem Gerät, einem USB-Stick oder in einem Cloud-Speicher. Nur der Schlüssel liegt im Tresor und zieht so mit Ihren verschlüsselten Sicherungen und Übertragungen zwischen Geräten um. Dateien verwenden das offene age-Format, daher kann auch das Programm age auf einem Computer sie öffnen (age 1.3.0 oder neuer: PassVault-Schlüssel sind Post-Quanten-Schlüssel).",
+      "files_backup_needed": "Ihr Dateischlüssel befindet sich nur auf diesem Gerät. Sichern Sie den Tresor, damit Sie Ihre Dateien auch dann noch öffnen können, wenn Sie das Gerät verlieren.",
+      "files_create_body": "PassVault legt in Ihrem Tresor den Eintrag „Dateiverschlüsselungsschlüssel“ an. Nur mit diesem Schlüssel können Sie die von Ihnen verschlüsselten Dateien öffnen. Wenn Sie das Gerät verlieren und keine verschlüsselte Sicherung oder übertragene Kopie des Tresors haben, kann niemand die Dateien öffnen, auch Sie nicht. In der Sicherung schützt nur das App-Passwort den Schlüssel. Wer die Sicherungsdatei erhält, kann das Passwort am Computer ohne Versuchslimit erraten.",
+      "files_encrypted_backup_warning": "Ihr Schlüssel befindet sich noch in keiner Sicherung. Wenn dieses Gerät verloren geht, bevor Sie eine Sicherung erstellt haben, lässt sich die verschlüsselte Datei nirgends mehr öffnen. Erstellen Sie zuerst eine Sicherung oder behalten Sie das Original."
     },
     "AutoFill": {
       "autofill_confirm_title": "Diese Anmeldedaten ausfüllen?",

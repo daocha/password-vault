@@ -189,6 +189,7 @@
     "files_key_added": "金鑰已加入。",
     "files_key_added_for_opening": "金鑰已加入。用它加密的檔案可以開啟；新檔案仍使用你目前的金鑰。",
     "files_key_added_needs_pq": "金鑰已加入。用它加密的檔案可以開啟。要加密新檔案，請建立一個抗量子金鑰。",
+    "files_key_date_out_of_range": "無法新增檔案加密金鑰，因為其建立日期將超出允許範圍。",
     "files_key_exists": "這個金鑰已在你的保險庫中。",
     "files_import_body": "貼上 age 私鑰（AGE-SECRET-KEY-1… 或 AGE-SECRET-KEY-PQ-1…），例如用 age-keygen 產生的私鑰。之後就能在這裡開啟用它加密的檔案。如果你已有抗量子金鑰，新檔案仍使用原來的金鑰。傳統金鑰（AGE-SECRET-KEY-1…）只用於開啟檔案。",
     "files_import_label": "age 私鑰",
@@ -666,7 +667,6 @@
     "ios_wallet_unrecoverable": "如果沒有其他備份，將無法復原此錢包。",
     "ios_word_count": "詞數",
     "ios_delete_private_key": "刪除私鑰",
-    "ios_file_encryption_unsupported": "iOS 不支援檔案加密。此金鑰會保留在加密備份及傳輸到 Android 的資料中。請使用 Android 版 PassVault 加密或解密檔案。",
     "ios_delete_includes_totp": "其中包含 {0} 個兩步驗證碼。如果沒有其他設定金鑰副本或網站的復原碼，你可能無法再登入這些帳戶。",
     "ios_discard_title": "捨棄未儲存的變更？",
     "ios_discard": "捨棄",
@@ -779,7 +779,11 @@
       "totp_camera_denied": "掃描需要相機權限。請在系統設定中允許存取，或選擇截圖、手動輸入設定金鑰。",
       "totp_delete_body": "如果「{0}」仍啟用了兩步驗證，你需要此金鑰的其他備份或網站的復原碼才能登入。",
       "totp_duplicate": "保險庫中已存在此兩步驗證碼：「{0}」。",
-      "totp_import_title": "新增 {0} 個兩步驗證碼？"
+      "totp_import_title": "新增 {0} 個兩步驗證碼？",
+      "files_intro": "加密後的檔案儲存在你選擇的位置：這台裝置、USB 手指或雲端儲存。保險庫裡只保存金鑰，因此它會隨加密備份和裝置間傳輸一起轉移。檔案採用開放的 age 格式，電腦上的 age 工具也能開啟（需要 age 1.3.0 或更新版本：PassVault 的金鑰是抗量子金鑰）。",
+      "files_backup_needed": "你的檔案金鑰只在這台裝置上。請備份保險庫，這樣即使裝置遺失也能開啟你的檔案。",
+      "files_create_body": "PassVault 會在保險庫中加入一個「檔案加密金鑰」項目。你加密的檔案只能用它開啟。如果你遺失了這台裝置，又沒有保險庫的加密備份或傳輸副本，這些檔案將永遠無法開啟，包括你自己。備份只用你的主密碼保護這個金鑰：任何拿到備份檔案的人都能在電腦上不限次數地猜測這個密碼。",
+      "files_encrypted_backup_warning": "你的金鑰還沒有備份。如果在備份之前遺失了這台裝置，加密後的檔案在任何地方都無法開啟。請先備份，或保留原檔案。"
     },
     "AutoFill": {
       "autofill_confirm_title": "填入此登入資料？",

@@ -31,6 +31,7 @@ struct RecordList: View {
     private var headerInBar: Bool { wide && heightClass != .compact && UIDevice.current.userInterfaceIdiom == .phone && !windowLandscape }
     @State private var pendingDeletion: Set<String>?
     @State private var reordering = false
+    let openFileEncryption: () -> Void
     let openSettings: () -> Void
     /// What the Vault health sheet shows; the group to open travels with it so the sheet never reads stale state.
     @State private var healthTarget: HealthTarget?
@@ -44,8 +45,9 @@ struct RecordList: View {
     @State private var healthFlipped: Set<String> = []
     /// Ids picked by tapping an entry's icon; any selection turns the header into the selection bar.
     @State private var selected = Set<String>()
-    init(initialSelection: Set<String> = [], openSettings: @escaping () -> Void) {
+    init(initialSelection: Set<String> = [], openFileEncryption: @escaping () -> Void = {}, openSettings: @escaping () -> Void) {
         _selected = State(initialValue: initialSelection)
+        self.openFileEncryption = openFileEncryption
         self.openSettings = openSettings
     }
     @State private var confirmDelete = false
@@ -349,11 +351,18 @@ struct RecordList: View {
             .background(Color.aBackground)
     }
 
-    /// The logo, then Search, Vault health, Lock and Settings: below the status bar, or in the bar on an unfolded foldable.
+    /// The controls live below the status bar, or in the bar on an unfolded foldable.
     private var headerRow: some View {
         HStack(spacing: 8) {
-            WordMark().font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.8)
-                .accessibilityLabel(Text(verbatim: "PassVault"))
+            // Five buttons leave a narrow column (320 points: an iPhone SE with Display Zoom) too little room for the name: a
+            // smaller one, or none, rather than "Pas…". Laid out before the spacer, so it gets all the room the buttons leave.
+            ViewThatFits(in: .horizontal) {
+                WordMark().font(.title2.bold()).accessibilityLabel(Text(verbatim: "PassVault"))
+                WordMark().font(.title3.bold()).accessibilityLabel(Text(verbatim: "PassVault"))
+                Color.clear.frame(width: 0, height: 0)
+            }
+            .lineLimit(1)
+            .layoutPriority(1)
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 Button { searchOpen.toggle() } label: {
@@ -364,6 +373,9 @@ struct RecordList: View {
                 Button { healthTarget = HealthTarget(focus: nil) } label: {
                     Label(L.health_title, systemImage: "checkmark.shield").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
+                Button(action: openFileEncryption) {
+                    Label(L.files_title, systemImage: "lock.doc").frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityIdentifier("vault.fileEncryption")
                 Button { model.lock() } label: {
                     Label(L.main_lock_vault, systemImage: "lock").frame(width: 44, height: 44).contentShape(Rectangle())
                 }

@@ -1,4 +1,4 @@
-Licenses of the Go code in the age library that PassVault's Android app includes (agelib/).
+Licenses of the Go code in the age library that PassVault includes (agelib/).
 
 ==== filippo.io/age
 
