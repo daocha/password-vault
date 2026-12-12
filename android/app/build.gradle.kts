@@ -56,8 +56,8 @@ android {
         applicationId = "app.passvault.mobile"
         minSdk = 30
         targetSdk = 36
-        versionCode = 16
-        versionName = "2026.12.02"
+        versionCode = 17
+        versionName = "2026.12.13"
         manifestPlaceholders["appLabel"] = "PassVault"
         buildConfigField("String", "DEV_UPDATE_URL", "\"\"")
     }
