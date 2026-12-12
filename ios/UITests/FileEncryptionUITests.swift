@@ -9,6 +9,7 @@ final class FileEncryptionUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         app.createOrUnlockVault()
+        turnOffAutomaticBackup(app)
         let files = app.buttons["vault.fileEncryption"]
         XCTAssertTrue(files.waitForExistence(timeout: 30), app.debugDescription)
         files.tap()
@@ -18,6 +19,8 @@ final class FileEncryptionUITests: XCTestCase {
         let create = app.buttons["fileEncryption.create"]
         XCTAssertTrue(create.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(app.scrollUntilHittable(create), app.debugDescription)
+        // Hittable can still mean the bottom edge, where a tap opened nothing: bring it fully into view.
+        app.swipeUp()
         create.tap()
         let understand = app.switches["fileKey.understand"]
         XCTAssertTrue(understand.waitForExistence(timeout: 10), app.debugDescription)
@@ -43,5 +46,22 @@ final class FileEncryptionUITests: XCTestCase {
         XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         app.buttons["settings.panel.done"].tap()
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 10), "Settings stays open below: \(app.debugDescription)")
+    }
+
+    /// AutoBackupUITests leaves automatic backup on, and then each new key is backed up at once and "Back up now" never shows.
+    private func turnOffAutomaticBackup(_ app: XCUIApplication) {
+        let settings = app.buttons["vault.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30), app.debugDescription)
+        settings.tap()
+        XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: 10), app.debugDescription)
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Automatic backup")).firstMatch
+        XCTAssertTrue(app.scrollUntilHittable(row), app.debugDescription)
+        row.tap()
+        // On: its panel has Turn off, which also closes the panel. Off: the setup panel opens instead.
+        let turnOff = app.buttons["Turn off"]
+        if turnOff.waitForExistence(timeout: 5) { turnOff.tap() } else { app.buttons["settings.panel.done"].tap() }
+        XCTAssertTrue(app.buttons["settings.panel.done"].waitForNonExistence(timeout: 10), app.debugDescription)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["settings.language"].waitForNonExistence(timeout: 10), app.debugDescription)
     }
 }
